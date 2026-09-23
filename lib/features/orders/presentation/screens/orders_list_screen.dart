@@ -1,0 +1,312 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/widgets/notifications_button.dart';
+import '../../../../core/utils/api_enums.dart';
+import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/error_state.dart';
+import '../../../../core/widgets/loading_list.dart';
+import '../../../client/presentation/widgets/client_bottom_nav_bar.dart';
+import '../providers/orders_list_controller.dart';
+import '../widgets/order_card.dart';
+import '../../../../core/theme/app_colors.dart';
+
+class OrdersListScreen extends ConsumerStatefulWidget {
+  const OrdersListScreen({super.key});
+
+  @override
+  ConsumerState<OrdersListScreen> createState() => _OrdersListScreenState();
+}
+
+class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
+  final _scrollController = ScrollController();
+  String _searchQuery = '';
+  String _selectedFilter = 'الكل';
+
+  final List<String> _filters = ['الكل', 'جديد', 'قيد المراجعة', 'تم التسليم'];
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(() {
+      if (_scrollController.position.pixels >=
+          _scrollController.position.maxScrollExtent - 200) {
+        ref.read(ordersListControllerProvider.notifier).loadMore();
+      }
+    });
+
+    // تحديث البيانات عند فتح الشاشة — بشرط أن يكون المزوّد حيّاً من قبل.
+    //
+    // `OrdersListController` ينادي `loadFirstPage()` في بانيه، فاستدعاء
+    // `refresh()` بلا شرط كان يُطلق طلباً شبكياً ثانياً لكل فتح للشاشة.
+    // الشرط يميّز الحالتين: إن كان المزوّد قد أُنشئ الآن فحالته `Loading`
+    // والطلب جارٍ، وإن كان حيّاً من قبل (شاشة الرئيسية تراقبه) فحالته
+    // `Loaded` ببيانات قد تكون قديمة، فهنا فقط نُحدّث.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (ref.read(ordersListControllerProvider) is OrdersListLoaded) {
+        ref.read(ordersListControllerProvider.notifier).refresh();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(ordersListControllerProvider);
+
+    return Scaffold(
+      backgroundColor: AppColors.surfaceAlt,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        title: const Text(
+          'طلباتي',
+          style: TextStyle(
+            color: AppColors.brand700,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
+        ),
+        leading: const NotificationsButton(),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.arrow_forward_ios_rounded, size: 18, color: AppColors.brand700),
+            onPressed: () => context.pop(),
+          ),
+        ],
+      ),
+      bottomNavigationBar: const ClientBottomNavBar(currentIndex: 1),
+      body: switch (state) {
+        OrdersListInitial() || OrdersListLoading() => const LoadingList(),
+        OrdersListError(message: final message) => ErrorStateView(
+            message: message,
+            onRetry: () => ref.read(ordersListControllerProvider.notifier).loadFirstPage(),
+          ),
+        OrdersListLoaded(
+          items: final items,
+          isLoadingMore: final loadingMore,
+          hasMore: final hasMore,
+        ) =>
+          Column(
+            children: [
+              // 1. Search Bar
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+                child: Container(
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: TextField(
+                    onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                    decoration: const InputDecoration(
+                      hintText: 'بحث برقم الطلب أو اسم المشروع...',
+                      hintStyle: TextStyle(fontSize: 12, color: AppColors.ink500),
+                      prefixIcon: Icon(Icons.search_rounded, color: AppColors.ink300, size: 22),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ),
+              ),
+
+              // 2. Filter Chips
+              SizedBox(
+                height: 42,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  itemCount: _filters.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (context, index) {
+                    final filter = _filters[index];
+                    final isSelected = _selectedFilter == filter;
+
+                    return ChoiceChip(
+                      label: Text(
+                        filter,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                          color: isSelected ? AppColors.white : AppColors.ink500,
+                        ),
+                      ),
+                      selected: isSelected,
+                      selectedColor: AppColors.brand800,
+                      backgroundColor: AppColors.white,
+                      side: BorderSide(
+                        color: isSelected ? AppColors.brand800 : AppColors.border,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      onSelected: (selected) {
+                        if (selected) {
+                          setState(() => _selectedFilter = filter);
+                        }
+                      },
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // 3. Filtered Orders List
+              Expanded(
+                child: Builder(
+                  builder: (context) {
+                    final filteredItems = items.where((order) {
+                      final matchesSearch = _searchQuery.isEmpty ||
+                          order.orderNumber.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+                          order.factoryName.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+                          order.concreteTypeName.toLowerCase().contains(_searchQuery.toLowerCase());
+
+                      if (!matchesSearch) return false;
+
+                      if (_selectedFilter == 'الكل') return true;
+                      if (_selectedFilter == 'جديد') {
+                        return order.status == OrderStatus.newOrder;
+                      }
+                      if (_selectedFilter == 'قيد المراجعة') {
+                        return order.status == OrderStatus.pending || order.status == OrderStatus.approved;
+                      }
+                      if (_selectedFilter == 'تم التسليم') {
+                        return order.status == OrderStatus.delivered || order.status == OrderStatus.closed;
+                      }
+
+                      return true;
+                    }).toList();
+
+                    if (filteredItems.isEmpty) {
+                      return RefreshIndicator(
+                        onRefresh: () => ref.read(ordersListControllerProvider.notifier).refresh(),
+                        child: SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 60),
+                            child: Column(
+                              children: [
+                                EmptyState(
+                                  title: 'لا توجد طلبات مطابقة',
+                                  // لا ندّعي أنّه لا يملك طلباً بهذه الحالة
+                                  // ونحن لم نُحمّل بقية الصفحات بعد.
+                                  message: hasMore
+                                      ? 'لم نجد طلباً مطابقاً في الطلبات المحمَّلة، وهناك صفحات لم تُحمَّل بعد.'
+                                      : 'لم يتم العثور على أي طلبات في هذه الحالة.',
+                                  icon: Icons.receipt_long_outlined,
+                                ),
+                                if (hasMore)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 12),
+                                    child: _LoadMoreButton(
+                                      isLoading: loadingMore,
+                                      onPressed: () => ref
+                                          .read(ordersListControllerProvider.notifier)
+                                          .loadMore(),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+
+                    // زرّ صريح إلى جانب التمرير: مع تصفية مفعَّلة قد تقصر
+                    // القائمة عن ملء الشاشة، فلا تُمرَّر ولا يُستدعى loadMore
+                    // أبداً، فتبقى بقية الصفحات بعيدة عن متناول المستخدم.
+                    final showFooter = hasMore || loadingMore;
+                    return RefreshIndicator(
+                      onRefresh: () => ref.read(ordersListControllerProvider.notifier).refresh(),
+                      child: ListView.separated(
+                        controller: _scrollController,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                        itemCount: filteredItems.length + (showFooter ? 1 : 0),
+                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        itemBuilder: (context, index) {
+                          if (index >= filteredItems.length) {
+                            return _LoadMoreButton(
+                              isLoading: loadingMore,
+                              onPressed: () => ref
+                                  .read(ordersListControllerProvider.notifier)
+                                  .loadMore(),
+                            );
+                          }
+                          final order = filteredItems[index];
+                          return OrderCard(
+                            order: order,
+                            onTap: () => context.push('/client/orders/${order.orderId}'),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+      },
+    );
+  }
+}
+
+/// تحميل الصفحة التالية بضغطة صريحة.
+///
+/// التمرير وحده لا يكفي: التصفية والبحث يعملان على الطلبات المحمَّلة فقط،
+/// فقائمة قصيرة لا تُمرَّر ولا تُطلق `loadMore`، وتبقى بقية الصفحات محجوبة.
+class _LoadMoreButton extends StatelessWidget {
+  const _LoadMoreButton({required this.isLoading, required this.onPressed});
+
+  final bool isLoading;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: isLoading
+            ? const SizedBox(
+                height: 32,
+                width: 32,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: AppColors.primary,
+                ),
+              )
+            : OutlinedButton.icon(
+                onPressed: onPressed,
+                icon: const Icon(Icons.expand_more_rounded, size: 20),
+                label: const Text(
+                  'تحميل طلبات أقدم',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.brand800,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: AppColors.borderStrong),
+                  backgroundColor: AppColors.white,
+                  foregroundColor: AppColors.brand800,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+}
