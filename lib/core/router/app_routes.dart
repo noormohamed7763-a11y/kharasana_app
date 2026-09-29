@@ -1,8 +1,8 @@
 /// مسارات التطبيق.
 ///
 /// كلّ ثابت هنا يقابله `GoRoute` في [buildRouter]. حُذف من هذه القائمة
-/// ثابتان لا وجود لمساريهما (`/client/factories/:id` و`/driver/orders`):
-/// استدعاء أيّ منهما كان يُنتج شاشة خطأ «no routes for location».
+/// ثابت لا وجود لمساره (`/driver/orders`): استدعاءه كان يُنتج شاشة خطأ
+/// «no routes for location».
 class AppRoutes {
   AppRoutes._();
 

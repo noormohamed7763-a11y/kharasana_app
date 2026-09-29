@@ -87,6 +87,10 @@ class _DriverOrderDetailsScreenState
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
+        // الزرّ في `actions` هو الرجوع الوحيد. بلا هذا كان الشريط يعرض زرين
+        // متطابقين: زرّ Flutter التلقائي في `leading` وهذا، وكلاهما
+        // `context.pop` — الفرق في عدد عناصر التحكم المكافئة لا في السلوك.
+        automaticallyImplyLeading: false,
         title: const Text(
           'تفاصيل التوصيل',
           style: TextStyle(
@@ -98,6 +102,7 @@ class _DriverOrderDetailsScreenState
         actions: [
           IconButton(
             icon: const Icon(Icons.arrow_forward_ios_rounded, size: 18, color: AppColors.brand700),
+            tooltip: 'الرجوع',
             onPressed: () => context.pop(),
           ),
         ],

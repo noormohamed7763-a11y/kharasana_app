@@ -108,5 +108,3 @@ final orderCreationControllerProvider = StateNotifierProvider.autoDispose
     initialFactoryId: initialFactoryId,
   );
 });
-
-final orderCreationStepProvider = StateProvider.autoDispose<int>((ref) => 0);

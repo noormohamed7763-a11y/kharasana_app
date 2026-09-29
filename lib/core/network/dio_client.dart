@@ -5,7 +5,6 @@ import '../constants/app_constants.dart';
 import '../errors/failure.dart';
 import '../storage/secure_storage_service.dart';
 import '../utils/app_logger.dart';
-import '../utils/result.dart';
 
 class DioClient {
   DioClient(this._secureStorage) {
@@ -96,6 +95,12 @@ Failure mapDioError(DioException e) {
         case 404:
           return const NotFoundFailure();
         case 409:
+          if (data != null) {
+            final message = _extractMessage(data);
+            if (message != null && message.isNotEmpty) {
+              return ValidationFailure(message);
+            }
+          }
           return const ValidationFailure(
             'البريد الإلكتروني أو رقم الهاتف مسجل بالفعل.',
           );
@@ -168,25 +173,5 @@ Future<T> guardFailure<T>(
     rethrow;
   } catch (e, st) {
     throw mapUnexpectedError(e, st);
-  }
-}
-
-/// يُنفّذ نداً شبكياً من مستودع ويعيد [Result] بدل رمي استثناء.
-///
-/// المستودعات الثلاث (Auth، Orders، Profile) كررت نفس النمط في كل دالة:
-/// `try` → `on DioException` → `mapDioError` → `catch` → `AppLogger.error` →
-/// `UnknownFailure`. هذا يحوّل 10 أسطر إلى 3، ويضمن تغيّرات Future في place واحد.
-Future<Result<T>> repositoryCall<T>(
-  Future<T> Function() call,
-  String tag,
-) async {
-  try {
-    final data = await call();
-    return Success(data);
-  } on DioException catch (e) {
-    return Error(mapDioError(e));
-  } catch (e, st) {
-    AppLogger.error(tag, e, st, 'فشل غير متوقع');
-    return const Error(UnknownFailure());
   }
 }

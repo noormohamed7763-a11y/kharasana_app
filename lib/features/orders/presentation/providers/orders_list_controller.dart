@@ -22,12 +22,14 @@ class OrdersListLoaded extends OrdersListState {
   final int pageNumber;
   final int totalPages;
   final bool isLoadingMore;
+  final String? loadMoreError;
 
   const OrdersListLoaded({
     required this.items,
     required this.pageNumber,
     required this.totalPages,
     this.isLoadingMore = false,
+    this.loadMoreError,
   });
 
   bool get hasMore => pageNumber < totalPages;
@@ -37,12 +39,14 @@ class OrdersListLoaded extends OrdersListState {
     int? pageNumber,
     int? totalPages,
     bool? isLoadingMore,
+    String? loadMoreError,
   }) {
     return OrdersListLoaded(
       items: items ?? this.items,
       pageNumber: pageNumber ?? this.pageNumber,
       totalPages: totalPages ?? this.totalPages,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      loadMoreError: loadMoreError,
     );
   }
 }
@@ -91,7 +95,7 @@ class OrdersListController extends StateNotifier<OrdersListState> {
     if (current is! OrdersListLoaded) return;
     if (!current.hasMore || current.isLoadingMore) return;
 
-    state = current.copyWith(isLoadingMore: true);
+    state = current.copyWith(isLoadingMore: true, loadMoreError: null);
     final result =
         await _repository.getOrders(pageNumber: current.pageNumber + 1);
     if (!mounted) return;
@@ -103,9 +107,13 @@ class OrdersListController extends StateNotifier<OrdersListState> {
           pageNumber: paged.pageNumber,
           totalPages: paged.totalPages,
           isLoadingMore: false,
+          loadMoreError: null,
         );
-      case Error():
-        state = current.copyWith(isLoadingMore: false);
+      case Error(failure: final failure):
+        state = current.copyWith(
+          isLoadingMore: false,
+          loadMoreError: failure.messageAr,
+        );
     }
   }
 

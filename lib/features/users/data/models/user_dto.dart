@@ -1,12 +1,11 @@
 import '../../../../core/utils/api_enums.dart';
 
-/// بيانات المستخدم الحالي — `GET /api/Users/me`
+/// بيانات المستخدم الحالي — `GET /api/Users/{id}` / `GET /api/Users/me`
 ///
-/// ⚠️ لم يتم التحقّق من أسماء الحقول مقابل الـ API (الخادم كان متوقّفاً عند
-/// كتابة هذا الملف)، لذلك القراءة هنا **متسامحة**:
-/// - كل الحقول اختيارية ما عدا [userId].
-/// - [role] و [driverStatus] يُقرأان سواء أرسل الخادم رقماً أو نصاً.
-/// إن اختلفت المفاتيح في الـ Swagger فالتعديل يكون في [UserDto.fromJson] فقط.
+/// [role] يُقرأ متسامحاً: يُمكّن الخادم إما رقماً (مثلاً 3 = Driver،
+/// 4 = Client) أو نصاً ("Driver" / "Client")، [_parseRole] يHandle الحالتين.
+/// [driverStatus] يُقرأ متسامحاً أيضاً: رقماً أو نصاً.
+/// إن اختلفت مفاتيح الـ Swagger فالتعديل يكون في [UserDto.fromJson] فقط.
 class UserDto {
   const UserDto({
     required this.userId,

@@ -173,6 +173,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.arrow_forward_ios_rounded, size: 18, color: AppColors.brand700),
+            tooltip: 'الرجوع',
             onPressed: () => context.pop(),
           ),
         ],
@@ -486,9 +487,14 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                               controller: _floorCtrl,
                               hint: 'أرضي - 0',
                               keyboardType: TextInputType.number,
-                              onChanged: (val) => controller.updateDraft(
-                                (d) => d.copyWith(floorNumber: int.tryParse(val)),
-                              ),
+                              onChanged: (val) {
+                                final parsed = int.tryParse(val);
+                                controller.updateDraft(
+                                  (d) => parsed == null
+                                      ? d.copyWith(clearFloorNumber: true)
+                                      : d.copyWith(floorNumber: parsed),
+                                );
+                              },
                             ),
                           ],
                         ),

@@ -117,7 +117,7 @@ class OrderSuccessScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Text(
-                            'قيد المراجعة',
+                            'طلب جديد',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -222,7 +222,9 @@ class OrderSuccessScreen extends StatelessWidget {
               SizedBox(
                 height: 52,
                 child: OutlinedButton.icon(
-                  onPressed: () => context.push('/client/orders/$orderId'),
+                  onPressed: () => context.push(
+                    AppRoutes.clientOrderDetails.replaceFirst(':id', '$orderId'),
+                  ),
                   icon: const Icon(Icons.receipt_long_outlined, size: 20),
                   label: const Text(
                     'عرض تفاصيل الطلب',

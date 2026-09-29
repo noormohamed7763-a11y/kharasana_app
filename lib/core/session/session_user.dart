@@ -1,5 +1,3 @@
-import '../utils/api_enums.dart';
-
 /// هوية المستخدم الحالي كما حُفظت في التخزين الآمن عند تسجيل الدخول.
 ///
 /// لماذا لا نجلبها من الخادم؟
@@ -25,10 +23,6 @@ class SessionUser {
 
   /// الدور كما خُزِّن نصياً (مثل `driver` أو `client`).
   final String? role;
-
-  bool get isDriver => role == UserRole.driver.name;
-
-  bool get isClient => role == UserRole.client.name; // ✅ مفيد للتحقق
 
   /// اسم للعرض حتى لو لم يُخزَّن الاسم لأي سبب.
   String get displayName =>

@@ -257,7 +257,9 @@ class _RecentOrdersCarousel extends StatelessWidget {
             concreteType: order.concreteTypeName,
             factoryName: order.factoryName,
             status: order.status,
-            onTap: () => context.push('/client/orders/${order.orderId}'),
+            onTap: () => context.push(
+              AppRoutes.clientOrderDetails.replaceFirst(':id', '${order.orderId}'),
+            ),
           );
         },
       ),

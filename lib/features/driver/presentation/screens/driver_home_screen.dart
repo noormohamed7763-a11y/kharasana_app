@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/notifications_button.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/providers/core_providers.dart';
+import '../../../../core/router/app_routes.dart';
 import '../../../../core/session/logout_action.dart';
 import '../../../../core/utils/api_enums.dart';
 import '../../../../core/utils/app_logger.dart';
@@ -215,7 +216,10 @@ class DriverHomeScreen extends ConsumerWidget {
                       padding: const EdgeInsets.only(bottom: 12),
                       child: _DriverOrderCard(
                         order: order,
-                        onTap: () => context.push('/driver/orders/${order.orderId}'),
+                        onTap: () => context.push(
+                          AppRoutes.driverOrderDetails
+                              .replaceFirst(':id', '${order.orderId}'),
+                        ),
                       ),
                     );
                   }).toList(),

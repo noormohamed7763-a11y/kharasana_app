@@ -6,6 +6,7 @@ import '../../../../core/utils/api_enums.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/error_state.dart';
 import '../../../../core/widgets/loading_list.dart';
+import '../../../../core/router/app_routes.dart';
 import '../../../client/presentation/widgets/client_bottom_nav_bar.dart';
 import '../providers/orders_list_controller.dart';
 import '../widgets/order_card.dart';
@@ -76,10 +77,12 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
         ),
         leading: const NotificationsButton(),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.arrow_forward_ios_rounded, size: 18, color: AppColors.brand700),
-            onPressed: () => context.pop(),
-          ),
+          if (context.canPop())
+            IconButton(
+              icon: const Icon(Icons.arrow_forward_ios_rounded, size: 18, color: AppColors.brand700),
+              tooltip: 'الرجوع',
+              onPressed: () => context.pop(),
+            ),
         ],
       ),
       bottomNavigationBar: const ClientBottomNavBar(currentIndex: 1),
@@ -93,6 +96,7 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
           items: final items,
           isLoadingMore: final loadingMore,
           hasMore: final hasMore,
+          loadMoreError: final loadMoreError,
         ) =>
           Column(
             children: [
@@ -214,6 +218,12 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                                       onPressed: () => ref
                                           .read(ordersListControllerProvider.notifier)
                                           .loadMore(),
+                                      error: loadMoreError,
+                                      onRetry: loadMoreError != null
+                                          ? () => ref
+                                              .read(ordersListControllerProvider.notifier)
+                                              .loadMore()
+                                          : null,
                                     ),
                                   ),
                               ],
@@ -242,12 +252,21 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                               onPressed: () => ref
                                   .read(ordersListControllerProvider.notifier)
                                   .loadMore(),
+                              error: loadMoreError,
+                              onRetry: loadMoreError != null
+                                  ? () => ref
+                                      .read(ordersListControllerProvider.notifier)
+                                      .loadMore()
+                                  : null,
                             );
                           }
                           final order = filteredItems[index];
                           return OrderCard(
                             order: order,
-                            onTap: () => context.push('/client/orders/${order.orderId}'),
+                            onTap: () => context.push(
+                              AppRoutes.clientOrderDetails
+                                  .replaceFirst(':id', '${order.orderId}'),
+                            ),
                           );
                         },
                       ),
@@ -265,15 +284,58 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
 /// تحميل الصفحة التالية بضغطة صريحة.
 ///
 /// التمرير وحده لا يكفي: التصفية والبحث يعملان على الطلبات المحمَّلة فقط،
-/// فقائمة قصيرة لا تُمرَّر ولا تُطلق `loadMore`، وتبقى بقية الصفحات محجوبة.
+/// فقائمة قصيرة لا تُمرَّر ولا تُطلق `loadMore`، فتبقى بقية الصفحات بعيدة عن متناول المستخدم.
 class _LoadMoreButton extends StatelessWidget {
-  const _LoadMoreButton({required this.isLoading, required this.onPressed});
+  const _LoadMoreButton({
+    required this.isLoading,
+    required this.onPressed,
+    this.error,
+    this.onRetry,
+  });
 
   final bool isLoading;
   final VoidCallback onPressed;
+  final String? error;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
+    if (error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline_rounded,
+                  size: 18, color: AppColors.error),
+              const SizedBox(width: 8),
+              Text(
+                error!,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.error,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(width: 12),
+              TextButton(
+                onPressed: onRetry,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.brand700,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                child: const Text(
+                  'إعادة المحاولة',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),

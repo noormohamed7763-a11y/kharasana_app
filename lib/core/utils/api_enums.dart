@@ -18,9 +18,6 @@ enum UserRole {
     };
   }
 
-  static UserRole fromApiValue(int value) => UserRole.values[value];
-  int toApiValue() => index;
-
   String get arabicLabel => switch (this) {
         UserRole.admin => 'مدير النظام',
         UserRole.factoryEmployee => 'موظف مصنع',
@@ -35,7 +32,6 @@ enum DriverStatus {
   busy,
   offline;
 
-  static DriverStatus fromApiValue(int value) => DriverStatus.values[value];
   int toApiValue() => index;
 
   String get arabicLabel => switch (this) {

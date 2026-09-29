@@ -12,9 +12,6 @@ class SecureStorageService {
   static const _fullNameKey = 'kharasana_user_full_name';
   static const _driverStatusKey = 'kharasana_driver_status'; // ✅ جديد
 
-  Future<void> saveToken(String token) =>
-      _storage.write(key: _tokenKey, value: token);
-
   Future<String?> readToken() => _storage.read(key: _tokenKey);
 
   Future<void> saveSession({

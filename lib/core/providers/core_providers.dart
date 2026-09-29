@@ -95,7 +95,10 @@ final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
 //
 // حالة توفّر السائق ليست هنا: يقرأها `DriverStatusController` من التخزين
 // مباشرةً. إبقاؤها هنا كان يعني إبطال هذا المزوّد بعد كل تبديل حالة.
-final sessionUserProvider = FutureProvider.autoDispose<SessionUser>((ref) async {
+//
+// غير `autoDispose` عمداً: بيانات الجلسة تتغيّر فقط عند تسجيل الدخول/الخروج.
+// إبقاؤها حية يتجنّب قراءات متكرّرة من التخزين المشفّر عند التنقّل بين الشاشات.
+final sessionUserProvider = FutureProvider<SessionUser>((ref) async {
   final storage = ref.watch(secureStorageProvider);
   final userId = await storage.readUserId();
   final fullName = await storage.readFullName();

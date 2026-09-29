@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/widgets/notifications_button.dart';
+import '../../../../core/widgets/error_state.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/session/logout_action.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -34,7 +35,10 @@ class DriverProfileScreen extends ConsumerWidget {
       bottomNavigationBar: const DriverBottomNavBar(currentIndex: 1),
       body: sessionAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => const Center(child: Text('تعذر قراءة بيانات الجلسة.')),
+        error: (_, __) => ErrorStateView(
+          message: 'تعذر قراءة بيانات الجلسة.',
+          onRetry: () => ref.invalidate(sessionUserProvider),
+        ),
         data: (user) {
           final factoryName = ordersAsync.maybeWhen(
             data: (orders) => orders.isNotEmpty ? orders.first.factoryName : 'مصنع الخرسانة الجاهزة',

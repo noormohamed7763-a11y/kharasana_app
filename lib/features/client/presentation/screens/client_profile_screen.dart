@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/widgets/notifications_button.dart';
+import '../../../../core/widgets/error_state.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/session/logout_action.dart';
@@ -27,7 +28,10 @@ class ClientProfileScreen extends ConsumerWidget {
       bottomNavigationBar: const ClientBottomNavBar(currentIndex: 2),
       body: sessionAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => const Center(child: Text('تعذر قراءة بيانات الحساب')),
+        error: (_, __) => ErrorStateView(
+          message: 'تعذر قراءة بيانات الحساب',
+          onRetry: () => ref.invalidate(sessionUserProvider),
+        ),
         data: (user) => SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(

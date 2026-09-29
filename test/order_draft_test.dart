@@ -103,6 +103,54 @@ void main() {
     });
   });
 
+  group('OrderDraft.copyWith — clearFloorNumber', () {
+    test('يُصفّر رقم الدور فعلاً', () {
+      // بلا هذه الراية يُبقي `floorNumber ?? this.floorNumber` القيمة القديمة،
+      // فيبقى رقم دور محاه المستخدم من الحقل داخل المسوّدة.
+      final draft =
+          _withType(factoryId: 1, typeId: 25, unitPrice: 25000).copyWith(
+        quantity: 10,
+        needPump: true,
+        floorNumber: 3,
+      );
+      expect(draft.floorNumber, 3);
+
+      final cleared = draft.copyWith(clearFloorNumber: true);
+
+      expect(cleared.floorNumber, isNull);
+    });
+
+    test('المضخة تُلزم رقم الدور بعد التصفير', () {
+      final draft =
+          _withType(factoryId: 1, typeId: 25, unitPrice: 25000).copyWith(
+        quantity: 10,
+        needPump: true,
+        floorNumber: 3,
+      );
+
+      final cleared = draft.copyWith(clearFloorNumber: true);
+
+      expect(cleared.isSiteAndTechnicalValid, isFalse);
+      expect(cleared.isReadyToSubmit, isFalse);
+    });
+
+    test('لا يمسّ بقية الحقول', () {
+      final draft =
+          _withType(factoryId: 1, typeId: 25, unitPrice: 25000).copyWith(
+        quantity: 10,
+        needPump: true,
+        floorNumber: 3,
+      );
+
+      final cleared = draft.copyWith(clearFloorNumber: true);
+
+      expect(cleared.factoryId, 1);
+      expect(cleared.concreteTypeId, 25);
+      expect(cleared.quantity, 10);
+      expect(cleared.needPump, isTrue);
+    });
+  });
+
   group('OrderDraft — صلاحية الإرسال', () {
     OrderDraft valid() => _withType(factoryId: 1, typeId: 25, unitPrice: 25000)
         .copyWith(quantity: 10);

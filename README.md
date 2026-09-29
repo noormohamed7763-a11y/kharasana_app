@@ -21,7 +21,7 @@
 
 ## نظرة عامة
 
-التطبيق مخصص للهواتف والويب، وواجهته عربية بالكامل مع اتجاه RTL. يستخدم خط Cairo، ويعرض الأرقام والأسعار بأرقام لاتينية وقيم العملة بـ `ر.ي`، بينما تُعرض التواريخ والأسماء باللغة العربية.
+التطبيق مخصص للهواتف المحمولة: أندرويد وآيفون. واجهة عربية بالكامل مع اتجاه RTL. يستخدم خط Cairo، ويعرض الأرقام والأسعار بأرقام لاتينية وقيم العملة بـ `ر.ي`، بينما تُعرض التواريخ والأسماء باللغة العربية.
 
 النطاق الحالي يركز على دورين:
 
@@ -82,8 +82,6 @@
 | `cached_network_image` | عرض شعارات المصانع والصور الشبكية |
 | `url_launcher` | الاتصال والبريد وروابط WhatsApp |
 | `intl` | تنسيق الأرقام والعملات والتواريخ |
-| `connectivity_plus` | اعتماد متاح ضمن التبعيات |
-| `cupertino_icons` | أيقونات واجهة iOS |
 | `flutter_localizations` | التوطين واتجاه RTL |
 
 الإعدادات المحلية الأساسية في [`main.dart`](lib/main.dart) و[`app.dart`](lib/app.dart):
@@ -112,10 +110,12 @@ lib/
 │   ├── providers/
 │   │   └── core_providers.dart
 │   ├── router/
-│   │   └── app_router.dart
+│   │   ├── app_router.dart
+│   │   └── app_routes.dart
 │   ├── session/
 │   │   ├── logout_action.dart
-│   │   ├── session_user.dart
+│   │   └── session_user.dart
+│   ├── storage/
 │   │   └── secure_storage_service.dart
 │   ├── theme/
 │   │   ├── app_colors.dart
@@ -128,7 +128,9 @@ lib/
 │   └── widgets/
 │       ├── app_button.dart
 │       ├── app_text_field.dart
+│       ├── empty_state.dart
 │       ├── error_state.dart
+│       ├── loading_list.dart
 │       ├── notifications_button.dart
 │       └── status_badge.dart
 └── features/
@@ -177,14 +179,18 @@ lib/
             └── repositories/
 
 test/
+├── api_response_test.dart
 ├── auth_redirect_test.dart
 ├── concrete_types_by_factory_test.dart
 ├── driver_status_controller_test.dart
 ├── factory_by_id_provider_test.dart
+├── map_dio_error_test.dart
 ├── order_card_layout_test.dart
 ├── order_draft_test.dart
+├── order_status_enum_test.dart
 ├── order_summary_dto_test.dart
-└── orders_list_controller_test.dart
+├── orders_list_controller_test.dart
+└── orders_repository_impl_test.dart
 ```
 
 ### الطبقات
@@ -321,7 +327,7 @@ POST /api/Auth/register
 - `OrdersRemoteDataSource` يستخدم `ApiResponse<T>` لكل عمليات الجلب والإنشاء.
 - `OrdersRepositoryImpl` يعيد `Result<T>` بدل رمي الاستثناءات إلى الطبقة العرضية.
 - `OrdersListController` يدعم الصفحة الأولى، `loadMore`، التحديث، ومنع الكتابة بعد التخلص من المزوّد.
-- البحث والتصفية في قائمة العميل يعملان على الصفحات المحملة محلياً؛ لا يُرسلان معامل `search` أو `status` إلى الخادم حالياً.
+- البحث والتصفية في قائمة العميل تعملان على الصفحات المحملة محلياً: التصفية حسب الحالة تُطبَّق محلياً، بينما يُرسل معامل `Search` إلى الخادم حالياً.
 - `OrderDraft` يحتفظ بالمسودة، ويمسح نوع الخرسانة عند تغيير المصنع، ويمسح الكمية عند مسح الحقل.
 - إرسال الطلب يتحقق من المصنع والنوع والكمية ورقم الطابق عند استخدام المضخة.
 
@@ -387,7 +393,7 @@ flutter test
 آخر تحقق في هذا المستودع:
 
 - `flutter analyze --no-fatal-infos`: لا توجد مشاكل.
-- `flutter test`: جميع الاختبارات ناجحة، عددها 66.
+- `flutter test`: جميع الاختبارات ناجحة، عددها 103.
 - `git diff --check`: لا توجد أخطاء مسافات بيضاء.
 
 ## القيود المعروفة
@@ -397,7 +403,9 @@ flutter test
 3. **عزل طلبات السائق:** لا تؤكد الشيفرة الحالية أن الخادم يفلتر الشحنات حسب هوية السائق؛ قد تكون التصفية حسب المصنع فقط. يلزم التحقق من عقد الـ API قبل الاعتماد على العزل بين السائقين.
 4. **تحديث التوصيل:** `startDelivery` و`deliverOrder` يستخدمان `PUT` بلا جسم طلب، وهذا افتراض يحتاج إلى توافق مؤكد مع الخادم.
 5. **عنوان API الافتراضي:** `192.168.160.91` عنوان تطوير محلي ويجب تغييره عبر `--dart-define` عند تغيير الجهاز أو الشبكة.
-6. **البحث والتصفية:** يعملان حالياً على البيانات المحملة فقط، ولا يدعمان البحث والتصفية عبر الخادم في طلبات العميل.
+6. **البحث والتصفية:** التصفية حسب الحالة تُطبَّق محلياً على البيانات المحملة فقط، ولا تُرسل إلى الخادم. أما البحث فيُرسل إلى الخادم عبر معامل Search عند وجود نص، لكن لا يُحمَّل بقية الصفحات حتى يُستخدم زر تحميل طلبات أقدم.
+7. **حالة السائق ومسار GET /api/Users/me:** يُعرَّف ثابت myProfile في api_endpoints.dart وطريقة getMyProfile() في users_remote_data_source.dart، لكن لا توجد أي مكالمات إنتاجية لها. تُقرأ البيانات من التخزين محلياً عبر SecureStorageService بدلاً من هذا المسار.
+8. **حزمته الشبكة connectivity_plus:** مُعلَّمة في pubspec.yaml لكن لا تُستخدم في أي كود إنتاجي حاليًا. يُرجى إزالتها أو استخدامها عند الحاجة.
 
 ## المساهمة
 
