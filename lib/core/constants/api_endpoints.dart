@@ -2,24 +2,24 @@ class ApiEndpoints {
   ApiEndpoints._();
 
   // ---- Auth ----
-  static const String register = '/api/Auth/register';
-  static const String login = '/api/Auth/login';
+  static const String register = '/Auth/register';
+  static const String login = '/Auth/login';
 
   // ---- Factories ----
-  static const String factories = '/api/Factories';
-  static String factoryById(int id) => '/api/Factories/$id';
+  static const String factories = '/Factories';
+  static String factoryById(int id) => '/Factories/$id';
 
   // ---- ConcreteTypes ----
-  static const String concreteTypes = '/api/ConcreteTypes';
+  static const String concreteTypes = '/ConcreteTypes';
 
   // ---- Orders ----
-  static const String orders = '/api/Orders';
-  static String orderById(int id) => '/api/Orders/$id';
-  static String startDelivery(int id) => '/api/Orders/$id/start-delivery';
-  static String deliverOrder(int id) => '/api/Orders/$id/deliver';
+  static const String orders = '/Orders';
+  static String orderById(int id) => '/Orders/$id';
+  static String startDelivery(int id) => '/Orders/$id/start-delivery';
+  static String deliverOrder(int id) => '/Orders/$id/deliver';
 
   // ---- Users ----
-  static String userById(int id) => '/api/Users/$id';
-  static const String myProfile = '/api/Users/me';
-  static String driverStatus(int id) => '/api/Users/$id/driver-status';
+  static String userById(int id) => '/Users/$id';
+  static const String myProfile = '/Users/me';
+  static String driverStatus(int id) => '/Users/$id/driver-status';
 }

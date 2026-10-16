@@ -1,7 +1,3 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
-
 class AppConstants {
   AppConstants._();
 
@@ -19,36 +15,8 @@ class AppConstants {
   // ============================================================
 
   /// Base URL for the API.
-  ///
-  /// Priority:
-  /// 1. API_BASE_URL passed with --dart-define
-  /// 2. Web (Chrome)       -> localhost:5000
-  /// 3. Android Emulator   -> 10.0.2.2:5000
-  /// 4. Other platforms    -> local network IP
   static String get baseUrlDev {
-    const fromEnv = String.fromEnvironment('API_BASE_URL');
-
-    if (fromEnv.isNotEmpty) {
-      return _normalizeBaseUrl(fromEnv);
-    }
-
-    if (kIsWeb) {
-      return 'http://localhost:5000';
-    }
-
-    if (Platform.isAndroid) {
-      return 'http://10.0.2.2:5000';
-    }
-
-    return 'http://192.168.160.91:5000';
-  }
-
-  /// Ensures that the base URL does not end with '/'.
-  ///
-  /// This prevents URLs such as:
-  /// http://localhost:5000//api/Factories
-  static String _normalizeBaseUrl(String url) {
-    return url.endsWith('/') ? url.substring(0, url.length - 1) : url;
+    return 'https://kharasana-api.runasp.net/api/v1';
   }
 
   // ============================================================
