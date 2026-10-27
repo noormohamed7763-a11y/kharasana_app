@@ -229,3 +229,20 @@ enum OrderStatus {
         OrderStatus.closed => Icons.task_alt_rounded,
       };
 }
+
+// ---------------- PaymentMethod ----------------
+enum PaymentMethod {
+  cash,
+  bankTransfer,
+  check;
+
+  static PaymentMethod fromApiValue(int value) => PaymentMethod.values[value];
+  int toApiValue() => index;
+
+  String get arabicLabel => switch (this) {
+        PaymentMethod.cash => 'نقدي',
+        PaymentMethod.bankTransfer => 'تحويل بنكي',
+        PaymentMethod.check => 'شيك',
+      };
+}
+

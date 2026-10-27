@@ -4,6 +4,11 @@ import '../../../../core/network/api_response.dart';
 import '../models/create_order_dto.dart';
 import '../models/order_details_dto.dart';
 import '../models/order_summary_dto.dart';
+import '../../../../core/utils/api_enums.dart';
+
+import '../../../../features/orders/data/models/add_payment_dto.dart';
+import '../../../client/data/models/client_statement_dto.dart';
+
 
 class OrdersRemoteDataSource {
   OrdersRemoteDataSource(this._dio);
@@ -13,7 +18,7 @@ class OrdersRemoteDataSource {
   ///
   /// كان سابقاً يقرأ response.data['data']['orderId'] مباشرة دون فحص
   /// success، فأي رد تحقق حقيقي من الخادم (مثل "الكمية غير صالحة") كان
-  /// يُنتج TypeError غامضاً بدل إظهار رسالة الخادم — في أهم عملية بالتطبيق.
+  /// ينتج TypeError غامضاً بدل إظهار رسالة الخادم — في أهم عملية بالتطبيق.
   Future<int> createOrder(CreateOrderDto dto) async {
     final response = await _dio.post(
       ApiEndpoints.orders,
@@ -85,5 +90,29 @@ class OrdersRemoteDataSource {
 
   Future<void> deliverOrder(int orderId) async {
     await _dio.put(ApiEndpoints.deliverOrder(orderId));
+  }
+
+  Future<ApiResponse<ClientStatementDto>> getClientStatement(int userId) async {
+    final response = await _dio.get(
+      '${ApiEndpoints.userById(userId)}/statement',
+    );
+    final apiResponse = ApiResponse<ClientStatementDto>.fromJson(
+      response.data as Map<String, dynamic>,
+      (json) => ClientStatementDto.fromJson(json as Map<String, dynamic>),
+    );
+    if (!apiResponse.success) {
+      throw apiFailure(apiResponse, ApiEndpoints.userById(userId));
+    }
+    if (apiResponse.data == null) {
+      throw Exception('تعذر قراءة كشف الحساب من الخادم.');
+    }
+    return apiResponse;
+  }
+
+  Future<void> addPayment(int orderId, AddPaymentDto dto) async {
+    await _dio.post(
+      '${ApiEndpoints.orderById(orderId)}/payments',
+      data: dto.toJson(),
+    );
   }
 }

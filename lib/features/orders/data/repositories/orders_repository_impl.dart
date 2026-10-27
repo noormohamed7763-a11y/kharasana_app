@@ -8,6 +8,8 @@ import '../../domain/repositories/orders_repository.dart';
 import '../datasources/orders_remote_data_source.dart';
 import '../models/create_order_dto.dart';
 import '../models/order_details_dto.dart';
+import '../models/add_payment_dto.dart';
+import '../../../client/data/models/client_statement_dto.dart';
 import '../models/order_summary_dto.dart';
 
 class OrdersRepositoryImpl implements OrdersRepository {
@@ -86,6 +88,36 @@ class OrdersRepositoryImpl implements OrdersRepository {
     } catch (e, st) {
       AppLogger.error('OrdersRepository', e, st,
           'فشل غير متوقع أثناء تأكيد التسليم #$orderId');
+      return const Error(UnknownFailure());
+    }
+  }
+
+  @override
+  Future<Result<void>> addPayment(int orderId, AddPaymentDto dto) async {
+    try {
+      await _remote.addPayment(orderId, dto);
+      return const Success(null);
+    } on DioException catch (e) {
+      return Error(mapDioError(e));
+    } catch (e, st) {
+      AppLogger.error('OrdersRepository', e, st,
+          'فشل غير متوقع أثناء إضافة الدفعة للطلب #$orderId');
+      return const Error(UnknownFailure());
+    }
+  }
+
+  @override
+  Future<Result<ClientStatementDto>> getClientStatement(int userId) async {
+    try {
+      final result = await _remote.getClientStatement(userId);
+      if (result is Success) {
+        return Success(result.data!);
+      }
+      // result is Error
+      return Error(UnknownFailure());
+    } catch (e, st) {
+      AppLogger.error('OrdersRepository', e, st,
+          'فشل غير متوقع أثناء جلب كشف حساب العميل #$userId');
       return const Error(UnknownFailure());
     }
   }

@@ -1,6 +1,6 @@
 import '../errors/failure.dart';
 
-/// نتيجة موحّدة بدل استخدام مكتبة خارجية
+/// النتيجة الموحّدة بدل استخدام مكتبة خارجية
 sealed class Result<T> {
   const Result();
 }
