@@ -203,12 +203,20 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                               children: [
                                 EmptyState(
                                   title: 'لا توجد طلبات مطابقة',
-                                  // لا ندّعي أنّه لا يملك طلباً بهذه الحالة
-                                  // ونحن لم نُحمّل بقية الصفحات بعد.
                                   message: hasMore
                                       ? 'لم نجد طلباً مطابقاً في الطلبات المحمَّلة، وهناك صفحات لم تُحمَّل بعد.'
                                       : 'لم يتم العثور على أي طلبات في هذه الحالة.',
                                   icon: Icons.receipt_long_outlined,
+                                  actionLabel: _selectedFilter != 'الكل'
+                                      ? 'عرض كافة الطلبات'
+                                      : 'إنشاء طلب جديد',
+                                  onAction: () {
+                                    if (_selectedFilter != 'الكل') {
+                                      setState(() => _selectedFilter = 'الكل');
+                                    } else {
+                                      context.push(AppRoutes.clientOrderCreate);
+                                    }
+                                  },
                                 ),
                                 if (hasMore)
                                   Padding(

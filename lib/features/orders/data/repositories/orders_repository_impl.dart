@@ -6,6 +6,7 @@ import '../../../../core/utils/result.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../domain/repositories/orders_repository.dart';
 import '../datasources/orders_remote_data_source.dart';
+import '../datasources/orders_local_data_source.dart';
 import '../models/create_order_dto.dart';
 import '../models/order_details_dto.dart';
 import '../models/add_payment_dto.dart';
@@ -13,8 +14,9 @@ import '../../../client/data/models/client_statement_dto.dart';
 import '../models/order_summary_dto.dart';
 
 class OrdersRepositoryImpl implements OrdersRepository {
-  OrdersRepositoryImpl(this._remote);
+  OrdersRepositoryImpl(this._remote, this._local);
   final OrdersRemoteDataSource _remote;
+  final OrdersLocalDataSource _local;
 
   @override
   Future<Result<int>> createOrder(CreateOrderDto dto) async {
@@ -36,12 +38,31 @@ class OrdersRepositoryImpl implements OrdersRepository {
     String? search,
   }) async {
     try {
+      // 1. محاولة الجلب من الشبكة
       final result = await _remote.getOrders(
         pageNumber: pageNumber,
         search: search,
       );
+
+      // 2. تحديث التخزين المحلي في حال النجاح
+      if (pageNumber == 1 && search == null) {
+        await _local.cacheOrders(result.items);
+      }
       return Success(result);
     } on DioException catch (e) {
+      // 3. في حال فشل الشبكة، حاول الجلب من التخزين المحلي
+      if (pageNumber == 1 && search == null) {
+        final cached = await _local.getCachedOrders();
+        if (cached != null) {
+          return Success(PagedResult(
+            items: cached,
+            pageNumber: 1,
+            pageSize: cached.length,
+            totalCount: cached.length,
+            totalPages: 1,
+          ));
+        }
+      }
       return Error(mapDioError(e));
     } catch (e, st) {
       AppLogger.error(
@@ -54,10 +75,19 @@ class OrdersRepositoryImpl implements OrdersRepository {
   Future<Result<OrderDetailsDto>> getOrderById(int id) async {
     try {
       final result = await _remote.getOrderById(id);
+      await _local.cacheOrderDetails(result);
       return Success(result);
     } on DioException catch (e) {
+      final cached = await _local.getCachedOrderDetails(id);
+      if (cached != null) {
+        return Success(cached);
+      }
       return Error(mapDioError(e));
     } catch (e, st) {
+      final cached = await _local.getCachedOrderDetails(id);
+      if (cached != null) {
+        return Success(cached);
+      }
       AppLogger.error('OrdersRepository', e, st,
           'فشل غير متوقع أثناء جلب تفاصيل الطلب #$id');
       return const Error(UnknownFailure());
@@ -109,12 +139,10 @@ class OrdersRepositoryImpl implements OrdersRepository {
   @override
   Future<Result<ClientStatementDto>> getClientStatement(int userId) async {
     try {
-      final result = await _remote.getClientStatement(userId);
-      if (result is Success) {
-        return Success(result.data!);
-      }
-      // result is Error
-      return Error(UnknownFailure());
+      final apiResponse = await _remote.getClientStatement(userId);
+      return Success(apiResponse.data!);
+    } on DioException catch (e) {
+      return Error(mapDioError(e));
     } catch (e, st) {
       AppLogger.error('OrdersRepository', e, st,
           'فشل غير متوقع أثناء جلب كشف حساب العميل #$userId');

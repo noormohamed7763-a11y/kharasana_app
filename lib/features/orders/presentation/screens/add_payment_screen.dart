@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_multi_formatter/flutter_multi_formatter.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
@@ -46,10 +47,16 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
               controller: _amountController,
               label: 'المبلغ المدفوع (ر.ي)',
               keyboardType: TextInputType.number,
+              inputFormatters: [
+                CurrencyInputFormatter(
+                  leadingSymbol: '',
+                  thousandSeparator: ThousandSeparator.Comma,
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<PaymentMethod>(
-              value: _selectedMethod,
+              initialValue: _selectedMethod,
               items: PaymentMethod.values.map((method) => DropdownMenuItem(
                 value: method,
                 child: Text(method.arabicLabel),
@@ -72,7 +79,9 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
             PrimaryButton(
               label: isLoading ? 'جاري الإرسال...' : 'تأكيد إرسال الدفعة',
               onPressed: isLoading ? null : () async {
-                final amount = double.tryParse(_amountController.text);
+                final amount = double.tryParse(
+                  _amountController.text.replaceAll(',', '').trim(),
+                );
                 if (amount == null || amount <= 0) {
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('الرجاء إدخال مبلغ صحيح')));
                   return;

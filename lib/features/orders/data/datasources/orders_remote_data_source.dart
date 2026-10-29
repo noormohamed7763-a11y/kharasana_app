@@ -4,7 +4,6 @@ import '../../../../core/network/api_response.dart';
 import '../models/create_order_dto.dart';
 import '../models/order_details_dto.dart';
 import '../models/order_summary_dto.dart';
-import '../../../../core/utils/api_enums.dart';
 
 import '../../../../features/orders/data/models/add_payment_dto.dart';
 import '../../../client/data/models/client_statement_dto.dart';
@@ -94,7 +93,7 @@ class OrdersRemoteDataSource {
 
   Future<ApiResponse<ClientStatementDto>> getClientStatement(int userId) async {
     final response = await _dio.get(
-      '${ApiEndpoints.userById(userId)}/statement',
+      '${ApiEndpoints.orders}/customers/$userId/statement',
     );
     final apiResponse = ApiResponse<ClientStatementDto>.fromJson(
       response.data as Map<String, dynamic>,

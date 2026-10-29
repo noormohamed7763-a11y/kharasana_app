@@ -5,8 +5,6 @@ import '../../data/models/order_details_dto.dart';
 import '../../data/models/order_summary_dto.dart';
 import '../../data/models/add_payment_dto.dart';
 import '../../../client/data/models/client_statement_dto.dart';
-import '../../data/models/add_payment_dto.dart';
-import '../../../client/data/models/client_statement_dto.dart';
 
 abstract class OrdersRepository {
   Future<Result<int>> createOrder(CreateOrderDto dto);

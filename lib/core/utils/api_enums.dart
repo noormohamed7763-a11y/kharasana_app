@@ -246,3 +246,96 @@ enum PaymentMethod {
       };
 }
 
+// ---------------- CementType ----------------
+enum CementType {
+  ordinary,
+  sulphateResistant;
+
+  static CementType fromApiValue(dynamic value) {
+    if (value is int && value >= 0 && value < values.length) {
+      return values[value];
+    }
+    if (value is String) {
+      final asInt = int.tryParse(value);
+      if (asInt != null && asInt >= 0 && asInt < values.length) {
+        return values[asInt];
+      }
+      return switch (value.toLowerCase()) {
+        'sulphateresistant' => sulphateResistant,
+        _ => ordinary,
+      };
+    }
+    return ordinary;
+  }
+
+  int toApiValue() => index;
+
+  String get arabicLabel => switch (this) {
+        ordinary => 'عادي (بورتلاندي عادي - OPC)',
+        sulphateResistant => 'مقاوم للملوحة (بورتلاندي مقاوم - SRC)',
+      };
+}
+
+// ---------------- AggregateSize ----------------
+enum AggregateSize {
+  size20mm,
+  size12mm;
+
+  static AggregateSize fromApiValue(dynamic value) {
+    if (value is int && value >= 0 && value < values.length) {
+      return values[value];
+    }
+    if (value is String) {
+      final asInt = int.tryParse(value);
+      if (asInt != null && asInt >= 0 && asInt < values.length) {
+        return values[asInt];
+      }
+      return switch (value.toLowerCase()) {
+        'size12mm' => size12mm,
+        _ => size20mm,
+      };
+    }
+    return size20mm;
+  }
+
+  int toApiValue() => index;
+
+  String get arabicLabel => switch (this) {
+        size20mm => 'حد أقصى 20 ملم',
+        size12mm => 'حد أقصى 12 ملم',
+      };
+}
+
+// ---------------- Admixture ----------------
+enum Admixture {
+  none,
+  plasticizer,
+  retarder;
+
+  static Admixture fromApiValue(dynamic value) {
+    if (value is int && value >= 0 && value < values.length) {
+      return values[value];
+    }
+    if (value is String) {
+      final asInt = int.tryParse(value);
+      if (asInt != null && asInt >= 0 && asInt < values.length) {
+        return values[asInt];
+      }
+      return switch (value.toLowerCase()) {
+        'plasticizer' => plasticizer,
+        'retarder' => retarder,
+        _ => none,
+      };
+    }
+    return plasticizer;
+  }
+
+  int toApiValue() => index;
+
+  String get arabicLabel => switch (this) {
+        none => 'بدون إضافات',
+        plasticizer => 'لدانة (تسهيل الضخ)',
+        retarder => 'مؤخر شك',
+      };
+}
+

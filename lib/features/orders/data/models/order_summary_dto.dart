@@ -45,4 +45,19 @@ class OrderSummaryDto {
           : null,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'orderId': orderId,
+      'orderNumber': orderNumber,
+      'clientName': clientName,
+      'factoryName': factoryName,
+      'concreteTypeName': concreteTypeName,
+      'quantity': quantity,
+      'totalPrice': totalPrice,
+      'transportMethod': transportMethod.toApiValue(),
+      'status': status.toApiValue(),
+      'createdAt': createdAt?.toIso8601String(),
+    };
+  }
 }

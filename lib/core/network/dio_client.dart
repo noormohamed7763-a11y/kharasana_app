@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import '../constants/api_endpoints.dart';
 import '../constants/app_constants.dart';
 import '../errors/failure.dart';
 import '../storage/secure_storage_service.dart';
@@ -21,7 +22,7 @@ class DioClient {
     );
 
     _dio.interceptors.add(
-      InterceptorsWrapper(
+      QueuedInterceptorsWrapper(
         onRequest: (options, handler) async {
           final token = await _secureStorage.readToken();
           if (token != null && token.isNotEmpty) {
@@ -39,13 +40,35 @@ class DioClient {
           );
           handler.next(response);
         },
-        onError: (error, handler) {
+        onError: (error, handler) async {
           AppLogger.apiError(
             error.requestOptions.method,
             error.requestOptions.path,
             error.response?.statusCode,
             error.response?.data,
           );
+
+          final statusCode = error.response?.statusCode;
+          final path = error.requestOptions.path;
+
+          // ✅ تجديد التوكن تلقائياً عند انتهاء صلاحية الجلسة (401)
+          if (statusCode == 401 &&
+              !path.contains('/Auth/login') &&
+              !path.contains('/Auth/register') &&
+              !path.contains('/Auth/refresh-token')) {
+            final newToken = await _tryRefreshToken();
+            if (newToken != null) {
+              // إعادة الطلب الأصلي بالتوكن الجديد
+              error.requestOptions.headers['Authorization'] = 'Bearer $newToken';
+              try {
+                final response = await _dio.fetch(error.requestOptions);
+                return handler.resolve(response);
+              } catch (e) {
+                // إذا فشلت إعادة الطلب، نستمر في معالجة الخطأ القياسية
+              }
+            }
+          }
+
           handler.next(error);
         },
       ),
@@ -56,6 +79,52 @@ class DioClient {
   final SecureStorageService _secureStorage;
 
   Dio get dio => _dio;
+
+  /// تجديد التوكن تلقائياً باستخدام Refresh Token المخزّن محلياً
+  Future<String?> _tryRefreshToken() async {
+    final refreshToken = await _secureStorage.readRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) {
+      return null;
+    }
+
+    try {
+      final refreshDio = Dio(
+        BaseOptions(
+          baseUrl: AppConstants.baseUrlDev,
+          connectTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 10),
+          headers: {'Content-Type': 'application/json'},
+        ),
+      );
+
+      final response = await refreshDio.post(
+        ApiEndpoints.refreshToken,
+        data: {'refreshToken': refreshToken},
+      );
+
+      if (response.statusCode == 200 && response.data != null) {
+        final data = response.data['data'] as Map<String, dynamic>?;
+        if (data != null) {
+          final newToken = data['token'] as String?;
+          final newRefreshToken = data['refreshToken'] as String?;
+
+          if (newToken != null && newToken.isNotEmpty) {
+            await _secureStorage.saveToken(newToken);
+            if (newRefreshToken != null && newRefreshToken.isNotEmpty) {
+              await _secureStorage.saveRefreshToken(newRefreshToken);
+            }
+            AppLogger.info('DioClient', 'تم تجديد توكن الجلسة تلقائياً بنجاح');
+            return newToken;
+          }
+        }
+      }
+    } catch (e) {
+      AppLogger.warning('DioClient', 'فشل تجديد توكن الجلسة تلقائياً: $e');
+      await _secureStorage.clearSession();
+    }
+
+    return null;
+  }
 }
 
 /// ✅ دالة محسّنة لمعالجة أخطاء Dio
@@ -149,16 +218,6 @@ Failure mapUnexpectedError(Object error, StackTrace stackTrace) {
 }
 
 /// ينفّذ نداءً شبكياً ويحوّل أي خطأ إلى [Failure] يُرمى كما هو.
-///
-/// للمزوّدات التي تقرأ من مصدر البيانات مباشرةً بلا مستودع (المصانع وأنواع
-/// الخرسانة). كانت تلفّ الخطأ في `Exception` نصّية — ومرّتين في حالة
-/// المصانع: مرة في مصدر البيانات ومرة في المزوّد — فتضيع هوية الخطأ:
-/// انتهاء الجلسة (401) يصل إلى الشاشة كنصّ
-/// `Exception: حدث خطأ في تحميل المصانع: Exception: ...` بدل رسالة
-/// [UnauthorizedFailure] التي تطلب تسجيل الدخول.
-///
-/// يُرمى [Failure] نفسه لا `Exception` تغلّفه، فتعرض الشاشة `messageAr`
-/// مباشرةً عبر `failureMessage`.
 Future<T> guardFailure<T>(
   Future<T> Function() call, {
   Duration timeout = const Duration(seconds: 15),

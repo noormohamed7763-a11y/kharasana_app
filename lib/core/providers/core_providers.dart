@@ -12,6 +12,7 @@ import '../../features/factories/data/models/factory_dto.dart';
 import '../../features/concrete_types/data/datasources/concrete_types_remote_data_source.dart';
 import '../../features/concrete_types/data/models/concrete_type_dto.dart';
 import '../../features/orders/data/datasources/orders_remote_data_source.dart';
+import '../../features/orders/data/datasources/orders_local_data_source.dart';
 import '../../features/orders/data/repositories/orders_repository_impl.dart';
 import '../../features/orders/domain/repositories/orders_repository.dart';
 
@@ -71,8 +72,15 @@ final ordersRemoteDataSourceProvider = Provider<OrdersRemoteDataSource>((ref) {
   return OrdersRemoteDataSource(ref.watch(dioClientProvider));
 });
 
+final ordersLocalDataSourceProvider = Provider<OrdersLocalDataSource>((ref) {
+  return OrdersLocalDataSource();
+});
+
 final ordersRepositoryProvider = Provider<OrdersRepository>((ref) {
-  return OrdersRepositoryImpl(ref.watch(ordersRemoteDataSourceProvider));
+  return OrdersRepositoryImpl(
+    ref.watch(ordersRemoteDataSourceProvider),
+    ref.watch(ordersLocalDataSourceProvider),
+  );
 });
 
 // ============================================================

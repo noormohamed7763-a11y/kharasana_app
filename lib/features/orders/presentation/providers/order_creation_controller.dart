@@ -1,8 +1,12 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/storage/secure_storage_service.dart';
 import '../../../../core/utils/result.dart';
+import '../../data/datasources/pending_actions_data_source.dart';
 import '../../data/models/create_order_dto.dart';
+import '../../data/models/pending_action_dto.dart';
 import '../../domain/repositories/orders_repository.dart';
 import 'order_draft.dart';
 
@@ -23,6 +27,10 @@ class SubmissionSuccess extends OrderSubmissionState {
   const SubmissionSuccess(this.orderId);
 }
 
+class SubmissionQueued extends OrderSubmissionState {
+  const SubmissionQueued();
+}
+
 class SubmissionFailed extends OrderSubmissionState {
   final String message;
   const SubmissionFailed(this.message);
@@ -31,12 +39,14 @@ class SubmissionFailed extends OrderSubmissionState {
 class OrderCreationController extends StateNotifier<OrderDraft> {
   OrderCreationController(
     this._repository,
-    this._secureStorage, {
+    this._secureStorage,
+    this._pendingActions, {
     int? initialFactoryId,
   }) : super(OrderDraft(factoryId: initialFactoryId));
 
   final OrdersRepository _repository;
   final SecureStorageService _secureStorage;
+  final PendingActionsDataSource _pendingActions;
 
   void updateDraft(OrderDraft Function(OrderDraft) updater) {
     state = updater(state);
@@ -83,14 +93,34 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
       projectOwnerName: state.projectOwnerName,
       siteArea: state.siteArea,
       siteDescription: state.siteDescription,
+      landmarks: state.landmarks,
+      supervisorName: state.supervisorName,
+      supervisorPhone: state.supervisorPhone,
+      cementType: state.cementType,
+      aggregateSize: state.aggregateSize,
+      admixture: state.admixture,
       slabType: state.slabType,
       quantity: state.quantity!,
       needPump: state.needPump,
       floorNumber: state.needPump ? state.floorNumber : null,
       pouringDate: state.pouringDate,
       transportMethod: state.transportMethod,
+      latitude: state.latitude,
+      longitude: state.longitude,
       notes: state.notes,
     );
+
+    final connectivityResult = await Connectivity().checkConnectivity();
+    if (connectivityResult.contains(ConnectivityResult.none)) {
+      // حفظ العملية محلياً
+      await _pendingActions.addPendingAction(PendingActionDto(
+        id: const Uuid().v4(),
+        actionType: 'create_order',
+        payload: dto.toJson(),
+        createdAt: DateTime.now(),
+      ));
+      return const SubmissionQueued();
+    }
 
     final result = await _repository.createOrder(dto);
     return switch (result) {
@@ -100,11 +130,14 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
   }
 }
 
+final pendingActionsDataSourceProvider = Provider((ref) => PendingActionsDataSource());
+
 final orderCreationControllerProvider = StateNotifierProvider.autoDispose
     .family<OrderCreationController, OrderDraft, int?>((ref, initialFactoryId) {
   return OrderCreationController(
     ref.watch(ordersRepositoryProvider),
     ref.watch(secureStorageProvider),
+    ref.watch(pendingActionsDataSourceProvider),
     initialFactoryId: initialFactoryId,
   );
 });

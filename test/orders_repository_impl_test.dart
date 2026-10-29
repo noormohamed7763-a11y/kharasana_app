@@ -4,6 +4,7 @@ import 'package:kharasana_app/core/errors/failure.dart';
 import 'package:kharasana_app/core/network/api_response.dart';
 import 'package:kharasana_app/core/utils/api_enums.dart';
 import 'package:kharasana_app/core/utils/result.dart';
+import 'package:kharasana_app/features/orders/data/datasources/orders_local_data_source.dart';
 import 'package:kharasana_app/features/orders/data/datasources/orders_remote_data_source.dart';
 import 'package:kharasana_app/features/orders/data/repositories/orders_repository_impl.dart';
 import 'package:kharasana_app/features/orders/data/models/create_order_dto.dart';
@@ -71,10 +72,25 @@ class _ThrowingRemote extends OrdersRemoteDataSource {
   }
 }
 
+/// مخزن محلي وهمي للاختبارات — يتجاوز العمليات بدون Hive.
+class _FakeLocal extends OrdersLocalDataSource {
+  @override
+  Future<void> cacheOrders(List<OrderSummaryDto> orders) async {}
+
+  @override
+  Future<List<OrderSummaryDto>?> getCachedOrders() async => null;
+
+  @override
+  Future<void> cacheOrderDetails(OrderDetailsDto order) async {}
+
+  @override
+  Future<OrderDetailsDto?> getCachedOrderDetails(int id) async => null;
+}
+
 void main() {
   group('OrdersRepositoryImpl — مسارات النجاح', () {
     test('createOrder يُرجع Success مع الـ orderId', () async {
-      final repo = OrdersRepositoryImpl(_ThrowingRemote());
+      final repo = OrdersRepositoryImpl(_ThrowingRemote(), _FakeLocal());
       final result = await repo.createOrder(CreateOrderDto(
         clientId: 1,
         factoryId: 1,
@@ -90,7 +106,7 @@ void main() {
     });
 
     test('getOrderById يُرجع Success مع تفاصيل الطلب', () async {
-      final repo = OrdersRepositoryImpl(_ThrowingRemote());
+      final repo = OrdersRepositoryImpl(_ThrowingRemote(), _FakeLocal());
       final result = await repo.getOrderById(1);
 
       expect(result, isA<Success<OrderDetailsDto>>());
@@ -98,7 +114,7 @@ void main() {
     });
 
     test('startDelivery و deliverOrder يُرجعان Success', () async {
-      final repo = OrdersRepositoryImpl(_ThrowingRemote());
+      final repo = OrdersRepositoryImpl(_ThrowingRemote(), _FakeLocal());
 
       expect(await repo.startDelivery(1), isA<Success>());
       expect(await repo.deliverOrder(1), isA<Success>());
@@ -117,7 +133,7 @@ void main() {
         type: DioExceptionType.badResponse,
       );
 
-      final repo = OrdersRepositoryImpl(_ThrowingRemote(toThrow: dioError));
+      final repo = OrdersRepositoryImpl(_ThrowingRemote(toThrow: dioError), _FakeLocal());
       final result = await repo.createOrder(CreateOrderDto(
         clientId: 1,
         factoryId: 1,
@@ -135,7 +151,7 @@ void main() {
     test('خطأ غير متوقع يُحوّل إلى UnknownFailure', () async {
       // الخطأ غير DioException (مثل TypeError من صياغة JSON)
       // يجب أن يُعاد كـ UnknownFailure وليس ينتشر كاستثناء.
-      final repo = OrdersRepositoryImpl(_ThrowingRemote(toThrow: TypeError()));
+      final repo = OrdersRepositoryImpl(_ThrowingRemote(toThrow: TypeError()), _FakeLocal());
       final result = await repo.getOrders(pageNumber: 1);
 
       expect(result, isA<Error>());

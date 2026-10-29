@@ -6,7 +6,7 @@ import 'package:kharasana_app/core/network/api_response.dart';
 import 'package:kharasana_app/core/utils/api_enums.dart';
 import 'package:kharasana_app/core/utils/result.dart';
 import 'package:kharasana_app/features/orders/data/models/add_payment_dto.dart';
-import 'package:kharasana_app/features/orders/data/models/client_statement_dto.dart';
+import 'package:kharasana_app/features/client/data/models/client_statement_dto.dart';
 import 'package:kharasana_app/features/orders/data/models/create_order_dto.dart';
 import 'package:kharasana_app/features/orders/data/models/order_details_dto.dart';
 import 'package:kharasana_app/features/orders/data/models/order_summary_dto.dart';

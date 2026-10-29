@@ -1,32 +1,108 @@
 import '../../../../core/utils/api_enums.dart';
 
+class OrderPaymentDto {
+  final int id;
+  final int orderId;
+  final DateTime paymentDate;
+  final double amount;
+  final PaymentMethod paymentMethod;
+  final String paymentMethodDisplay;
+  final String? referenceNo;
+  final String? notes;
+  final String? verificationStatus;
+  final String? verificationNotes;
+  final DateTime? verifiedAt;
+
+  OrderPaymentDto({
+    required this.id,
+    required this.orderId,
+    required this.paymentDate,
+    required this.amount,
+    required this.paymentMethod,
+    required this.paymentMethodDisplay,
+    this.referenceNo,
+    this.notes,
+    this.verificationStatus,
+    this.verificationNotes,
+    this.verifiedAt,
+  });
+
+  factory OrderPaymentDto.fromJson(Map<String, dynamic> json) {
+    return OrderPaymentDto(
+      id: json['id'] as int,
+      orderId: json['orderId'] as int,
+      paymentDate: DateTime.parse(json['paymentDate'] as String),
+      amount: (json['amount'] as num).toDouble(),
+      paymentMethod: PaymentMethod.fromApiValue(json['paymentMethod'] as int),
+      paymentMethodDisplay: json['paymentMethodDisplay'] as String? ?? '',
+      referenceNo: json['referenceNo'] as String?,
+      notes: json['notes'] as String?,
+      verificationStatus: json['verificationStatus']?.toString(),
+      verificationNotes: json['verificationNotes'] as String?,
+      verifiedAt: json['verifiedAt'] != null
+          ? DateTime.tryParse(json['verifiedAt'] as String)
+          : null,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'orderId': orderId,
+      'paymentDate': paymentDate.toIso8601String(),
+      'amount': amount,
+      'paymentMethod': paymentMethod.toApiValue(),
+      'paymentMethodDisplay': paymentMethodDisplay,
+      'referenceNo': referenceNo,
+      'notes': notes,
+      'verificationStatus': verificationStatus,
+      'verificationNotes': verificationNotes,
+      'verifiedAt': verifiedAt?.toIso8601String(),
+    };
+  }
+}
+
 class OrderDetailsDto {
   final int orderId;
   final String orderNumber;
   final int clientId;
   final String clientName;
   final String? clientPhone;
+  final int clientOrdersCount;
   final int factoryId;
   final String factoryName;
   final int concreteTypeId;
   final String concreteTypeName;
+  final int concreteStrength;
   final String? projectName;
   final String? projectOwnerName;
   final String? siteArea;
   final String? siteDescription;
+  final String? landmarks;
+  final String? supervisorName;
+  final String? supervisorPhone;
+  final CementType cementType;
+  final AggregateSize aggregateSize;
+  final Admixture admixture;
   final SlabType slabType;
   final double quantity;
   final bool needPump;
   final int? floorNumber;
   final double? unitPrice;
   final double? totalPrice;
+  final double? totalDiscountAmount;
+  final double? netAmount;
   final DateTime? pouringDate;
   final TransportMethod transportMethod;
   final int? driverId;
   final String? driverName;
+  final String? driverPhone;
   final String? truckPlate;
   final OrderStatus status;
   final String? notes;
+  final double? latitude;
+  final double? longitude;
+  final List<OrderPaymentDto> payments;
 
   OrderDetailsDto({
     required this.orderId,
@@ -34,53 +110,89 @@ class OrderDetailsDto {
     required this.clientId,
     required this.clientName,
     required this.clientPhone,
+    this.clientOrdersCount = 0,
     required this.factoryId,
     required this.factoryName,
     required this.concreteTypeId,
     required this.concreteTypeName,
+    this.concreteStrength = 0,
     this.projectName,
     this.projectOwnerName,
     this.siteArea,
     this.siteDescription,
+    this.landmarks,
+    this.supervisorName,
+    this.supervisorPhone,
+    this.cementType = CementType.ordinary,
+    this.aggregateSize = AggregateSize.size20mm,
+    this.admixture = Admixture.plasticizer,
     required this.slabType,
     required this.quantity,
     required this.needPump,
     this.floorNumber,
     this.unitPrice,
     this.totalPrice,
+    this.totalDiscountAmount,
+    this.netAmount,
     this.pouringDate,
     required this.transportMethod,
     this.driverId,
     this.driverName,
+    this.driverPhone,
     this.truckPlate,
     required this.status,
     this.notes,
+    this.latitude,
+    this.longitude,
+    this.payments = const [],
   });
 
   bool get isPriced => unitPrice != null;
   bool get hasDriverAssigned => driverId != null;
 
+  double get paidAmount => payments.fold(0.0, (sum, p) => sum + p.amount);
+  double get remainingAmount {
+    final net = netAmount ?? totalPrice ?? 0.0;
+    final rem = net - paidAmount;
+    return rem > 0 ? rem : 0.0;
+  }
+
   factory OrderDetailsDto.fromJson(Map<String, dynamic> json) {
+    var rawPayments = json['payments'] as List<dynamic>? ?? [];
+    List<OrderPaymentDto> paymentsList = rawPayments
+        .map((p) => OrderPaymentDto.fromJson(p as Map<String, dynamic>))
+        .toList();
+
     return OrderDetailsDto(
       orderId: json['orderId'] as int,
       orderNumber: json['orderNumber'] as String,
       clientId: json['clientId'] as int,
       clientName: json['clientName'] as String,
       clientPhone: json['clientPhone'] as String?,
+      clientOrdersCount: json['clientOrdersCount'] as int? ?? 0,
       factoryId: json['factoryId'] as int,
       factoryName: json['factoryName'] as String,
       concreteTypeId: json['concreteTypeId'] as int,
       concreteTypeName: json['concreteTypeName'] as String,
+      concreteStrength: json['concreteStrength'] as int? ?? 0,
       projectName: json['projectName'] as String?,
       projectOwnerName: json['projectOwnerName'] as String?,
       siteArea: json['siteArea'] as String?,
       siteDescription: json['siteDescription'] as String?,
+      landmarks: json['landmarks'] as String?,
+      supervisorName: json['supervisorName'] as String?,
+      supervisorPhone: json['supervisorPhone'] as String?,
+      cementType: CementType.fromApiValue(json['cementType']),
+      aggregateSize: AggregateSize.fromApiValue(json['aggregateSize']),
+      admixture: Admixture.fromApiValue(json['admixture']),
       slabType: SlabType.fromApiValue(json['slabType']),
       quantity: (json['quantity'] as num).toDouble(),
       needPump: json['needPump'] as bool,
       floorNumber: json['floorNumber'] as int?,
       unitPrice: (json['unitPrice'] as num?)?.toDouble(),
       totalPrice: (json['totalPrice'] as num?)?.toDouble(),
+      totalDiscountAmount: (json['totalDiscountAmount'] as num?)?.toDouble(),
+      netAmount: (json['netAmount'] as num?)?.toDouble(),
       pouringDate: json['pouringDate'] != null
           ? DateTime.tryParse(json['pouringDate'] as String)
           : null,
@@ -88,9 +200,58 @@ class OrderDetailsDto {
           TransportMethod.fromApiValue(json['transportMethod'] as int),
       driverId: json['driverId'] as int?,
       driverName: json['driverName'] as String?,
+      driverPhone: json['driverPhone'] as String?,
       truckPlate: json['truckPlate'] as String?,
       status: OrderStatus.fromApiValue(json['status']),
       notes: json['notes'] as String?,
+      latitude: (json['latitude'] as num?)?.toDouble(),
+      longitude: (json['longitude'] as num?)?.toDouble(),
+      payments: paymentsList,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'orderId': orderId,
+      'orderNumber': orderNumber,
+      'clientId': clientId,
+      'clientName': clientName,
+      'clientPhone': clientPhone,
+      'clientOrdersCount': clientOrdersCount,
+      'factoryId': factoryId,
+      'factoryName': factoryName,
+      'concreteTypeId': concreteTypeId,
+      'concreteTypeName': concreteTypeName,
+      'concreteStrength': concreteStrength,
+      'projectName': projectName,
+      'projectOwnerName': projectOwnerName,
+      'siteArea': siteArea,
+      'siteDescription': siteDescription,
+      'landmarks': landmarks,
+      if (supervisorName != null) 'supervisorName': supervisorName,
+      if (supervisorPhone != null) 'supervisorPhone': supervisorPhone,
+      'cementType': cementType.toApiValue(),
+      'aggregateSize': aggregateSize.toApiValue(),
+      'admixture': admixture.toApiValue(),
+      'slabType': slabType.toApiValue(),
+      'quantity': quantity,
+      'needPump': needPump,
+      'floorNumber': floorNumber,
+      'unitPrice': unitPrice,
+      'totalPrice': totalPrice,
+      'totalDiscountAmount': totalDiscountAmount,
+      'netAmount': netAmount,
+      'pouringDate': pouringDate?.toIso8601String(),
+      'transportMethod': transportMethod.toApiValue(),
+      'driverId': driverId,
+      'driverName': driverName,
+      'driverPhone': driverPhone,
+      'truckPlate': truckPlate,
+      'status': status.toApiValue(),
+      'notes': notes,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      'payments': payments.map((p) => p.toJson()).toList(),
+    };
   }
 }

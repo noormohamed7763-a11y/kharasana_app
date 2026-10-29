@@ -31,6 +31,7 @@ class AuthRepositoryImpl extends AuthRepository {
         role: result.role.name,
         userId: result.userId,
         fullName: result.fullName,
+        refreshToken: result.refreshToken,
       );
 
       return Success(result);
@@ -71,7 +72,18 @@ class AuthRepositoryImpl extends AuthRepository {
   }
 
   @override
-  Future<void> logout() => _secureStorage.clearSession();
+  Future<void> logout() async {
+    try {
+      final refreshToken = await _secureStorage.readRefreshToken();
+      if (refreshToken != null && refreshToken.isNotEmpty) {
+        await _remote.revokeToken(refreshToken);
+      }
+    } catch (e) {
+      AppLogger.warning('AuthRepository', 'تعذر إبطال الرمز في الخادم أثناء تسجيل الخروج');
+    } finally {
+      await _secureStorage.clearSession();
+    }
+  }
 
   @override
   Future<bool> hasActiveSession() => _secureStorage.hasActiveSession();

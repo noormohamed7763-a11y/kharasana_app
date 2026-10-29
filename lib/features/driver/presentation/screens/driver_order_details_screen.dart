@@ -8,8 +8,11 @@ import '../../../../core/utils/api_enums.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../core/utils/result.dart';
 import '../../../../core/widgets/error_state.dart';
+import '../../../../core/widgets/loading_list.dart';
+import '../../../../core/utils/map_links.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../orders/presentation/providers/order_details_provider.dart';
+import '../../../orders/data/models/order_details_dto.dart';
 import '../providers/driver_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/app_format.dart';
@@ -77,6 +80,50 @@ class _DriverOrderDetailsScreenState
     }
   }
 
+  Future<void> _whatsappClient(String phone, String orderNumber) async {
+    final cleaned = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    final intl = cleaned.startsWith('967') ? cleaned : '967$cleaned';
+    final text = Uri.encodeComponent(
+      'مرحباً، معك سائق خلاطة الخرسانة بخصوص الطلب رقم #$orderNumber',
+    );
+    final uri = Uri.parse('https://wa.me/$intl?text=$text');
+    try {
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+    } catch (e, st) {
+      AppLogger.error('DriverUI', e, st, 'فشل فتح واتساب');
+    }
+  }
+
+  Future<void> _openMaps(OrderDetailsDto order) async {
+    if (order.latitude != null && order.longitude != null) {
+      await MapLink.open(
+        order.latitude!,
+        order.longitude!,
+        label: order.projectName ?? 'موقع التسليم #${order.orderNumber}',
+      );
+      return;
+    }
+    final query = [
+      if (order.siteArea != null && order.siteArea!.isNotEmpty) order.siteArea!,
+      if (order.landmarks != null && order.landmarks!.isNotEmpty) order.landmarks!,
+      'اليمن',
+    ].join(' ').trim();
+
+    if (query.isEmpty) return;
+    final uri = Uri.parse(
+      'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(query)}',
+    );
+    try {
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+    } catch (e, st) {
+      AppLogger.error('DriverUI', e, st, 'فشل فتح تطبيق الخرائط');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final orderAsync = ref.watch(orderDetailsProvider(widget.orderId));
@@ -108,7 +155,7 @@ class _DriverOrderDetailsScreenState
         ],
       ),
       body: orderAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const OrderDetailsSkeleton(),
         error: (error, __) => ErrorStateView(
           // سبب الفشل كما جاء من الطبقة الدنيا، لا نصّ واحد لكل الأسباب.
           message: failureMessage(error),
@@ -174,24 +221,52 @@ class _DriverOrderDetailsScreenState
                     const SizedBox(height: 8),
                     _InfoRow(label: 'رقم الهاتف', value: order.clientPhone!),
                     const SizedBox(height: 12),
-                    SizedBox(
-                      height: 44,
-                      child: ElevatedButton.icon(
-                        onPressed: () => _callClient(order.clientPhone!),
-                        icon: const Icon(Icons.call_rounded, size: 18),
-                        label: const Text(
-                          'اتصال مباشر بالعميل',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.info,
-                          foregroundColor: AppColors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 44,
+                            child: ElevatedButton.icon(
+                              onPressed: () => _callClient(order.clientPhone!),
+                              icon: const Icon(Icons.call_rounded, size: 18),
+                              label: const Text(
+                                'اتصال مباشر',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.info,
+                                foregroundColor: AppColors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: SizedBox(
+                            height: 44,
+                            child: ElevatedButton.icon(
+                              onPressed: () => _whatsappClient(order.clientPhone!, order.orderNumber),
+                              icon: const Icon(Icons.chat_rounded, size: 18),
+                              label: const Text(
+                                'واتساب',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF25D366),
+                                foregroundColor: AppColors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ],
@@ -211,6 +286,71 @@ class _DriverOrderDetailsScreenState
                   if (order.siteDescription != null) ...[
                     const SizedBox(height: 8),
                     _InfoRow(label: 'تفاصيل العنوان', value: order.siteDescription!),
+                  ],
+                  if (order.landmarks != null && order.landmarks!.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.brand50,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.brand100),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.pin_drop_rounded, size: 20, color: AppColors.brand700),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'معالم الموقع البارزة (علامات استدلال):',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.brand700,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  order.landmarks!,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.ink900,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if ((order.siteArea != null && order.siteArea!.isNotEmpty) ||
+                      (order.landmarks != null && order.landmarks!.isNotEmpty)) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 42,
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _openMaps(order),
+                        icon: const Icon(Icons.navigation_rounded, size: 18),
+                        label: const Text(
+                          'فتح الموقع والملاحة في خرائط جوجل',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.primary,
+                          side: const BorderSide(color: AppColors.primary),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ],
               ),

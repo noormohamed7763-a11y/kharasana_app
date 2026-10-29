@@ -4,6 +4,8 @@ class ApiEndpoints {
   // ---- Auth ----
   static const String register = '/Auth/register';
   static const String login = '/Auth/login';
+  static const String refreshToken = '/Auth/refresh-token';
+  static const String revokeToken = '/Auth/revoke-token';
 
   // ---- Factories ----
   static const String factories = '/Factories';

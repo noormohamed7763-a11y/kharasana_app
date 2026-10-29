@@ -23,11 +23,17 @@ dependencies:
   dio: ^5.4.3+1
   geolocator: ^13.0.1
   connectivity_plus: ^6.0.3   # ✅ إضافة حزمة الشبكة
+  signalr_netcore: ^5.0.0
+  google_maps_flutter: ^2.6.1
+  provider: ^6.1.2 # لإدارة حالة ClientTrackingService مع ChangeNotifier
+
 
   # ============================================================
-  # ✅ Routing
+  # ✅ Background Tracking
   # ============================================================
-  go_router: ^14.1.4
+  flutter_background_service: ^6.0.0
+  flutter_background_service_android: ^6.0.0
+
 
   # ============================================================
   # ✅ Secure Storage for JWT
@@ -39,6 +45,11 @@ dependencies:
   # ============================================================
   cached_network_image: ^3.3.1
   intl: 0.20.2
+  flutter_multi_formatter: ^2.13.11
+  hive_flutter: ^1.1.0
+  uuid: ^4.3.3
+  firebase_core: ^3.0.0
+  firebase_messaging: ^15.0.0
 
   # ============================================================
   # ✅ فتح الروابط الخارجية (tel: للاتصال بالعميل)

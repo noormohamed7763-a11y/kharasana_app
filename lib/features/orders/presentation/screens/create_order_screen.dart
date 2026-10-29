@@ -25,6 +25,11 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
   final _siteAreaCtrl = TextEditingController();
   final _quantityCtrl = TextEditingController();
   final _siteDescCtrl = TextEditingController();
+  final _landmarksCtrl = TextEditingController();
+  final _supervisorNameCtrl = TextEditingController();
+  final _supervisorPhoneCtrl = TextEditingController();
+  final _latCtrl = TextEditingController();
+  final _lngCtrl = TextEditingController();
   final _floorCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
 
@@ -38,6 +43,11 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
     _siteAreaCtrl.dispose();
     _quantityCtrl.dispose();
     _siteDescCtrl.dispose();
+    _landmarksCtrl.dispose();
+    _supervisorNameCtrl.dispose();
+    _supervisorPhoneCtrl.dispose();
+    _latCtrl.dispose();
+    _lngCtrl.dispose();
     _floorCtrl.dispose();
     _notesCtrl.dispose();
     super.dispose();
@@ -143,6 +153,23 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
             backgroundColor: AppColors.error,
           ),
         );
+      case SubmissionQueued():
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Row(
+              children: [
+                Icon(Icons.wifi_off_rounded,
+                    color: AppColors.textOnPrimary, size: AppSizes.iconSm),
+                SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text('لا يوجد اتصال بالإنترنت. تم حفظ الطلب محلياً وستتم مزامنته تلقائياً.'),
+                ),
+              ],
+            ),
+            backgroundColor: AppColors.warning,
+          ),
+        );
+        Navigator.of(context).pop();
       case SubmissionInProgress():
       case SubmissionIdle():
         break;
@@ -365,6 +392,65 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                         ),
                   const SizedBox(height: 14),
 
+                  // المواصفات الفنية
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const _FormLabel('نوع الإسمنت'),
+                            _CustomDropdown<CementType>(
+                              hint: 'نوع الإسمنت',
+                              value: draft.cementType,
+                              items: CementType.values.map((s) => DropdownMenuItem(
+                                value: s,
+                                child: Text(s.arabicLabel, style: const TextStyle(fontSize: 14)),
+                              )).toList(),
+                              onChanged: (val) {
+                                if (val != null) controller.updateDraft((d) => d.copyWith(cementType: val));
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const _FormLabel('حجم الكري'),
+                            _CustomDropdown<AggregateSize>(
+                              hint: 'حجم الكري',
+                              value: draft.aggregateSize,
+                              items: AggregateSize.values.map((s) => DropdownMenuItem(
+                                value: s,
+                                child: Text(s.arabicLabel, style: const TextStyle(fontSize: 14)),
+                              )).toList(),
+                              onChanged: (val) {
+                                if (val != null) controller.updateDraft((d) => d.copyWith(aggregateSize: val));
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  const _FormLabel('الإضافات'),
+                  _CustomDropdown<Admixture>(
+                    hint: 'الإضافات',
+                    value: draft.admixture,
+                    items: Admixture.values.map((s) => DropdownMenuItem(
+                      value: s,
+                      child: Text(s.arabicLabel, style: const TextStyle(fontSize: 14)),
+                    )).toList(),
+                    onChanged: (val) {
+                      if (val != null) controller.updateDraft((d) => d.copyWith(admixture: val));
+                    },
+                  ),
+                  const SizedBox(height: 14),
+
                   // اسم المشروع
                   const _FormLabel('اسم المشروع'),
                   _CustomTextField(
@@ -447,6 +533,96 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                     hint: 'الحي، الشارع، علامات مميزة',
                     onChanged: (val) =>
                         controller.updateDraft((d) => d.copyWith(siteDescription: val)),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // معالم بارزة للموقع (Landmarks)
+                  const _FormLabel('معالم بارزة قريبة من الموقع'),
+                  _CustomTextField(
+                    controller: _landmarksCtrl,
+                    hint: 'مثال: بجانب مسجد التقوى، خلف خزان الماء الأزرق',
+                    maxLines: 2,
+                    onChanged: (val) =>
+                        controller.updateDraft((d) => d.copyWith(landmarks: val)),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // بيانات المشرف
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const _FormLabel('اسم المشرف'),
+                            _CustomTextField(
+                              controller: _supervisorNameCtrl,
+                              hint: 'اسم المشرف',
+                              onChanged: (val) =>
+                                  controller.updateDraft((d) => d.copyWith(supervisorName: val)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const _FormLabel('هاتف المشرف'),
+                            _CustomTextField(
+                              controller: _supervisorPhoneCtrl,
+                              hint: '0xxxxxxxxx',
+                              keyboardType: TextInputType.phone,
+                              onChanged: (val) =>
+                                  controller.updateDraft((d) => d.copyWith(supervisorPhone: val)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+
+                  // الإحداثيات
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const _FormLabel('خط العرض (Latitude)'),
+                            _CustomTextField(
+                              controller: _latCtrl,
+                              hint: '0.0',
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              onChanged: (val) {
+                                final parsed = double.tryParse(val);
+                                controller.updateDraft((d) => d.copyWith(latitude: parsed));
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const _FormLabel('خط الطول (Longitude)'),
+                            _CustomTextField(
+                              controller: _lngCtrl,
+                              hint: '0.0',
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              onChanged: (val) {
+                                final parsed = double.tryParse(val);
+                                controller.updateDraft((d) => d.copyWith(longitude: parsed));
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 14),
 
