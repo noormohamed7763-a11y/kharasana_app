@@ -30,8 +30,12 @@ import '../../features/users/domain/repositories/profile_repository.dart';
 // 🔐 Storage Providers
 // ============================================================
 // ✅ تغيير: تهيئة افتراضية لمنع UnimplementedError في التطوير
+import 'package:flutter_secure_storage/flutter_secure_storage.dart'; // ✅ إضافة الاستيراد
+
+// ...
+
 final secureStorageProvider = Provider<SecureStorageService>((ref) {
-  return SecureStorageService(); // افترض وجود Constructor افتراضي أو قم بتهيئة آمنة
+  return SecureStorageService(const FlutterSecureStorage());
 });
 
 // ============================================================
