@@ -23,7 +23,7 @@ dependencies:
   dio: ^5.4.3+1
   geolocator: ^13.0.1
   connectivity_plus: ^6.0.3   # ✅ إضافة حزمة الشبكة
-  signalr_netcore: ^5.0.0
+  signalr_netcore: ^1.4.4
   google_maps_flutter: ^2.6.1
   provider: ^6.1.2 # لإدارة حالة ClientTrackingService مع ChangeNotifier
 
@@ -31,8 +31,8 @@ dependencies:
   # ============================================================
   # ✅ Background Tracking
   # ============================================================
-  flutter_background_service: ^6.0.0
-  flutter_background_service_android: ^6.0.0
+  flutter_background_service: ^5.1.0
+  flutter_background_service_android: ^6.3.1
 
 
   # ============================================================
@@ -55,6 +55,8 @@ dependencies:
   # ✅ فتح الروابط الخارجية (tel: للاتصال بالعميل)
   # ============================================================
   url_launcher: ^6.3.1
+  go_router: ^14.8.1
+  permission_handler: ^11.3.1
 
 dev_dependencies:
   flutter_test:

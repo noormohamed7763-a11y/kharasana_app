@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter_background_service/flutter_background_service.dart';
-import 'package:flutter_background_service_android/flutter_background_service_android.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:signalr_netcore/hub_connection_builder.dart';
 import 'package:signalr_netcore/hub_connection.dart';
@@ -50,7 +49,7 @@ void onStart(ServiceInstance service) async {
       );
 
       await hubConnection!.invoke("UpdateDriverLocation",
-        args: [orderId, position.latitude, position.longitude]
+        args: [orderId as Object, position.latitude.toDouble(), position.longitude.toDouble()]
       );
     }
   });

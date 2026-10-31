@@ -46,8 +46,8 @@ class ClientTrackingService extends StateNotifier<TrackingState> {
     _hubConnection?.on("ReceiveLocationUpdate", (arguments) {
       if (arguments != null && arguments.length >= 2) {
         state = state.copyWith(
-          driverLatitude: arguments[0],
-          driverLongitude: arguments[1],
+          driverLatitude: (arguments[0] as num?)?.toDouble(),
+          driverLongitude: (arguments[1] as num?)?.toDouble(),
           isTrackingActive: true,
         );
       }
@@ -60,7 +60,7 @@ class ClientTrackingService extends StateNotifier<TrackingState> {
   // للانضمام إلى مجموعة تتبع طلب معين
   Future<void> joinOrderTracking(int orderId) async {
     if (_hubConnection?.state == HubConnectionState.Connected) {
-      await _hubConnection?.invoke("JoinOrderTracking", args: [orderId]);
+      await _hubConnection?.invoke("JoinOrderTracking", args: [orderId as Object]);
       _currentOrderId = orderId;
       debugPrint("Joined tracking for order $orderId");
     }
@@ -69,7 +69,7 @@ class ClientTrackingService extends StateNotifier<TrackingState> {
   // لمغادرة مجموعة تتبع طلب معين
   Future<void> leaveOrderTracking() async {
     if (_hubConnection?.state == HubConnectionState.Connected && _currentOrderId != null) {
-      await _hubConnection?.invoke("LeaveOrderTracking", args: [_currentOrderId]);
+      await _hubConnection?.invoke("LeaveOrderTracking", args: [_currentOrderId as Object]);
       _currentOrderId = null;
       state = state.copyWith(
         driverLatitude: null,

@@ -15,7 +15,7 @@ class LocationPermissionHandler {
 
     // 2. إذا كانت الصلاحية مرفوضة للأبد، نطلب من المستخدم التوجه للإعدادات
     if (status.isPermanentlyDenied) {
-      _showSettingsDialog(context);
+      if (context.mounted) _showSettingsDialog(context);
       return false;
     }
 
@@ -25,7 +25,7 @@ class LocationPermissionHandler {
     if (status.isGranted) {
       return true;
     } else if (status.isPermanentlyDenied) {
-      _showSettingsDialog(context);
+      if (context.mounted) _showSettingsDialog(context);
     }
 
     return false;

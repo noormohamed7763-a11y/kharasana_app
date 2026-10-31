@@ -89,6 +89,7 @@ class OrderDetailsDto {
   final bool needPump;
   final int? floorNumber;
   final double? unitPrice;
+  final bool isManuallyPriced;
   final double? totalPrice;
   final double? totalDiscountAmount;
   final double? netAmount;
