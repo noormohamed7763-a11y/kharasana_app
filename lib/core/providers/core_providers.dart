@@ -15,6 +15,9 @@ import '../../features/orders/data/datasources/orders_remote_data_source.dart';
 import '../../features/orders/data/datasources/orders_local_data_source.dart';
 import '../../features/orders/data/repositories/orders_repository_impl.dart';
 import '../../features/orders/domain/repositories/orders_repository.dart';
+import '../../features/trips/data/datasources/trips_remote_data_source.dart';
+import '../../features/trips/data/repositories/trips_repository_impl.dart';
+import '../../features/trips/domain/repositories/trips_repository.dart';
 
 // ✅ استيراد ملفات Users
 import '../../features/users/data/datasources/users_remote_data_source.dart';
@@ -80,6 +83,17 @@ final ordersRepositoryProvider = Provider<OrdersRepository>((ref) {
   return OrdersRepositoryImpl(
     ref.watch(ordersRemoteDataSourceProvider),
     ref.watch(ordersLocalDataSourceProvider),
+  );
+});
+
+// 🚛 Trips Providers
+final tripsRemoteDataSourceProvider = Provider<TripsRemoteDataSource>((ref) {
+  return TripsRemoteDataSource(ref.watch(dioClientProvider));
+});
+
+final tripsRepositoryProvider = Provider<TripsRepository>((ref) {
+  return TripsRepositoryImpl(
+    ref.watch(tripsRemoteDataSourceProvider),
   );
 });
 
