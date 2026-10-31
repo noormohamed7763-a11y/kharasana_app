@@ -146,6 +146,7 @@ class OrderDetailsDto {
     this.latitude,
     this.longitude,
     this.payments = const [],
+    this.isManuallyPriced = false,
   });
 
   bool get isPriced => unitPrice != null;
@@ -191,6 +192,7 @@ class OrderDetailsDto {
       needPump: json['needPump'] as bool,
       floorNumber: json['floorNumber'] as int?,
       unitPrice: (json['unitPrice'] as num?)?.toDouble(),
+      isManuallyPriced: json['isManuallyPriced'] as bool? ?? false,
       totalPrice: (json['totalPrice'] as num?)?.toDouble(),
       totalDiscountAmount: (json['totalDiscountAmount'] as num?)?.toDouble(),
       netAmount: (json['netAmount'] as num?)?.toDouble(),
@@ -239,6 +241,7 @@ class OrderDetailsDto {
       'needPump': needPump,
       'floorNumber': floorNumber,
       'unitPrice': unitPrice,
+      'isManuallyPriced': isManuallyPriced,
       'totalPrice': totalPrice,
       'totalDiscountAmount': totalDiscountAmount,
       'netAmount': netAmount,
