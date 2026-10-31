@@ -1,6 +1,7 @@
+import 'package:flutter/foundation.dart'; // ✅ إضافة الاستيراد
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
+// ... استيراد firebase_messaging اختياري ...
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'app.dart';
@@ -14,13 +15,16 @@ void main() async {
   await Hive.openBox('orders');
   await Hive.openBox('pending_actions');
 
-  // 2. تهيئة Firebase
-  // await Firebase.initializeApp();
-  // await FirebaseMessaging.instance.requestPermission();
-  // final String? token = await FirebaseMessaging.instance.getToken();
-  // debugPrint('========================================');
-  // debugPrint('🔥 FCM TOKEN: $token');
-  // debugPrint('========================================');
+  // 2. تهيئة Firebase (فقط إذا لم نكن في بيئة الويب)
+  if (!kIsWeb) {
+    try {
+      await Firebase.initializeApp();
+    } catch (e) {
+      debugPrint('🔥 Firebase initialization failed: $e');
+    }
+  } else {
+    debugPrint('🌐 Running on Web, skipping Firebase initialization.');
+  }
 
   runApp(const ProviderScope(child: SyncInitializer(child: KharasanaApp())));
 }

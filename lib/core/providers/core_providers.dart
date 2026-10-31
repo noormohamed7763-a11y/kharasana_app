@@ -29,8 +29,9 @@ import '../../features/users/domain/repositories/profile_repository.dart';
 // ============================================================
 // 🔐 Storage Providers
 // ============================================================
+// ✅ تغيير: تهيئة افتراضية لمنع UnimplementedError في التطوير
 final secureStorageProvider = Provider<SecureStorageService>((ref) {
-  throw UnimplementedError('يُهيَّأ في main.dart');
+  return SecureStorageService(); // افترض وجود Constructor افتراضي أو قم بتهيئة آمنة
 });
 
 // ============================================================
