@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/utils/result.dart';
-import '../models/create_trip_dto.dart';
-import '../models/create_trips_batch_dto.dart';
-import '../models/trip_dto.dart';
-import '../models/update_trip_status_dto.dart';
+import '../../../data/models/create_trip_dto.dart';
+import '../../../data/models/create_trips_batch_dto.dart';
+import '../../../data/models/trip_dto.dart';
+import '../../../data/models/update_trip_status_dto.dart';
 
 // حالة الـ Provider للرحلات
 class TripsState {
@@ -41,12 +41,10 @@ class TripsController extends StateNotifier<TripsState> {
     final repo = ref.read(tripsRepositoryProvider);
     final result = await repo.getByOrder(orderId);
 
-    if (result is Success) {
-      state = state.copyWith(trips: result.data, isLoading: false);
-    } else {
-      state = state.copyWith(
-          isLoading: false, error: (result as Error).failure.message);
-    }
+    state = switch (result) {
+      Success(data: final data) => state.copyWith(trips: data, isLoading: false),
+      Error(failure: final failure) => state.copyWith(isLoading: false, error: failure.messageAr),
+    };
   }
 
   Future<bool> create(int orderId, CreateTripDto dto) async {
@@ -54,12 +52,13 @@ class TripsController extends StateNotifier<TripsState> {
     final repo = ref.read(tripsRepositoryProvider);
     final result = await repo.create(orderId, dto);
 
-    state = state.copyWith(isLoading: false);
     if (result is Success) {
       await fetchByOrder(orderId);
       return true;
+    } else if (result is Error) {
+      state = state.copyWith(isLoading: false, error: (result as Error).failure.messageAr);
     }
-    state = state.copyWith(error: (result as Error).failure.message);
+    state = state.copyWith(isLoading: false);
     return false;
   }
 
@@ -68,12 +67,13 @@ class TripsController extends StateNotifier<TripsState> {
     final repo = ref.read(tripsRepositoryProvider);
     final result = await repo.updateStatus(tripId, dto);
 
-    state = state.copyWith(isLoading: false);
     if (result is Success) {
       await fetchByOrder(orderId);
       return true;
+    } else if (result is Error) {
+      state = state.copyWith(isLoading: false, error: (result as Error).failure.messageAr);
     }
-    state = state.copyWith(error: (result as Error).failure.message);
+    state = state.copyWith(isLoading: false);
     return false;
   }
 }

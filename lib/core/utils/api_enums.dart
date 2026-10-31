@@ -1,30 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
-// ---------------- TripStatus ----------------
-enum TripStatus {
-  scheduled,
-  departed,
-  onTheWay,
-  atSite,
-  unloaded,
-  completed,
-  cancelled;
-
-  static TripStatus fromApiValue(int value) => TripStatus.values[value];
-  int toApiValue() => index;
-
-  String get arabicLabel => switch (this) {
-        TripStatus.scheduled => 'مجدولة',
-        TripStatus.departed => 'غادرت',
-        TripStatus.onTheWay => 'في الطريق',
-        TripStatus.atSite => 'في الموقع',
-        TripStatus.unloaded => 'تم التفريغ',
-        TripStatus.completed => 'مكتملة',
-        TripStatus.cancelled => 'ملغاة',
-      };
-}
-
 // ---------------- UserRole ----------------
 enum UserRole {
   admin,

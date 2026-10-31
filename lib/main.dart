@@ -15,16 +15,12 @@ void main() async {
   await Hive.openBox('pending_actions');
 
   // 2. تهيئة Firebase
-  await Firebase.initializeApp();
-
-  // 2. طلب إذن الإشعارات
-  await FirebaseMessaging.instance.requestPermission();
-
-  // 3. استخراج الـ Token وطباعته في وضع التطوير فقط
-  final String? token = await FirebaseMessaging.instance.getToken();
-  debugPrint('========================================');
-  debugPrint('🔥 FCM TOKEN: $token');
-  debugPrint('========================================');
+  // await Firebase.initializeApp();
+  // await FirebaseMessaging.instance.requestPermission();
+  // final String? token = await FirebaseMessaging.instance.getToken();
+  // debugPrint('========================================');
+  // debugPrint('🔥 FCM TOKEN: $token');
+  // debugPrint('========================================');
 
   runApp(const ProviderScope(child: SyncInitializer(child: KharasanaApp())));
 }

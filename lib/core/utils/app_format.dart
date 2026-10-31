@@ -53,4 +53,7 @@ class AppFormat {
       '${value.day} ${_monthName.format(value)} ${value.year}';
 
   static final DateFormat _monthName = DateFormat('MMMM', 'ar');
+  static final DateFormat _timeFormat = DateFormat('HH:mm', 'en_US');
+
+  static String time(DateTime value) => _timeFormat.format(value);
 }

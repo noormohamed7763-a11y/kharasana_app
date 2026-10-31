@@ -18,6 +18,8 @@ import '../../features/orders/domain/repositories/orders_repository.dart';
 import '../../features/trips/data/datasources/trips_remote_data_source.dart';
 import '../../features/trips/data/repositories/trips_repository_impl.dart';
 import '../../features/trips/domain/repositories/trips_repository.dart';
+import '../../features/trips/data/models/trip_dto.dart';
+import '../../core/utils/result.dart';
 
 // ✅ استيراد ملفات Users
 import '../../features/users/data/datasources/users_remote_data_source.dart';
@@ -100,10 +102,10 @@ final tripsRepositoryProvider = Provider<TripsRepository>((ref) {
 final tripsByOrderProvider = FutureProvider.autoDispose.family<List<TripDto>, int>((ref, orderId) async {
   final repository = ref.watch(tripsRepositoryProvider);
   final result = await repository.getByOrder(orderId);
-  return result.when(
-    success: (data) => data,
-    error: (failure) => throw Exception(failure.message),
-  );
+  return switch (result) {
+    Success(data: final data) => data,
+    Error(failure: final failure) => throw Exception(failure.messageAr),
+  };
 });
 
 // ============================================================

@@ -15,6 +15,7 @@ import '../../data/models/order_details_dto.dart';
 import '../../../../features/trips/data/models/trip_dto.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/utils/app_format.dart';
+import '../../../../core/utils/api_enums.dart';
 
 
 class OrderDetailsScreen extends ConsumerWidget {
@@ -240,7 +241,7 @@ class OrderDetailsScreen extends ConsumerWidget {
                                               ? AppColors.success
                                               : AppColors.primary,
                                         ),
-                                        _InfoRow('الكمية', AppFormat.cubicMetres(trip.quantity.toDouble())),
+                                        _InfoRow('الكمية', AppFormat.cubicMetres(trip.quantity)),
                                         if (trip.driverName != null)
                                           _InfoRow('السائق', trip.driverName!),
                                         if (trip.truckPlate != null)

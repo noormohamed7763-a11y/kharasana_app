@@ -3,7 +3,7 @@ import '../../../../core/errors/failure.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/utils/result.dart';
 import '../../../../core/utils/app_logger.dart';
-import '../domain/repositories/trips_repository.dart';
+import '../../domain/repositories/trips_repository.dart';
 import '../datasources/trips_remote_data_source.dart';
 import '../models/create_trip_dto.dart';
 import '../models/create_trips_batch_dto.dart';
