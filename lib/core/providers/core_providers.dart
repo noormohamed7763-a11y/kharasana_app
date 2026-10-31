@@ -97,6 +97,15 @@ final tripsRepositoryProvider = Provider<TripsRepository>((ref) {
   );
 });
 
+final tripsByOrderProvider = FutureProvider.autoDispose.family<List<TripDto>, int>((ref, orderId) async {
+  final repository = ref.watch(tripsRepositoryProvider);
+  final result = await repository.getByOrder(orderId);
+  return result.when(
+    success: (data) => data,
+    error: (failure) => throw Exception(failure.message),
+  );
+});
+
 // ============================================================
 // 👤 Users / Profile Providers
 // ============================================================

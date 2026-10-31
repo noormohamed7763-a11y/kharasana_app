@@ -12,7 +12,10 @@ import '../../../../core/widgets/status_badge.dart';
 import '../widgets/order_timeline_widget.dart';
 import '../providers/order_details_provider.dart';
 import '../../data/models/order_details_dto.dart';
+import '../../../../features/trips/data/models/trip_dto.dart';
+import '../../../../core/providers/core_providers.dart';
 import '../../../../core/utils/app_format.dart';
+
 
 class OrderDetailsScreen extends ConsumerWidget {
   const OrderDetailsScreen({super.key, required this.orderId});
@@ -203,6 +206,55 @@ class OrderDetailsScreen extends ConsumerWidget {
                     ]),
                     const SizedBox(height: AppSpacing.md),
                   ],
+
+                  // قائمة الرحلات
+                  const _SectionTitle('الرحلات المنفذة'),
+                  ref.watch(tripsByOrderProvider(order.orderId)).when(
+                        loading: () => const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(AppSpacing.md),
+                            child: CircularProgressIndicator(),
+                          ),
+                        ),
+                        error: (error, _) => Center(
+                          child: Text('تعذر جلب الرحلات: ${failureMessage(error)}'),
+                        ),
+                        data: (trips) {
+                          if (trips.isEmpty) {
+                            return const _InfoCard([
+                              Center(
+                                child: Text('لا توجد رحلات مسجلة لهذا الطلب بعد.'),
+                              ),
+                            ]);
+                          }
+                          return Column(
+                            children: trips
+                                .map((trip) => Padding(
+                                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                                      child: _InfoCard([
+                                        _InfoRow(
+                                          'الرحلة #${trip.sequence}',
+                                          trip.status.arabicLabel,
+                                          isBold: true,
+                                          textColor: trip.status == TripStatus.completed
+                                              ? AppColors.success
+                                              : AppColors.primary,
+                                        ),
+                                        _InfoRow('الكمية', AppFormat.cubicMetres(trip.quantity.toDouble())),
+                                        if (trip.driverName != null)
+                                          _InfoRow('السائق', trip.driverName!),
+                                        if (trip.truckPlate != null)
+                                          _InfoRow('رقم الخلاطة', trip.truckPlate!),
+                                        if (trip.completedAt != null)
+                                          _InfoRow('وقت الاكتمال', AppFormat.time(trip.completedAt!)),
+                                      ]),
+                                    ))
+                                .toList(),
+                          );
+                        },
+                      ),
+
+                  const SizedBox(height: AppSpacing.md),
 
                   // معلومات السعر والدفع
                   const _SectionTitle('التكلفة والمدفوعات'),
