@@ -20,6 +20,7 @@ import '../../features/trips/data/repositories/trips_repository_impl.dart';
 import '../../features/trips/domain/repositories/trips_repository.dart';
 import '../../features/trips/data/models/trip_dto.dart';
 import '../../core/utils/result.dart';
+import '../../core/services/location_service.dart';
 
 // ✅ استيراد ملفات Users
 import '../../features/users/data/datasources/users_remote_data_source.dart';
@@ -152,6 +153,8 @@ final sessionUserProvider = FutureProvider<SessionUser>((ref) async {
 // ============================================================
 // 📋 Simple Data Providers (تستخدم في الشاشات)
 // ============================================================
+final locationServiceProvider = Provider<LocationService>((ref) => const LocationService());
+
 final factoriesListProvider = FutureProvider.autoDispose((ref) async {
   final dataSource = ref.watch(factoriesRemoteDataSourceProvider);
   final factories = await guardFailure(dataSource.getFactories);

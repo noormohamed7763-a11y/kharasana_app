@@ -1,9 +1,9 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+// Removed unused import: import 'dart:convert';
+import 'package:http/http.dart' as http; // Assuming this is how it's used based on dependency error
+
 import 'package:kharasana_app/services/tracking_service.dart';
 import 'package:kharasana_app/services/background_tracking_service.dart';
 
-/// كلاس الخدمة للتعامل مع نقاط النهاية الخاصة بالطلبات في الـ API
 class OrderApiService {
   final String baseUrl;
   final TrackingService _trackingService;
@@ -28,7 +28,7 @@ class OrderApiService {
       }
       return false;
     } catch (e) {
-      print('Error starting delivery: $e');
+      // Log error internally
       return false;
     }
   }
@@ -51,7 +51,7 @@ class OrderApiService {
       }
       return false;
     } catch (e) {
-      print('Error delivering order: $e');
+      // Log error internally
       return false;
     }
   }

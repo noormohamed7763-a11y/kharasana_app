@@ -123,4 +123,58 @@ class OrderDraft {
   bool get isSiteAndTechnicalValid =>
       quantity != null && quantity! > 0 && (!needPump || floorNumber != null);
   bool get isReadyToSubmit => isFactoryAndTypeValid && isSiteAndTechnicalValid;
+
+  Map<String, dynamic> toJson() => {
+        'factoryId': factoryId,
+        'factoryName': factoryName,
+        'concreteTypeId': concreteTypeId,
+        'concreteTypeName': concreteTypeName,
+        'concreteUnitPrice': concreteUnitPrice,
+        'projectName': projectName,
+        'projectOwnerName': projectOwnerName,
+        'siteArea': siteArea,
+        'siteDescription': siteDescription,
+        'landmarks': landmarks,
+        'slabType': slabType.index,
+        'cementType': cementType.index,
+        'aggregateSize': aggregateSize.index,
+        'admixture': admixture.index,
+        'quantity': quantity,
+        'needPump': needPump,
+        'floorNumber': floorNumber,
+        'pouringDate': pouringDate?.toIso8601String(),
+        'transportMethod': transportMethod.index,
+        'supervisorName': supervisorName,
+        'supervisorPhone': supervisorPhone,
+        'latitude': latitude,
+        'longitude': longitude,
+        'notes': notes,
+      };
+
+  factory OrderDraft.fromJson(Map<String, dynamic> json) => OrderDraft(
+        factoryId: json['factoryId'],
+        factoryName: json['factoryName'],
+        concreteTypeId: json['concreteTypeId'],
+        concreteTypeName: json['concreteTypeName'],
+        concreteUnitPrice: json['concreteUnitPrice']?.toDouble(),
+        projectName: json['projectName'],
+        projectOwnerName: json['projectOwnerName'],
+        siteArea: json['siteArea'],
+        siteDescription: json['siteDescription'],
+        landmarks: json['landmarks'],
+        slabType: SlabType.values[json['slabType'] ?? 0],
+        cementType: CementType.values[json['cementType'] ?? 0],
+        aggregateSize: AggregateSize.values[json['aggregateSize'] ?? 0],
+        admixture: Admixture.values[json['admixture'] ?? 0],
+        quantity: json['quantity']?.toDouble(),
+        needPump: json['needPump'] ?? false,
+        floorNumber: json['floorNumber'],
+        pouringDate: json['pouringDate'] != null ? DateTime.parse(json['pouringDate']) : null,
+        transportMethod: TransportMethod.values[json['transportMethod'] ?? 0],
+        supervisorName: json['supervisorName'],
+        supervisorPhone: json['supervisorPhone'],
+        latitude: json['latitude']?.toDouble(),
+        longitude: json['longitude']?.toDouble(),
+        notes: json['notes'],
+      );
 }

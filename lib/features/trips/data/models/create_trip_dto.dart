@@ -1,4 +1,3 @@
-import '../../../../core/utils/api_enums.dart';
 
 class CreateTripDto {
   final double quantity;

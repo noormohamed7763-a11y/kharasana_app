@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/storage/secure_storage_service.dart';
@@ -42,14 +44,31 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
     this._secureStorage,
     this._pendingActions, {
     int? initialFactoryId,
-  }) : super(OrderDraft(factoryId: initialFactoryId));
+  }) : super(OrderDraft(factoryId: initialFactoryId)) {
+    _loadDraft();
+  }
 
   final OrdersRepository _repository;
   final SecureStorageService _secureStorage;
   final PendingActionsDataSource _pendingActions;
+  Timer? _debounce;
+  final _box = Hive.box('drafts');
+
+  void _loadDraft() {
+    final saved = _box.get('order_draft');
+    if (saved != null) {
+      state = OrderDraft.fromJson(Map<String, dynamic>.from(saved));
+    }
+  }
 
   void updateDraft(OrderDraft Function(OrderDraft) updater) {
     state = updater(state);
+
+    // الحفظ التلقائي مع Debounce (400ms)
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      _box.put('order_draft', state.toJson());
+    });
   }
 
   /// اختيار المصنع. يُصفّر نوع الخرسانة المختار لأن الأنواع تخصّ
@@ -123,6 +142,10 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
     }
 
     final result = await _repository.createOrder(dto);
+    if (result is Success) {
+      await _box.delete('order_draft'); // مسح المسودة بعد النجاح
+      state = const OrderDraft(); // إعادة تهيئة الحالة
+    }
     return switch (result) {
       Success(data: final orderId) => SubmissionSuccess(orderId),
       Error(failure: final failure) => SubmissionFailed(failure.messageAr),

@@ -1,10 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/utils/result.dart';
-import '../../../data/models/create_trip_dto.dart';
-import '../../../data/models/create_trips_batch_dto.dart';
-import '../../../data/models/trip_dto.dart';
-import '../../../data/models/update_trip_status_dto.dart';
+import '../../data/models/create_trip_dto.dart';
+import '../../data/models/trip_dto.dart';
+import '../../data/models/update_trip_status_dto.dart';
 
 // حالة الـ Provider للرحلات
 class TripsState {
@@ -52,11 +51,12 @@ class TripsController extends StateNotifier<TripsState> {
     final repo = ref.read(tripsRepositoryProvider);
     final result = await repo.create(orderId, dto);
 
-    if (result is Success) {
-      await fetchByOrder(orderId);
-      return true;
-    } else if (result is Error) {
-      state = state.copyWith(isLoading: false, error: (result as Error).failure.messageAr);
+    switch (result) {
+      case Success():
+        await fetchByOrder(orderId);
+        return true;
+      case Error(failure: final failure):
+        state = state.copyWith(isLoading: false, error: failure.messageAr);
     }
     state = state.copyWith(isLoading: false);
     return false;
@@ -67,11 +67,12 @@ class TripsController extends StateNotifier<TripsState> {
     final repo = ref.read(tripsRepositoryProvider);
     final result = await repo.updateStatus(tripId, dto);
 
-    if (result is Success) {
-      await fetchByOrder(orderId);
-      return true;
-    } else if (result is Error) {
-      state = state.copyWith(isLoading: false, error: (result as Error).failure.messageAr);
+    switch (result) {
+      case Success():
+        await fetchByOrder(orderId);
+        return true;
+      case Error(failure: final failure):
+        state = state.copyWith(isLoading: false, error: failure.messageAr);
     }
     state = state.copyWith(isLoading: false);
     return false;

@@ -125,6 +125,7 @@ enum SlabType {
 // ---------------- OrderStatus ----------------
 enum OrderStatus {
   newOrder,
+  scheduled,
   pending,
   approved,
   rejected,
@@ -153,6 +154,7 @@ enum OrderStatus {
 
       return switch (value) {
         'New' => OrderStatus.newOrder,
+        'Scheduled' => OrderStatus.scheduled,
         'Pending' => OrderStatus.pending,
         'Approved' => OrderStatus.approved,
         'Rejected' => OrderStatus.rejected,
@@ -169,6 +171,7 @@ enum OrderStatus {
 
   String toApiValue() => switch (this) {
         OrderStatus.newOrder => 'New',
+        OrderStatus.scheduled => 'Scheduled',
         OrderStatus.pending => 'Pending',
         OrderStatus.approved => 'Approved',
         OrderStatus.rejected => 'Rejected',
@@ -180,6 +183,7 @@ enum OrderStatus {
 
   String get arabicLabel => switch (this) {
         OrderStatus.newOrder => 'طلب جديد',
+        OrderStatus.scheduled => 'مجدول',
         OrderStatus.pending => 'قيد المراجعة',
         OrderStatus.approved => 'تمت الموافقة',
         OrderStatus.rejected => 'مرفوض',
@@ -191,6 +195,7 @@ enum OrderStatus {
 
   Color get color => switch (this) {
         OrderStatus.newOrder => AppColors.neutralBadge,
+        OrderStatus.scheduled => AppColors.warning,
         OrderStatus.pending => AppColors.warning,
         OrderStatus.approved => AppColors.info,
         OrderStatus.rejected => AppColors.error,
@@ -202,6 +207,7 @@ enum OrderStatus {
 
   Color get backgroundColor => switch (this) {
         OrderStatus.newOrder => AppColors.neutralBadgeBg,
+        OrderStatus.scheduled => AppColors.warningBg,
         OrderStatus.pending => AppColors.warningBg,
         OrderStatus.approved => AppColors.infoBg,
         OrderStatus.rejected => AppColors.errorBg,
@@ -211,15 +217,10 @@ enum OrderStatus {
         OrderStatus.closed => AppColors.successBg,
       };
 
-  /// أيقونة مميّزة لكل حالة من الثماني.
-  ///
-  /// الألوان أعلاه خمسة فقط، فثلاثة أزواج تتقاسم اللون نفسه: "تمت الموافقة"
-  /// و"في الطريق" أزرق، و"مرفوض" و"ملغي" أحمر، و"تم التسليم" و"مكتمل" أخضر.
-  /// بلا أيقونة يضطر السائق إلى قراءة نصّ كل شريحة ليفرّق بينها — وهو يقرأ
-  /// عشرات الطلبات في الشاشة الواحدة. الأيقونة تُعيد المسح البصري السريع،
-  /// وتُغني عن اللون لمن لا يميّز الأحمر من الأخضر.
+  /// أيقونة مميّزة لكل حالة.
   IconData get icon => switch (this) {
         OrderStatus.newOrder => Icons.fiber_new_rounded,
+        OrderStatus.scheduled => Icons.calendar_month_rounded,
         OrderStatus.pending => Icons.hourglass_top_rounded,
         OrderStatus.approved => Icons.verified_outlined,
         OrderStatus.rejected => Icons.block_rounded,

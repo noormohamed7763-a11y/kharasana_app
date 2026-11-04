@@ -1,4 +1,3 @@
-import '../../../../core/utils/api_enums.dart';
 import 'create_trip_dto.dart';
 
 class CreateTripsBatchDto {

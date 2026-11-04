@@ -66,7 +66,7 @@ class AppTextStyles {
 
   static const TextStyle bodyMedium = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 14,
+    fontSize: 16, // تصحيح هندسي: رفع الحجم للعمل الميداني
     fontWeight: FontWeight.w400,
     color: AppColors.textSecondary,
     height: 1.7,

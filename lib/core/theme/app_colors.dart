@@ -82,6 +82,7 @@ class AppColors {
   static const Color border = Color(0xFFEFE5DC);
   static const Color borderWarm = Color(0xFFEEDCD0);
   static const Color borderStrong = Color(0xFFD4C2B4);
+  static const Color borderDark = Color(0xFF57534E); // تصحيح: تباين أعلى
   static const Color borderAccent = Color(0xFFE5CFBD);
   static const Color borderError = Color(0xFFF2CFC4);
 

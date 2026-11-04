@@ -90,7 +90,7 @@ void main() {
         'createdAt': null,
       });
 
-      expect(order.status, OrderStatus.pending);
+      expect(order.status, OrderStatus.scheduled);
       expect(order.transportMethod, TransportMethod.clientOwnTransport);
     });
 

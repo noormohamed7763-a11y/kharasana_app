@@ -12,7 +12,6 @@ import '../../../../core/widgets/status_badge.dart';
 import '../widgets/order_timeline_widget.dart';
 import '../providers/order_details_provider.dart';
 import '../../data/models/order_details_dto.dart';
-import '../../../../features/trips/data/models/trip_dto.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/utils/app_format.dart';
 import '../../../../core/utils/api_enums.dart';
