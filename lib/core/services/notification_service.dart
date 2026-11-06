@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import '../../core/utils/app_logger.dart';
 
 class NotificationService {
   FirebaseMessaging? _messaging;
+  StreamSubscription<RemoteMessage>? _foregroundSubscription;
+  StreamSubscription<RemoteMessage>? _openedSubscription;
 
   Future<void> initialize() async {
     try {
@@ -27,13 +30,33 @@ class NotificationService {
       }
 
       // 2. الحصول على رمز الجهاز (Token) — لإرساله للخادم لاحقاً
-      String? token = await _messaging!.getToken();
-      AppLogger.info('NotificationService', 'FCM Token: $token');
+      final token = await _messaging!.getToken();
+      AppLogger.info(
+        'NotificationService',
+        token == null ? 'لم يصدر Firebase رمزاً لهذا الجهاز.' : 'تم تسجيل رمز Firebase للجهاز.',
+      );
 
       // 3. الاستماع للتنبيهات أثناء فتح التطبيق
-      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+      await _foregroundSubscription?.cancel();
+      _foregroundSubscription = FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         AppLogger.info('NotificationService', 'تم استلام تنبيه: ${message.notification?.title}');
       });
+
+      await _openedSubscription?.cancel();
+      _openedSubscription = FirebaseMessaging.onMessageOpenedApp.listen((message) {
+        AppLogger.info(
+          'NotificationService',
+          'فتح المستخدم التطبيق من تنبيه Firebase (${message.data.keys.length} حقول بيانات).',
+        );
+      });
+
+      final initialMessage = await _messaging!.getInitialMessage();
+      if (initialMessage != null) {
+        AppLogger.info(
+          'NotificationService',
+          'بدأ التطبيق من تنبيه Firebase (${initialMessage.data.keys.length} حقول بيانات).',
+        );
+      }
     } catch (e, st) {
       AppLogger.error('NotificationService', e, st, 'فشل في تهيئة NotificationService');
     }

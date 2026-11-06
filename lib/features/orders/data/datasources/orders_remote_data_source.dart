@@ -18,10 +18,13 @@ class OrdersRemoteDataSource {
   /// كان سابقاً يقرأ response.data['data']['orderId'] مباشرة دون فحص
   /// success، فأي رد تحقق حقيقي من الخادم (مثل "الكمية غير صالحة") كان
   /// ينتج TypeError غامضاً بدل إظهار رسالة الخادم — في أهم عملية بالتطبيق.
-  Future<int> createOrder(CreateOrderDto dto) async {
+  Future<int> createOrder(CreateOrderDto dto, {String? idempotencyKey}) async {
     final response = await _dio.post(
       ApiEndpoints.orders,
       data: dto.toJson(),
+      options: idempotencyKey != null
+          ? Options(extra: {'idempotencyKey': idempotencyKey})
+          : null,
     );
     final apiResponse = ApiResponse<CreateOrderResponseDto>.fromJson(
       response.data as Map<String, dynamic>,
@@ -108,10 +111,13 @@ class OrdersRemoteDataSource {
     return apiResponse;
   }
 
-  Future<void> addPayment(int orderId, AddPaymentDto dto) async {
+  Future<void> addPayment(int orderId, AddPaymentDto dto, {String? idempotencyKey}) async {
     await _dio.post(
       '${ApiEndpoints.orderById(orderId)}/payments',
       data: dto.toJson(),
+      options: idempotencyKey != null
+          ? Options(extra: {'idempotencyKey': idempotencyKey})
+          : null,
     );
   }
 }

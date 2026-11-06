@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/utils/api_enums.dart';
@@ -13,9 +15,12 @@ import '../../../../core/utils/map_links.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../orders/presentation/providers/order_details_provider.dart';
 import '../../../orders/data/models/order_details_dto.dart';
+import '../../../orders/presentation/widgets/official_bond_dialog.dart';
 import '../providers/driver_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/app_format.dart';
+import '../../../../services/background_tracking_service.dart';
+import '../../../../utils/location_permission_handler.dart';
 
 class DriverOrderDetailsScreen extends ConsumerStatefulWidget {
   const DriverOrderDetailsScreen({super.key, required this.orderId});
@@ -33,8 +38,9 @@ class _DriverOrderDetailsScreenState
 
   Future<void> _runAction(
     Future<Result<void>> Function() action,
-    String successMessage,
-  ) async {
+    String successMessage, {
+    Future<void> Function()? onSuccess,
+  }) async {
     if (_isActionInProgress) return;
     setState(() => _isActionInProgress = true);
 
@@ -46,6 +52,25 @@ class _DriverOrderDetailsScreenState
     final messenger = ScaffoldMessenger.of(context);
     switch (result) {
       case Success():
+        try {
+          await onSuccess?.call();
+        } catch (error, stackTrace) {
+          AppLogger.error(
+            'DriverUI',
+            error,
+            stackTrace,
+            'نجح تحديث حالة الطلب وتعذّر تحديث خدمة التتبع',
+          );
+          if (mounted) {
+            messenger.showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'تم تحديث حالة الطلب، لكن تعذّر تشغيل تتبع الموقع.',
+                ),
+              ),
+            );
+          }
+        }
         ref.invalidate(orderDetailsProvider(widget.orderId));
         ref.invalidate(driverOrdersProvider);
         messenger.showSnackBar(SnackBar(content: Text(successMessage)));
@@ -54,15 +79,46 @@ class _DriverOrderDetailsScreenState
     }
   }
 
-  void _startDelivery() => _runAction(
-        () => ref.read(ordersRepositoryProvider).startDelivery(widget.orderId),
-        'تم بدء التوصيل بنجاح',
-      );
+  Future<void> _startDelivery() async {
+    final granted = await LocationPermissionHandler.requestLocationPermission(
+      context,
+    );
+    if (!mounted || !granted) return;
+
+    await _runAction(
+      () => ref.read(ordersRepositoryProvider).startDelivery(widget.orderId),
+      'تم بدء التوصيل بنجاح',
+      onSuccess: () async {
+        if (defaultTargetPlatform == TargetPlatform.android && !kIsWeb) {
+          final hasSession = await ref
+              .read(secureStorageProvider)
+              .hasActiveSession();
+          if (!hasSession) {
+            throw StateError('لا يوجد رمز مصادقة لتشغيل تتبع الموقع.');
+          }
+          await initializeBackgroundService(
+            widget.orderId,
+            AppConstants.trackingHubUrl,
+          );
+        } else {
+          final tracking = ref.read(trackingServiceProvider);
+          await tracking.connect(AppConstants.trackingHubUrl);
+          await tracking.startTracking(widget.orderId);
+        }
+      },
+    );
+  }
 
   void _confirmDelivery() => _runAction(
-        () => ref.read(ordersRepositoryProvider).deliverOrder(widget.orderId),
-        'تم تسليم الطلب بنجاح',
-      );
+    () => ref.read(ordersRepositoryProvider).deliverOrder(widget.orderId),
+    'تم تسليم الطلب بنجاح',
+    onSuccess: () async {
+      stopBackgroundTracking();
+      await ref
+          .read(trackingServiceProvider)
+          .stopTracking(orderId: widget.orderId);
+    },
+  );
 
   Future<void> _callClient(String phone) async {
     final uri = Uri(scheme: 'tel', path: phone);
@@ -107,7 +163,8 @@ class _DriverOrderDetailsScreenState
     }
     final query = [
       if (order.siteArea != null && order.siteArea!.isNotEmpty) order.siteArea!,
-      if (order.landmarks != null && order.landmarks!.isNotEmpty) order.landmarks!,
+      if (order.landmarks != null && order.landmarks!.isNotEmpty)
+        order.landmarks!,
       'اليمن',
     ].join(' ').trim();
 
@@ -148,7 +205,11 @@ class _DriverOrderDetailsScreenState
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.arrow_forward_ios_rounded, size: 18, color: AppColors.brand700),
+            icon: const Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 18,
+              color: AppColors.brand700,
+            ),
             tooltip: 'الرجوع',
             onPressed: () => context.pop(),
           ),
@@ -209,7 +270,28 @@ class _DriverOrderDetailsScreenState
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
+
+              // زر سند التوريد الرسمي للسائق
+              SizedBox(
+                height: 44,
+                child: OutlinedButton.icon(
+                  onPressed: () => OfficialBondDialog.show(context, order),
+                  icon: const Icon(Icons.receipt_long_rounded, size: 20),
+                  label: const Text(
+                    'معاينة سند التوريد الرسمي (أمر التسليم)',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.brand800,
+                    side: const BorderSide(color: AppColors.brand800),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
 
               // 2. Client Info Card with Direct Call Action
               _SectionCard(
@@ -249,7 +331,10 @@ class _DriverOrderDetailsScreenState
                           child: SizedBox(
                             height: 44,
                             child: ElevatedButton.icon(
-                              onPressed: () => _whatsappClient(order.clientPhone!, order.orderNumber),
+                              onPressed: () => _whatsappClient(
+                                order.clientPhone!,
+                                order.orderNumber,
+                              ),
                               icon: const Icon(Icons.chat_rounded, size: 18),
                               label: const Text(
                                 'واتساب',
@@ -271,6 +356,58 @@ class _DriverOrderDetailsScreenState
                   ],
                 ],
               ),
+              if (order.supervisorName != null && order.supervisorName!.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _SectionCard(
+                  title: 'المشرف المسؤول بالموقع',
+                  icon: Icons.engineering_rounded,
+                  children: [
+                    _InfoRow(label: 'اسم المشرف', value: order.supervisorName!),
+                    if (order.supervisorPhone != null && order.supervisorPhone!.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      _InfoRow(label: 'هاتف المشرف', value: order.supervisorPhone!),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: SizedBox(
+                              height: 44,
+                              child: ElevatedButton.icon(
+                                onPressed: () => _callClient(order.supervisorPhone!),
+                                icon: const Icon(Icons.call_rounded, size: 18),
+                                label: const Text('اتصال بالمشرف', style: TextStyle(fontWeight: FontWeight.bold)),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.brand800,
+                                  foregroundColor: AppColors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: SizedBox(
+                              height: 44,
+                              child: ElevatedButton.icon(
+                                onPressed: () => _whatsappClient(order.supervisorPhone!, order.orderNumber),
+                                icon: const Icon(Icons.chat_rounded, size: 18),
+                                label: const Text('واتساب المشرف', style: TextStyle(fontWeight: FontWeight.bold)),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF25D366),
+                                  foregroundColor: AppColors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ],
               const SizedBox(height: 14),
 
               // 3. Delivery Location Card
@@ -278,16 +415,23 @@ class _DriverOrderDetailsScreenState
                 title: 'موقع التسليم والمشروع',
                 icon: Icons.location_on_rounded,
                 children: [
-                  _InfoRow(label: 'المنطقة', value: order.siteArea ?? 'غير محدد'),
+                  _InfoRow(
+                    label: 'المنطقة',
+                    value: order.siteArea ?? 'غير محدد',
+                  ),
                   if (order.projectName != null) ...[
                     const SizedBox(height: 8),
                     _InfoRow(label: 'اسم المشروع', value: order.projectName!),
                   ],
                   if (order.siteDescription != null) ...[
                     const SizedBox(height: 8),
-                    _InfoRow(label: 'تفاصيل العنوان', value: order.siteDescription!),
+                    _InfoRow(
+                      label: 'تفاصيل العنوان',
+                      value: order.siteDescription!,
+                    ),
                   ],
-                  if (order.landmarks != null && order.landmarks!.isNotEmpty) ...[
+                  if (order.landmarks != null &&
+                      order.landmarks!.isNotEmpty) ...[
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.all(10),
@@ -299,7 +443,11 @@ class _DriverOrderDetailsScreenState
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.pin_drop_rounded, size: 20, color: AppColors.brand700),
+                          const Icon(
+                            Icons.pin_drop_rounded,
+                            size: 20,
+                            color: AppColors.brand700,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Column(
@@ -330,7 +478,8 @@ class _DriverOrderDetailsScreenState
                     ),
                   ],
                   if ((order.siteArea != null && order.siteArea!.isNotEmpty) ||
-                      (order.landmarks != null && order.landmarks!.isNotEmpty)) ...[
+                      (order.landmarks != null &&
+                          order.landmarks!.isNotEmpty)) ...[
                     const SizedBox(height: 12),
                     SizedBox(
                       height: 42,
@@ -363,20 +512,53 @@ class _DriverOrderDetailsScreenState
                 children: [
                   _InfoRow(label: 'المصنع', value: order.factoryName),
                   const SizedBox(height: 8),
-                  _InfoRow(label: 'نوع الخرسانة', value: order.concreteTypeName),
+                  _InfoRow(
+                    label: 'نوع الخرسانة',
+                    value: order.concreteTypeName,
+                  ),
                   const SizedBox(height: 8),
-                  _InfoRow(label: 'الكمية', value: AppFormat.cubicMetres(order.quantity)),
+                  _InfoRow(
+                    label: 'الكمية',
+                    value: AppFormat.cubicMetres(order.quantity),
+                  ),
                   const SizedBox(height: 8),
-                  _InfoRow(label: 'نوع البلاطة', value: order.slabType.arabicLabel),
+                  _InfoRow(
+                    label: 'نوع الإسمنت',
+                    value: order.cementType.arabicLabel,
+                  ),
                   const SizedBox(height: 8),
-                  _InfoRow(label: 'المضخة', value: order.needPump ? 'نعم (مطلوبة)' : 'لا'),
+                  _InfoRow(
+                    label: 'مقاس الكري (الحجر)',
+                    value: order.aggregateSize.arabicLabel,
+                  ),
+                  const SizedBox(height: 8),
+                  _InfoRow(
+                    label: 'الإضافات الكيميائية',
+                    value: order.admixture.arabicLabel,
+                  ),
+                  const SizedBox(height: 8),
+                  _InfoRow(
+                    label: 'نوع البلاطة',
+                    value: order.slabType.arabicLabel,
+                  ),
+                  const SizedBox(height: 8),
+                  _InfoRow(
+                    label: 'المضخة',
+                    value: order.needPump ? 'نعم (مطلوبة)' : 'لا',
+                  ),
                   if (order.needPump && order.floorNumber != null) ...[
                     const SizedBox(height: 8),
-                    _InfoRow(label: 'رقم الطابق', value: order.floorNumber!.toString()),
+                    _InfoRow(
+                      label: 'رقم الطابق',
+                      value: order.floorNumber!.toString(),
+                    ),
                   ],
                   if (order.pouringDate != null) ...[
                     const SizedBox(height: 8),
-                    _InfoRow(label: 'موعد الصب', value: AppFormat.date(order.pouringDate!)),
+                    _InfoRow(
+                      label: 'موعد الصب',
+                      value: AppFormat.date(order.pouringDate!),
+                    ),
                   ],
                 ],
               ),
@@ -390,12 +572,40 @@ class _DriverOrderDetailsScreenState
                   children: [
                     Text(
                       order.notes!,
-                      style: const TextStyle(fontSize: 14, color: AppColors.ink900, height: 1.4),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AppColors.ink900,
+                        height: 1.4,
+                      ),
                     ),
                   ],
                 ),
               ],
               const SizedBox(height: 24),
+
+              // تنبيه مهلة التفريغ الهندسية
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceSoftPink,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.borderError),
+                ),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.timer_outlined, color: AppColors.brand800, size: 20),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'تنبيه هندسي: أقصى مدة انتظار مسموحة في الموقع 45 دقيقة لتفريغ الشحنة. يُمنع منعاً باتاً إضافة الماء داخل الموقع بدون إذن المهندس المسؤول.',
+                        style: TextStyle(fontSize: 12, color: AppColors.brand800, height: 1.4, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
 
               // 6. Action Button for Current Status
               _DeliveryAction(
@@ -430,65 +640,85 @@ class _DeliveryAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return switch (status) {
       OrderStatus.approved => SizedBox(
-          height: 52,
-          child: ElevatedButton.icon(
-            onPressed: isLoading ? null : onStartDelivery,
-            icon: const Icon(Icons.local_shipping_rounded, size: 20),
-            label: isLoading
-                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: AppColors.textOnPrimary, strokeWidth: 2))
-                : const Text('بدء التوصيل الآن', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            style: ElevatedButton.styleFrom(
-              // primary لا brand500: الأخير مع أبيض 3.79:1، دون حدّ AA.
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.textOnPrimary,
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-          ),
-        ),
-      OrderStatus.onTheWay => SizedBox(
-          height: 52,
-          child: ElevatedButton.icon(
-            onPressed: isLoading ? null : onDeliver,
-            icon: const Icon(Icons.check_circle_rounded, size: 20),
-            label: isLoading
-                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: AppColors.textOnPrimary, strokeWidth: 2))
-                : const Text('تأكيد التسليم بنجاح', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.success,
-              foregroundColor: AppColors.textOnPrimary,
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-          ),
-        ),
-      OrderStatus.delivered || OrderStatus.closed => Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.successBg,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.successBorder),
-          ),
-          child: const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.check_circle, color: AppColors.success, size: 22),
-              SizedBox(width: 8),
-              Text(
-                'تم إكمال وتفريغ هذا التوصيل بنجاح',
-                style: TextStyle(
-                  color: AppColors.success,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
+        height: 52,
+        child: ElevatedButton.icon(
+          onPressed: isLoading ? null : onStartDelivery,
+          icon: const Icon(Icons.local_shipping_rounded, size: 20),
+          label: isLoading
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(
+                    color: AppColors.textOnPrimary,
+                    strokeWidth: 2,
+                  ),
+                )
+              : const Text(
+                  'بدء التوصيل الآن',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
-              ),
-            ],
+          style: ElevatedButton.styleFrom(
+            // primary لا brand500: الأخير مع أبيض 3.79:1، دون حدّ AA.
+            backgroundColor: AppColors.primary,
+            foregroundColor: AppColors.textOnPrimary,
+            elevation: 2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
           ),
         ),
+      ),
+      OrderStatus.onTheWay => SizedBox(
+        height: 52,
+        child: ElevatedButton.icon(
+          onPressed: isLoading ? null : onDeliver,
+          icon: const Icon(Icons.check_circle_rounded, size: 20),
+          label: isLoading
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(
+                    color: AppColors.textOnPrimary,
+                    strokeWidth: 2,
+                  ),
+                )
+              : const Text(
+                  'تأكيد التسليم بنجاح',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.success,
+            foregroundColor: AppColors.textOnPrimary,
+            elevation: 2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        ),
+      ),
+      OrderStatus.delivered || OrderStatus.closed => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.successBg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.successBorder),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.check_circle, color: AppColors.success, size: 22),
+            SizedBox(width: 8),
+            Text(
+              'تم إكمال وتفريغ هذا التوصيل بنجاح',
+              style: TextStyle(
+                color: AppColors.success,
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
+      ),
       _ => const SizedBox.shrink(),
     };
   }

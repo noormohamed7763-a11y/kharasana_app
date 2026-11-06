@@ -1216,6 +1216,9 @@ class _OrderConfirmationSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.85,
+      ),
       padding: const EdgeInsets.all(24),
       decoration: const BoxDecoration(
         color: AppColors.white,
@@ -1225,47 +1228,91 @@ class _OrderConfirmationSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'تأكيد الطلب',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.ink900),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.assignment_turned_in_outlined, color: AppColors.brand800, size: 24),
+              SizedBox(width: 8),
+              Text(
+                'مراجعة وتأكيد طلب التوريد',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.ink900),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Divider(),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _infoRow('المصنع', draft.factoryName ?? '-'),
+                  _infoRow('نوع الخرسانة', draft.concreteTypeName ?? '-'),
+                  _infoRow('نوع الإسمنت', draft.cementType.arabicLabel),
+                  _infoRow('مقاس الكري', draft.aggregateSize.arabicLabel),
+                  _infoRow('الإضافات الكيميائية', draft.admixture.arabicLabel),
+                  _infoRow('الكمية المطلوبة', draft.quantity != null ? AppFormat.cubicMetres(draft.quantity!) : '-'),
+                  _infoRow('نوع الصبة', draft.slabType.arabicLabel),
+                  _infoRow('المضخة', draft.needPump ? (draft.floorNumber != null ? 'نعم (الدور )' : 'نعم') : 'صب مباشر / بدون مضخة'),
+                  if (draft.supervisorName != null && draft.supervisorName!.isNotEmpty)
+                    _infoRow('مشرف الموقع', draft.supervisorName!),
+                  if (draft.supervisorPhone != null && draft.supervisorPhone!.isNotEmpty)
+                    _infoRow('هاتف المشرف', draft.supervisorPhone!),
+                  if (draft.pouringDate != null)
+                    _infoRow('تاريخ الصب', AppFormat.date(draft.pouringDate!)),
+                  if (draft.estimatedTotal != null) ...[
+                    const Divider(height: 16),
+                    _infoRow(
+                      'التكلفة التقديرية',
+                      AppFormat.money(draft.estimatedTotal!),
+                      isBold: true,
+                      color: AppColors.brand800,
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 16),
-          const Divider(),
-          const SizedBox(height: 16),
-          _infoRow('المصنع', draft.factoryName ?? '-'),
-          _infoRow('نوع الخرسانة', draft.concreteTypeName ?? '-'),
-          _infoRow('الكمية', draft.quantity != null ? AppFormat.cubicMetres(draft.quantity!) : '-'),
-          const SizedBox(height: 24),
           ElevatedButton(
             onPressed: () => context.pop(true),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.brand800,
               foregroundColor: AppColors.white,
-              padding: const EdgeInsets.symmetric(vertical: 16),
+              padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            child: const Text('تأكيد وإرسال'),
+            child: const Text('تأكيد وإرسال الطلب', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           TextButton(
             onPressed: () => context.pop(false),
-            child: const Text('إلغاء', style: TextStyle(color: AppColors.ink500)),
+            child: const Text('متابعة التعديل', style: TextStyle(color: AppColors.ink500)),
           ),
-          const SizedBox(height: 16),
         ],
       ),
     );
   }
 
-  Widget _infoRow(String label, String value) {
+  Widget _infoRow(String label, String value, {bool isBold = false, Color? color}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: AppColors.ink700, fontSize: 14)),
-          Text(value, style: const TextStyle(color: AppColors.ink900, fontWeight: FontWeight.w600, fontSize: 14)),
+          Text(label, style: const TextStyle(color: AppColors.ink700, fontSize: 13)),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                color: color ?? AppColors.ink900,
+                fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
+                fontSize: 13,
+              ),
+            ),
+          ),
         ],
       ),
     );

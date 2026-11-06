@@ -45,29 +45,42 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
     this._pendingActions, {
     int? initialFactoryId,
   }) : super(OrderDraft(factoryId: initialFactoryId)) {
-    _loadDraft();
+    _draftLoadFuture = _loadDraft();
   }
 
   final OrdersRepository _repository;
   final SecureStorageService _secureStorage;
   final PendingActionsDataSource _pendingActions;
+  late final Future<int?> _userIdFuture = _secureStorage.readUserId();
+  late final Future<void> _draftLoadFuture;
   Timer? _debounce;
   final _box = Hive.box('drafts');
+  String? _draftKey;
+  bool _hasLocalEdits = false;
 
-  void _loadDraft() {
-    final saved = _box.get('order_draft');
-    if (saved != null) {
+  Future<void> _loadDraft() async {
+    final userId = await _userIdFuture;
+    if (userId == null) return;
+
+    _draftKey = 'order_draft_$userId';
+    // The old unscoped key could expose one user's draft to another account.
+    await _box.delete('order_draft');
+    final saved = _box.get(_draftKey);
+    if (saved != null && !_hasLocalEdits) {
       state = OrderDraft.fromJson(Map<String, dynamic>.from(saved));
     }
   }
 
   void updateDraft(OrderDraft Function(OrderDraft) updater) {
+    _hasLocalEdits = true;
     state = updater(state);
 
     // الحفظ التلقائي مع Debounce (400ms)
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 400), () {
-      _box.put('order_draft', state.toJson());
+    _debounce = Timer(const Duration(milliseconds: 400), () async {
+      await _draftLoadFuture;
+      final key = _draftKey;
+      if (key != null) await _box.put(key, state.toJson());
     });
   }
 
@@ -95,6 +108,7 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
   }
 
   Future<OrderSubmissionState> submit() async {
+    await _draftLoadFuture;
     if (!state.isReadyToSubmit) {
       return const SubmissionFailed('يرجى إكمال جميع البيانات المطلوبة.');
     }
@@ -129,27 +143,48 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
       notes: state.notes,
     );
 
+    // ✅ توليد مفتاح Idempotency مرة واحدة واستخدامه في كلا الحالتين
+    final idempotencyKey = const Uuid().v4();
+
     final connectivityResult = await Connectivity().checkConnectivity();
     if (connectivityResult.contains(ConnectivityResult.none)) {
-      // حفظ العملية محلياً
-      await _pendingActions.addPendingAction(PendingActionDto(
-        id: const Uuid().v4(),
-        actionType: 'create_order',
-        payload: dto.toJson(),
-        createdAt: DateTime.now(),
-      ));
+      await _queueOrder(dto, idempotencyKey);
       return const SubmissionQueued();
     }
 
-    final result = await _repository.createOrder(dto);
+    final result = await _repository.createOrder(dto, idempotencyKey: idempotencyKey);
     if (result is Success) {
-      await _box.delete('order_draft'); // مسح المسودة بعد النجاح
+      final draftKey = _draftKey;
+      if (draftKey != null) await _box.delete(draftKey);
       state = const OrderDraft(); // إعادة تهيئة الحالة
+    }
+    if (result case Error(failure: final failure) when failure.isRetryable) {
+      await _queueOrder(dto, idempotencyKey);
+      return const SubmissionQueued();
     }
     return switch (result) {
       Success(data: final orderId) => SubmissionSuccess(orderId),
       Error(failure: final failure) => SubmissionFailed(failure.messageAr),
     };
+  }
+
+  Future<void> _queueOrder(CreateOrderDto dto, String idempotencyKey) async {
+    await _pendingActions.addPendingAction(PendingActionDto(
+      id: idempotencyKey,
+      actionType: 'create_order',
+      userId: dto.clientId,
+      payload: dto.toJson(),
+      createdAt: DateTime.now(),
+    ));
+    final draftKey = _draftKey;
+    if (draftKey != null) await _box.delete(draftKey);
+    state = const OrderDraft();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
   }
 }
 

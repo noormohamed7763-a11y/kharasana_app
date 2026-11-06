@@ -1,9 +1,11 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kharasana_app/core/errors/failure.dart';
 import 'package:kharasana_app/core/network/api_response.dart';
 import 'package:kharasana_app/core/utils/api_enums.dart';
 import 'package:kharasana_app/core/utils/result.dart';
+import 'package:kharasana_app/core/storage/secure_storage_service.dart';
 import 'package:kharasana_app/features/orders/data/datasources/orders_local_data_source.dart';
 import 'package:kharasana_app/features/orders/data/datasources/orders_remote_data_source.dart';
 import 'package:kharasana_app/features/orders/data/repositories/orders_repository_impl.dart';
@@ -18,7 +20,7 @@ class _ThrowingRemote extends OrdersRemoteDataSource {
   final Object? toThrow;
 
   @override
-  Future<int> createOrder(CreateOrderDto dto) async {
+  Future<int> createOrder(CreateOrderDto dto, {String? idempotencyKey}) async {
     if (toThrow != null) throw toThrow!;
     return 42;
   }
@@ -74,32 +76,87 @@ class _ThrowingRemote extends OrdersRemoteDataSource {
 
 /// مخزن محلي وهمي للاختبارات — يتجاوز العمليات بدون Hive.
 class _FakeLocal extends OrdersLocalDataSource {
-  @override
-  Future<void> cacheOrders(List<OrderSummaryDto> orders) async {}
+  final Map<int, List<OrderSummaryDto>> cachedOrdersByUser = {};
+  final Map<String, OrderDetailsDto> cachedDetailsByUserAndOrder = {};
 
   @override
-  Future<List<OrderSummaryDto>?> getCachedOrders() async => null;
+  Future<void> cacheOrders(int userId, List<OrderSummaryDto> orders) async {
+    cachedOrdersByUser[userId] = orders;
+  }
 
   @override
-  Future<void> cacheOrderDetails(OrderDetailsDto order) async {}
+  Future<List<OrderSummaryDto>?> getCachedOrders(int userId) async =>
+      cachedOrdersByUser[userId];
 
   @override
-  Future<OrderDetailsDto?> getCachedOrderDetails(int id) async => null;
+  Future<void> cacheOrderDetails(int userId, OrderDetailsDto order) async {
+    cachedDetailsByUserAndOrder['${userId}_${order.orderId}'] = order;
+  }
+
+  @override
+  Future<OrderDetailsDto?> getCachedOrderDetails(int userId, int id) async =>
+      cachedDetailsByUserAndOrder['${userId}_$id'];
 }
+
+class _FakeStorage extends SecureStorageService {
+  _FakeStorage(this.userId) : super(const FlutterSecureStorage());
+
+  final int userId;
+
+  @override
+  Future<int?> readUserId() async => userId;
+}
+
+OrderSummaryDto _cachedOrder(int id) => OrderSummaryDto(
+  orderId: id,
+  orderNumber: 'ORD-$id',
+  clientName: 'عميل $id',
+  factoryName: 'مصنع',
+  concreteTypeName: 'C25',
+  quantity: 10,
+  transportMethod: TransportMethod.factoryTransport,
+  status: OrderStatus.newOrder,
+  createdAt: DateTime.utc(2026),
+);
+
+OrderDetailsDto _cachedOrderDetails(int id) => OrderDetailsDto(
+  orderId: id,
+  orderNumber: 'ORD-$id',
+  clientId: 1,
+  clientName: 'عميل',
+  clientPhone: null,
+  factoryId: 1,
+  factoryName: 'مصنع',
+  concreteTypeId: 1,
+  concreteTypeName: 'C25',
+  slabType: SlabType.foundation,
+  quantity: 10,
+  needPump: false,
+  transportMethod: TransportMethod.factoryTransport,
+  status: OrderStatus.newOrder,
+  notes: null,
+);
+
+DioException _networkError() => DioException(
+  requestOptions: RequestOptions(path: '/Orders'),
+  type: DioExceptionType.connectionError,
+);
 
 void main() {
   group('OrdersRepositoryImpl — مسارات النجاح', () {
     test('createOrder يُرجع Success مع الـ orderId', () async {
       final repo = OrdersRepositoryImpl(_ThrowingRemote(), _FakeLocal());
-      final result = await repo.createOrder(CreateOrderDto(
-        clientId: 1,
-        factoryId: 1,
-        concreteTypeId: 1,
-        slabType: SlabType.foundation,
-        quantity: 10,
-        needPump: false,
-        transportMethod: TransportMethod.factoryTransport,
-      ));
+      final result = await repo.createOrder(
+        CreateOrderDto(
+          clientId: 1,
+          factoryId: 1,
+          concreteTypeId: 1,
+          slabType: SlabType.foundation,
+          quantity: 10,
+          needPump: false,
+          transportMethod: TransportMethod.factoryTransport,
+        ),
+      );
 
       expect(result, isA<Success<int>>());
       expect((result as Success<int>).data, 42);
@@ -133,16 +190,21 @@ void main() {
         type: DioExceptionType.badResponse,
       );
 
-      final repo = OrdersRepositoryImpl(_ThrowingRemote(toThrow: dioError), _FakeLocal());
-      final result = await repo.createOrder(CreateOrderDto(
-        clientId: 1,
-        factoryId: 1,
-        concreteTypeId: 1,
-        slabType: SlabType.foundation,
-        quantity: 10,
-        needPump: false,
-        transportMethod: TransportMethod.factoryTransport,
-      ));
+      final repo = OrdersRepositoryImpl(
+        _ThrowingRemote(toThrow: dioError),
+        _FakeLocal(),
+      );
+      final result = await repo.createOrder(
+        CreateOrderDto(
+          clientId: 1,
+          factoryId: 1,
+          concreteTypeId: 1,
+          slabType: SlabType.foundation,
+          quantity: 10,
+          needPump: false,
+          transportMethod: TransportMethod.factoryTransport,
+        ),
+      );
 
       expect(result, isA<Error<int>>());
       expect((result as Error<int>).failure, isA<ForbiddenFailure>());
@@ -151,11 +213,65 @@ void main() {
     test('خطأ غير متوقع يُحوّل إلى UnknownFailure', () async {
       // الخطأ غير DioException (مثل TypeError من صياغة JSON)
       // يجب أن يُعاد كـ UnknownFailure وليس ينتشر كاستثناء.
-      final repo = OrdersRepositoryImpl(_ThrowingRemote(toThrow: TypeError()), _FakeLocal());
+      final repo = OrdersRepositoryImpl(
+        _ThrowingRemote(toThrow: TypeError()),
+        _FakeLocal(),
+      );
       final result = await repo.getOrders(pageNumber: 1);
 
       expect(result, isA<Error>());
       expect((result as Error).failure, isA<UnknownFailure>());
+    });
+  });
+
+  group('OrdersRepositoryImpl — عزل التخزين المحلي حسب المستخدم', () {
+    test('قائمة الطلبات غير متاحة من cache مستخدم آخر', () async {
+      final local = _FakeLocal()..cachedOrdersByUser[1] = [_cachedOrder(101)];
+      final userOne = OrdersRepositoryImpl(
+        _ThrowingRemote(toThrow: _networkError()),
+        local,
+        _FakeStorage(1),
+      );
+      final userTwo = OrdersRepositoryImpl(
+        _ThrowingRemote(toThrow: _networkError()),
+        local,
+        _FakeStorage(2),
+      );
+
+      final userOneResult = await userOne.getOrders(pageNumber: 1);
+      final userTwoResult = await userTwo.getOrders(pageNumber: 1);
+
+      expect(userOneResult, isA<Success<PagedResult<OrderSummaryDto>>>());
+      expect(
+        (userOneResult as Success<PagedResult<OrderSummaryDto>>)
+            .data
+            .items
+            .single
+            .orderId,
+        101,
+      );
+      expect(userTwoResult, isA<Error<PagedResult<OrderSummaryDto>>>());
+    });
+
+    test('تفاصيل الطلب غير متاحة من cache مستخدم آخر', () async {
+      final local = _FakeLocal()
+        ..cachedDetailsByUserAndOrder['1_101'] = _cachedOrderDetails(101);
+      final userOne = OrdersRepositoryImpl(
+        _ThrowingRemote(toThrow: _networkError()),
+        local,
+        _FakeStorage(1),
+      );
+      final userTwo = OrdersRepositoryImpl(
+        _ThrowingRemote(toThrow: _networkError()),
+        local,
+        _FakeStorage(2),
+      );
+
+      final userOneResult = await userOne.getOrderById(101);
+      final userTwoResult = await userTwo.getOrderById(101);
+
+      expect(userOneResult, isA<Success<OrderDetailsDto>>());
+      expect(userTwoResult, isA<Error<OrderDetailsDto>>());
     });
   });
 }

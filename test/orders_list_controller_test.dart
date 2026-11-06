@@ -68,7 +68,10 @@ class _FakeRepo implements OrdersRepository {
   }
 
   @override
-  Future<Result<int>> createOrder(CreateOrderDto dto) async => const Success(1);
+  Future<Result<int>> createOrder(
+    CreateOrderDto dto, {
+    String? idempotencyKey,
+  }) async => const Success(1);
   @override
   Future<Result<OrderDetailsDto>> getOrderById(int id) => throw UnimplementedError();
   @override
@@ -78,7 +81,11 @@ class _FakeRepo implements OrdersRepository {
   @override
   Future<Result<ClientStatementDto>> getClientStatement(int userId) => throw UnimplementedError();
   @override
-  Future<Result<void>> addPayment(int orderId, AddPaymentDto dto) => throw UnimplementedError();
+  Future<Result<void>> addPayment(
+    int orderId,
+    AddPaymentDto dto, {
+    String? idempotencyKey,
+  }) => throw UnimplementedError();
 }
 
 void main() {

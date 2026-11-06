@@ -7,7 +7,7 @@ import '../../data/models/add_payment_dto.dart';
 import '../../../client/data/models/client_statement_dto.dart';
 
 abstract class OrdersRepository {
-  Future<Result<int>> createOrder(CreateOrderDto dto);
+  Future<Result<int>> createOrder(CreateOrderDto dto, {String? idempotencyKey});
 
   Future<Result<PagedResult<OrderSummaryDto>>> getOrders({
     required int pageNumber,
@@ -28,5 +28,5 @@ abstract class OrdersRepository {
   Future<Result<ClientStatementDto>> getClientStatement(int userId);
 
   /// يسجل دفعة مالية للطلب
-  Future<Result<void>> addPayment(int orderId, AddPaymentDto dto);
+  Future<Result<void>> addPayment(int orderId, AddPaymentDto dto, {String? idempotencyKey});
 }

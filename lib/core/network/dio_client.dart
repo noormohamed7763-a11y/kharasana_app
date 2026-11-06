@@ -14,7 +14,7 @@ class DioClient {
     // ============================================================
     _dio = Dio(
       BaseOptions(
-        baseUrl: AppConstants.baseUrlDev,
+        baseUrl: AppConstants.apiBaseUrl,
         connectTimeout: const Duration(seconds: 15),
         receiveTimeout: const Duration(seconds: 15),
         headers: {'Content-Type': 'application/json'},
@@ -24,12 +24,23 @@ class DioClient {
     _dio.interceptors.add(
       QueuedInterceptorsWrapper(
         onRequest: (options, handler) async {
+          // ✅ إضافة التوكن (إن وجد)
           final token = await _secureStorage.readToken();
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           }
-          AppLogger.apiRequest(options.method, options.path,
-              data: options.data);
+
+          // ✅ إضافة مفتاح Idempotency (إن وجد في إعدادات الطلب)
+          final idempotencyKey = options.extra['idempotencyKey'];
+          if (idempotencyKey != null) {
+            options.headers['Idempotency-Key'] = idempotencyKey;
+          }
+
+          AppLogger.apiRequest(
+            options.method,
+            options.path,
+            data: options.data,
+          );
           handler.next(options);
         },
         onResponse: (response, handler) {
@@ -59,7 +70,8 @@ class DioClient {
             final newToken = await _tryRefreshToken();
             if (newToken != null) {
               // إعادة الطلب الأصلي بالتوكن الجديد
-              error.requestOptions.headers['Authorization'] = 'Bearer $newToken';
+              error.requestOptions.headers['Authorization'] =
+                  'Bearer $newToken';
               try {
                 final response = await _dio.fetch(error.requestOptions);
                 return handler.resolve(response);
@@ -90,7 +102,7 @@ class DioClient {
     try {
       final refreshDio = Dio(
         BaseOptions(
-          baseUrl: AppConstants.baseUrlDev,
+          baseUrl: AppConstants.apiBaseUrl,
           connectTimeout: const Duration(seconds: 10),
           receiveTimeout: const Duration(seconds: 10),
           headers: {'Content-Type': 'application/json'},
@@ -210,7 +222,11 @@ Map<String, List<String>>? _extractFieldErrors(dynamic data) {
 /// معالجة الأخطاء غير المتوقعة (مثل أخطاء التحويل من JSON)
 Failure mapUnexpectedError(Object error, StackTrace stackTrace) {
   AppLogger.error(
-      'DataLayer', error, stackTrace, 'خطأ غير متوقع في طبقة البيانات');
+    'DataLayer',
+    error,
+    stackTrace,
+    'خطأ غير متوقع في طبقة البيانات',
+  );
   if (error is TypeError) {
     return const ParseFailure('خطأ في قراءة البيانات من الخادم.');
   }

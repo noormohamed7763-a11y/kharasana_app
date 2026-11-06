@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -15,7 +16,8 @@ import '../../data/models/order_details_dto.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/utils/app_format.dart';
 import '../../../../core/utils/api_enums.dart';
-
+import '../../../../core/router/app_routes.dart';
+import '../widgets/official_bond_dialog.dart';
 
 class OrderDetailsScreen extends ConsumerWidget {
   const OrderDetailsScreen({super.key, required this.orderId});
@@ -28,6 +30,16 @@ class OrderDetailsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text('تفاصيل الطلب #$orderId'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.receipt_long_rounded),
+            tooltip: 'سند طلب خرسانة جاهزة',
+            onPressed: () {
+              final order = detailsAsync.valueOrNull;
+              if (order != null) OfficialBondDialog.show(context, order);
+            },
+          ),
+        ],
       ),
       body: detailsAsync.when(
         loading: () => const OrderDetailsSkeleton(),
@@ -36,14 +48,18 @@ class OrderDetailsScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(orderDetailsProvider(orderId)),
         ),
         data: (order) {
-          final hasCoordinates = order.latitude != null && order.longitude != null;
-          final hasSiteData = (order.siteArea != null && order.siteArea!.isNotEmpty) ||
+          final hasCoordinates =
+              order.latitude != null && order.longitude != null;
+          final hasSiteData =
+              (order.siteArea != null && order.siteArea!.isNotEmpty) ||
               (order.landmarks != null && order.landmarks!.isNotEmpty) ||
-              (order.siteDescription != null && order.siteDescription!.isNotEmpty) ||
+              (order.siteDescription != null &&
+                  order.siteDescription!.isNotEmpty) ||
               hasCoordinates;
 
           return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(orderDetailsProvider(orderId)),
+            onRefresh: () async =>
+                ref.invalidate(orderDetailsProvider(orderId)),
             color: AppColors.primary,
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -62,16 +78,30 @@ class OrderDetailsScreen extends ConsumerWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          order.orderNumber,
-                          style: AppTextStyles.h3,
-                        ),
+                        Text(order.orderNumber, style: AppTextStyles.h3),
                         StatusBadge(status: order.status),
                       ],
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   OrderTimelineWidget(currentStatus: order.status),
+                  const SizedBox(height: AppSpacing.md),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => OfficialBondDialog.show(context, order),
+                      icon: const Icon(Icons.receipt_long_outlined, size: 20),
+                      label: const Text('سند طلب الخرسانة الرسمي (النموذج المعتمد)'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        side: const BorderSide(color: AppColors.primary),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.lg),
 
                   // معلومات المشروع
@@ -88,9 +118,11 @@ class OrderDetailsScreen extends ConsumerWidget {
                         order.landmarks!,
                         icon: Icons.location_on_outlined,
                       ),
-                    if (order.supervisorName != null && order.supervisorName!.isNotEmpty)
+                    if (order.supervisorName != null &&
+                        order.supervisorName!.isNotEmpty)
                       _InfoRow('المشرف بالموقع', order.supervisorName!),
-                    if (order.supervisorPhone != null && order.supervisorPhone!.isNotEmpty)
+                    if (order.supervisorPhone != null &&
+                        order.supervisorPhone!.isNotEmpty)
                       _InfoRow('هاتف المشرف', order.supervisorPhone!),
                     if (hasCoordinates)
                       _InfoRow(
@@ -118,7 +150,11 @@ class OrderDetailsScreen extends ConsumerWidget {
                           TextButton.icon(
                             onPressed: () => _openInMaps(order),
                             icon: const Icon(Icons.map_outlined, size: 16),
-                            label: Text(hasCoordinates ? 'عرض على الخريطة' : 'بحث بالخرائط'),
+                            label: Text(
+                              hasCoordinates
+                                  ? 'عرض على الخريطة'
+                                  : 'بحث بالخرائط',
+                            ),
                             style: TextButton.styleFrom(
                               foregroundColor: AppColors.textSecondary,
                             ),
@@ -161,25 +197,34 @@ class OrderDetailsScreen extends ConsumerWidget {
                       _InfoRow('اسم السائق', order.driverName ?? '—'),
                       if (order.truckPlate != null)
                         _InfoRow('رقم الخلاطة', order.truckPlate!),
-                      if (order.driverPhone != null && order.driverPhone!.isNotEmpty)
+                      if (order.driverPhone != null &&
+                          order.driverPhone!.isNotEmpty)
                         _InfoRow('رقم الهاتف', order.driverPhone!),
-                      if (order.driverPhone != null && order.driverPhone!.isNotEmpty) ...[
+                      if (order.driverPhone != null &&
+                          order.driverPhone!.isNotEmpty) ...[
                         const Padding(
-                          padding: EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                          padding: EdgeInsets.symmetric(
+                            vertical: AppSpacing.xs,
+                          ),
                           child: Divider(height: 1),
                         ),
                         Row(
                           children: [
                             Expanded(
                               child: OutlinedButton.icon(
-                                onPressed: () => _callNumber(order.driverPhone!),
+                                onPressed: () =>
+                                    _callNumber(order.driverPhone!),
                                 icon: const Icon(Icons.call_rounded, size: 16),
                                 label: const Text('اتصال بالسائق'),
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: AppColors.primary,
-                                  side: const BorderSide(color: AppColors.primary),
+                                  side: const BorderSide(
+                                    color: AppColors.primary,
+                                  ),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.sm,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -187,7 +232,8 @@ class OrderDetailsScreen extends ConsumerWidget {
                             const SizedBox(width: AppSpacing.sm),
                             Expanded(
                               child: ElevatedButton.icon(
-                                onPressed: () => _openWhatsApp(order.driverPhone!),
+                                onPressed: () =>
+                                    _openWhatsApp(order.driverPhone!),
                                 icon: const Icon(Icons.chat_rounded, size: 16),
                                 label: const Text('واتساب السائق'),
                                 style: ElevatedButton.styleFrom(
@@ -195,7 +241,9 @@ class OrderDetailsScreen extends ConsumerWidget {
                                   foregroundColor: AppColors.white,
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.sm,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -207,9 +255,28 @@ class OrderDetailsScreen extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.md),
                   ],
 
+                  if (order.status == OrderStatus.onTheWay) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () => context.push(
+                          AppRoutes.clientOrderTracking.replaceFirst(
+                            ':id',
+                            order.orderId.toString(),
+                          ),
+                        ),
+                        icon: const Icon(Icons.location_searching_rounded),
+                        label: const Text('تتبع موقع الشحنة'),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+
                   // قائمة الرحلات
                   const _SectionTitle('الرحلات المنفذة'),
-                  ref.watch(tripsByOrderProvider(order.orderId)).when(
+                  ref
+                      .watch(tripsByOrderProvider(order.orderId))
+                      .when(
                         loading: () => const Center(
                           child: Padding(
                             padding: EdgeInsets.all(AppSpacing.md),
@@ -217,38 +284,56 @@ class OrderDetailsScreen extends ConsumerWidget {
                           ),
                         ),
                         error: (error, _) => Center(
-                          child: Text('تعذر جلب الرحلات: ${failureMessage(error)}'),
+                          child: Text(
+                            'تعذر جلب الرحلات: ${failureMessage(error)}',
+                          ),
                         ),
                         data: (trips) {
                           if (trips.isEmpty) {
                             return const _InfoCard([
                               Center(
-                                child: Text('لا توجد رحلات مسجلة لهذا الطلب بعد.'),
+                                child: Text(
+                                  'لا توجد رحلات مسجلة لهذا الطلب بعد.',
+                                ),
                               ),
                             ]);
                           }
                           return Column(
                             children: trips
-                                .map((trip) => Padding(
-                                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                                      child: _InfoCard([
+                                .map(
+                                  (trip) => Padding(
+                                    padding: const EdgeInsets.only(
+                                      bottom: AppSpacing.sm,
+                                    ),
+                                    child: _InfoCard([
+                                      _InfoRow(
+                                        'الرحلة #${trip.sequence}',
+                                        trip.status.arabicLabel,
+                                        isBold: true,
+                                        textColor:
+                                            trip.status == TripStatus.completed
+                                            ? AppColors.success
+                                            : AppColors.primary,
+                                      ),
+                                      _InfoRow(
+                                        'الكمية',
+                                        AppFormat.cubicMetres(trip.quantity),
+                                      ),
+                                      if (trip.driverName != null)
+                                        _InfoRow('السائق', trip.driverName!),
+                                      if (trip.truckPlate != null)
                                         _InfoRow(
-                                          'الرحلة #${trip.sequence}',
-                                          trip.status.arabicLabel,
-                                          isBold: true,
-                                          textColor: trip.status == TripStatus.completed
-                                              ? AppColors.success
-                                              : AppColors.primary,
+                                          'رقم الخلاطة',
+                                          trip.truckPlate!,
                                         ),
-                                        _InfoRow('الكمية', AppFormat.cubicMetres(trip.quantity)),
-                                        if (trip.driverName != null)
-                                          _InfoRow('السائق', trip.driverName!),
-                                        if (trip.truckPlate != null)
-                                          _InfoRow('رقم الخلاطة', trip.truckPlate!),
-                                        if (trip.completedAt != null)
-                                          _InfoRow('وقت الاكتمال', AppFormat.time(trip.completedAt!)),
-                                      ]),
-                                    ))
+                                      if (trip.completedAt != null)
+                                        _InfoRow(
+                                          'وقت الاكتمال',
+                                          AppFormat.time(trip.completedAt!),
+                                        ),
+                                    ]),
+                                  ),
+                                )
                                 .toList(),
                           );
                         },
@@ -265,7 +350,8 @@ class OrderDetailsScreen extends ConsumerWidget {
                           ? AppFormat.money(order.unitPrice!)
                           : 'قيد التسعير',
                     ),
-                    if (order.totalDiscountAmount != null && order.totalDiscountAmount! > 0)
+                    if (order.totalDiscountAmount != null &&
+                        order.totalDiscountAmount! > 0)
                       _InfoRow(
                         'الخصم',
                         AppFormat.money(order.totalDiscountAmount!),
@@ -276,8 +362,8 @@ class OrderDetailsScreen extends ConsumerWidget {
                       order.netAmount != null
                           ? AppFormat.money(order.netAmount!)
                           : order.totalPrice != null
-                              ? AppFormat.money(order.totalPrice!)
-                              : 'قيد التحديد',
+                          ? AppFormat.money(order.totalPrice!)
+                          : 'قيد التحديد',
                       isBold: true,
                     ),
                     if (order.paidAmount > 0 || order.remainingAmount > 0) ...[
@@ -285,11 +371,17 @@ class OrderDetailsScreen extends ConsumerWidget {
                         padding: EdgeInsets.symmetric(vertical: AppSpacing.xs),
                         child: Divider(height: 1),
                       ),
-                      _InfoRow('المدفوع', AppFormat.money(order.paidAmount), textColor: AppColors.success),
+                      _InfoRow(
+                        'المدفوع',
+                        AppFormat.money(order.paidAmount),
+                        textColor: AppColors.success,
+                      ),
                       _InfoRow(
                         'المتبقي',
                         AppFormat.money(order.remainingAmount),
-                        textColor: order.remainingAmount > 0 ? AppColors.error : AppColors.ink500,
+                        textColor: order.remainingAmount > 0
+                            ? AppColors.error
+                            : AppColors.ink500,
                         isBold: order.remainingAmount > 0,
                       ),
                     ],
@@ -359,9 +451,7 @@ class _InfoCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.divider),
       ),
-      child: Column(
-        children: children,
-      ),
+      child: Column(children: children),
     );
   }
 }
@@ -402,7 +492,9 @@ class _InfoRow extends StatelessWidget {
                     value,
                     textAlign: TextAlign.end,
                     style: isBold
-                        ? AppTextStyles.h3.copyWith(color: textColor ?? AppColors.primary)
+                        ? AppTextStyles.h3.copyWith(
+                            color: textColor ?? AppColors.primary,
+                          )
                         : AppTextStyles.bodyLarge.copyWith(color: textColor),
                   ),
                 ),
@@ -438,8 +530,11 @@ class _ContactBar extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.support_agent_rounded,
-                  size: 18, color: AppColors.primary),
+              const Icon(
+                Icons.support_agent_rounded,
+                size: 18,
+                color: AppColors.primary,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -453,8 +548,7 @@ class _ContactBar extends StatelessWidget {
           if (!hasPhone)
             Text(
               'رقم التواصل سيُضاف قريباً عبر ملف المصنع.',
-              style: AppTextStyles.bodyMedium
-                  .copyWith(color: AppColors.ink500),
+              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.ink500),
             )
           else
             Row(
@@ -529,9 +623,13 @@ Future<void> _shareLocationOnWhatsApp(OrderDetailsDto order) async {
     buffer.writeln('📌 معالم بارزة: ${order.landmarks}');
   }
   if (order.latitude != null && order.longitude != null) {
-    buffer.writeln('🗺 موقع الخريطة: https://maps.google.com/?q=${order.latitude},${order.longitude}');
+    buffer.writeln(
+      '🗺 موقع الخريطة: https://maps.google.com/?q=${order.latitude},${order.longitude}',
+    );
   }
-  buffer.writeln('🧪 الخرسانة: ${order.concreteTypeName} (${order.quantity} م³)');
+  buffer.writeln(
+    '🧪 الخرسانة: ${order.concreteTypeName} (${order.quantity} م³)',
+  );
 
   final text = Uri.encodeComponent(buffer.toString());
   final uri = Uri.parse('https://wa.me/?text=$text');
@@ -552,7 +650,8 @@ Future<void> _openInMaps(OrderDetailsDto order) async {
 
   final query = [
     if (order.siteArea != null && order.siteArea!.isNotEmpty) order.siteArea!,
-    if (order.landmarks != null && order.landmarks!.isNotEmpty) order.landmarks!,
+    if (order.landmarks != null && order.landmarks!.isNotEmpty)
+      order.landmarks!,
     'اليمن',
   ].join(' ').trim();
 

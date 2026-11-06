@@ -17,6 +17,7 @@ import '../../features/factories/data/models/factory_dto.dart';
 import '../../features/orders/presentation/screens/create_order_screen.dart';
 import '../../features/orders/presentation/screens/order_details_screen.dart';
 import '../../features/orders/presentation/screens/orders_list_screen.dart';
+import '../../screens/order_tracking_screen.dart';
 
 /// قرار التوجيه بحسب الجلسة والدور.
 ///
@@ -34,7 +35,8 @@ Future<String?> resolveAuthRedirect(
 
   final hasSession = await secureStorage.hasActiveSession();
   final isAuthRoute =
-      matchedLocation == AppRoutes.login || matchedLocation == AppRoutes.register;
+      matchedLocation == AppRoutes.login ||
+      matchedLocation == AppRoutes.register;
 
   // إذا لم يكن هناك جلسة والمستخدم يحاول الوصول إلى صفحة محمية
   if (!hasSession && !isAuthRoute) {
@@ -73,7 +75,7 @@ Future<String?> resolveAuthRedirect(
     if (role == UserRole.client.name && goingToDriver) {
       return AppRoutes.clientHome;
     }
-    
+
     // ✅ Admin/FactoryEmployee يحاول الوصول إلى أي مسار محمي → login
     if (role != UserRole.driver.name && role != UserRole.client.name) {
       if (goingToDriver || goingToClient) {
@@ -145,7 +147,9 @@ GoRouter buildRouter(SecureStorageService secureStorage) {
         builder: (context, state) {
           final factoryIdParam = state.uri.queryParameters['factoryId'];
           return CreateOrderScreen(
-            initialFactoryId: factoryIdParam != null ? int.tryParse(factoryIdParam) : null,
+            initialFactoryId: factoryIdParam != null
+                ? int.tryParse(factoryIdParam)
+                : null,
           );
         },
       ),
@@ -161,6 +165,18 @@ GoRouter buildRouter(SecureStorageService secureStorage) {
             );
           }
           return OrderDetailsScreen(orderId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.clientOrderTracking,
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) {
+            return const Scaffold(
+              body: Center(child: Text('رقم طلب غير صالح')),
+            );
+          }
+          return OrderTrackingScreen(orderId: id);
         },
       ),
       GoRoute(

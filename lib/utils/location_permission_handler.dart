@@ -1,5 +1,6 @@
 import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 /// كلاس مساعد لإدارة صلاحيات الموقع بشكل آمن ونظيف.
 class LocationPermissionHandler {
@@ -7,7 +8,7 @@ class LocationPermissionHandler {
   /// تطلب صلاحية الوصول للموقع وتُرجع 'true' إذا تم الحصول عليها، و 'false' خلاف ذلك.
   static Future<bool> requestLocationPermission(BuildContext context) async {
     // 1. التحقق من الحالة الحالية
-    var status = await Permission.location.status;
+    var status = await Permission.locationWhenInUse.status;
 
     if (status.isGranted) {
       return true;
@@ -20,10 +21,18 @@ class LocationPermissionHandler {
     }
 
     // 3. طلب الصلاحية إذا لم تكن ممنوحة
-    status = await Permission.location.request();
+    status = await Permission.locationWhenInUse.request();
 
     if (status.isGranted) {
-      return true;
+      if (defaultTargetPlatform != TargetPlatform.iOS) return true;
+
+      var alwaysStatus = await Permission.locationAlways.status;
+      if (!alwaysStatus.isGranted) {
+        alwaysStatus = await Permission.locationAlways.request();
+      }
+      if (alwaysStatus.isGranted) return true;
+      if (context.mounted) _showSettingsDialog(context);
+      return false;
     } else if (status.isPermanentlyDenied) {
       if (context.mounted) _showSettingsDialog(context);
     }

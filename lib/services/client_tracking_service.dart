@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:signalr_netcore/hub_connection_builder.dart';
 import 'package:signalr_netcore/hub_connection.dart';
+import 'package:signalr_netcore/http_connection_options.dart';
 import 'package:flutter/foundation.dart';
+import '../../core/storage/secure_storage_service.dart';
 
 class TrackingState {
   final double? driverLatitude;
@@ -18,10 +20,15 @@ class TrackingState {
     double? driverLatitude,
     double? driverLongitude,
     bool? isTrackingActive,
+    bool clearLocation = false,
   }) {
     return TrackingState(
-      driverLatitude: driverLatitude ?? this.driverLatitude,
-      driverLongitude: driverLongitude ?? this.driverLongitude,
+      driverLatitude: clearLocation
+          ? null
+          : driverLatitude ?? this.driverLatitude,
+      driverLongitude: clearLocation
+          ? null
+          : driverLongitude ?? this.driverLongitude,
       isTrackingActive: isTrackingActive ?? this.isTrackingActive,
     );
   }
@@ -32,18 +39,31 @@ class ClientTrackingService extends StateNotifier<TrackingState> {
   HubConnection? _hubConnection;
   String? _apiUrl;
   int? _currentOrderId;
+  final SecureStorageService _secureStorage;
 
-  ClientTrackingService() : super(TrackingState());
+  ClientTrackingService(this._secureStorage) : super(TrackingState());
 
-  // عند الاتصال، يمكنك تمرير الـ API URL
-  Future<void> connect(String apiUrl) async {
-    _apiUrl = apiUrl;
-    _hubConnection = HubConnectionBuilder()
-        .withUrl("$apiUrl/trackingHub")
+  Future<void> connect(String hubUrl) async {
+    if (_hubConnection?.state == HubConnectionState.Connected &&
+        _apiUrl == hubUrl) {
+      return;
+    }
+    await disconnect();
+
+    final connection = HubConnectionBuilder()
+        .withUrl(
+          hubUrl,
+          options: HttpConnectionOptions(
+            accessTokenFactory: () async =>
+                await _secureStorage.readToken() ?? '',
+          ),
+        )
         .build();
+    _hubConnection = connection;
+    _apiUrl = hubUrl;
 
     // الاستماع لأحداث تحديث الموقع
-    _hubConnection?.on("ReceiveLocationUpdate", (arguments) {
+    connection.on('ReceiveLocationUpdate', (arguments) {
       if (arguments != null && arguments.length >= 2) {
         state = state.copyWith(
           driverLatitude: (arguments[0] as num?)?.toDouble(),
@@ -53,43 +73,49 @@ class ClientTrackingService extends StateNotifier<TrackingState> {
       }
     });
 
-    await _hubConnection?.start();
+    await connection.start();
     debugPrint("Client Tracking Hub Connected!");
   }
 
   // للانضمام إلى مجموعة تتبع طلب معين
   Future<void> joinOrderTracking(int orderId) async {
-    if (_hubConnection?.state == HubConnectionState.Connected) {
-      await _hubConnection?.invoke("JoinOrderTracking", args: [orderId as Object]);
-      _currentOrderId = orderId;
-      debugPrint("Joined tracking for order $orderId");
+    final connection = _hubConnection;
+    if (connection?.state != HubConnectionState.Connected) {
+      throw StateError('Tracking hub is not connected.');
     }
+    if (_currentOrderId == orderId) return;
+    if (_currentOrderId != null) await leaveOrderTracking();
+    await connection!.invoke('JoinOrderTracking', args: [orderId]);
+    _currentOrderId = orderId;
+    debugPrint('Joined tracking for order $orderId');
   }
 
   // لمغادرة مجموعة تتبع طلب معين
   Future<void> leaveOrderTracking() async {
-    if (_hubConnection?.state == HubConnectionState.Connected && _currentOrderId != null) {
-      await _hubConnection?.invoke("LeaveOrderTracking", args: [_currentOrderId as Object]);
-      _currentOrderId = null;
-      state = state.copyWith(
-        driverLatitude: null,
-        driverLongitude: null,
-        isTrackingActive: false,
-      );
-      debugPrint("Left tracking group.");
+    final orderId = _currentOrderId;
+    _currentOrderId = null;
+    state = state.copyWith(clearLocation: true, isTrackingActive: false);
+
+    final connection = _hubConnection;
+    if (orderId != null && connection?.state == HubConnectionState.Connected) {
+      await connection!.invoke('LeaveOrderTracking', args: [orderId]);
+      debugPrint('Left tracking group.');
     }
   }
 
   // لقطع الاتصال بالكامل
   Future<void> disconnect() async {
-    await leaveOrderTracking();
-    await _hubConnection?.stop();
-    state = TrackingState(); // إعادة تعيين الحالة عند قطع الاتصال
-    debugPrint("Client Tracking Hub Disconnected!");
+    try {
+      await leaveOrderTracking();
+    } finally {
+      final connection = _hubConnection;
+      _hubConnection = null;
+      _apiUrl = null;
+      if (connection?.state == HubConnectionState.Connected) {
+        await connection!.stop();
+      }
+      state = TrackingState();
+      debugPrint('Client Tracking Hub Disconnected!');
+    }
   }
 }
-
-// Provider لـ ClientTrackingService
-final clientTrackingServiceProvider = StateNotifierProvider<ClientTrackingService, TrackingState>((ref) {
-  return ClientTrackingService();
-});

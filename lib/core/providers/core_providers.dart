@@ -21,6 +21,8 @@ import '../../features/trips/domain/repositories/trips_repository.dart';
 import '../../features/trips/data/models/trip_dto.dart';
 import '../../core/utils/result.dart';
 import '../../core/services/location_service.dart';
+import '../../services/tracking_service.dart';
+import '../../services/client_tracking_service.dart';
 
 // ✅ استيراد ملفات Users
 import '../../features/users/data/datasources/users_remote_data_source.dart';
@@ -64,7 +66,9 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 // ============================================================
 // 🏭 Factories Providers
 // ============================================================
-final factoriesRemoteDataSourceProvider = Provider<FactoriesRemoteDataSource>((ref) {
+final factoriesRemoteDataSourceProvider = Provider<FactoriesRemoteDataSource>((
+  ref,
+) {
   return FactoriesRemoteDataSource(ref.watch(dioClientProvider));
 });
 
@@ -73,8 +77,8 @@ final factoriesRemoteDataSourceProvider = Provider<FactoriesRemoteDataSource>((r
 // ============================================================
 final concreteTypesRemoteDataSourceProvider =
     Provider<ConcreteTypesRemoteDataSource>((ref) {
-  return ConcreteTypesRemoteDataSource(ref.watch(dioClientProvider));
-});
+      return ConcreteTypesRemoteDataSource(ref.watch(dioClientProvider));
+    });
 
 // ============================================================
 // 📦 Orders Providers
@@ -91,6 +95,7 @@ final ordersRepositoryProvider = Provider<OrdersRepository>((ref) {
   return OrdersRepositoryImpl(
     ref.watch(ordersRemoteDataSourceProvider),
     ref.watch(ordersLocalDataSourceProvider),
+    ref.watch(secureStorageProvider),
   );
 });
 
@@ -100,19 +105,18 @@ final tripsRemoteDataSourceProvider = Provider<TripsRemoteDataSource>((ref) {
 });
 
 final tripsRepositoryProvider = Provider<TripsRepository>((ref) {
-  return TripsRepositoryImpl(
-    ref.watch(tripsRemoteDataSourceProvider),
-  );
+  return TripsRepositoryImpl(ref.watch(tripsRemoteDataSourceProvider));
 });
 
-final tripsByOrderProvider = FutureProvider.autoDispose.family<List<TripDto>, int>((ref, orderId) async {
-  final repository = ref.watch(tripsRepositoryProvider);
-  final result = await repository.getByOrder(orderId);
-  return switch (result) {
-    Success(data: final data) => data,
-    Error(failure: final failure) => throw Exception(failure.messageAr),
-  };
-});
+final tripsByOrderProvider = FutureProvider.autoDispose
+    .family<List<TripDto>, int>((ref, orderId) async {
+      final repository = ref.watch(tripsRepositoryProvider);
+      final result = await repository.getByOrder(orderId);
+      return switch (result) {
+        Success(data: final data) => data,
+        Error(failure: final failure) => throw Exception(failure.messageAr),
+      };
+    });
 
 // ============================================================
 // 👤 Users / Profile Providers
@@ -143,17 +147,29 @@ final sessionUserProvider = FutureProvider<SessionUser>((ref) async {
   final fullName = await storage.readFullName();
   final role = await storage.readRole();
 
-  return SessionUser(
-    userId: userId,
-    fullName: fullName,
-    role: role,
-  );
+  return SessionUser(userId: userId, fullName: fullName, role: role);
 });
 
 // ============================================================
 // 📋 Simple Data Providers (تستخدم في الشاشات)
 // ============================================================
-final locationServiceProvider = Provider<LocationService>((ref) => const LocationService());
+final locationServiceProvider = Provider<LocationService>(
+  (ref) => const LocationService(),
+);
+
+// ============================================================
+// 🛰️ Tracking Providers
+// ============================================================
+final trackingServiceProvider = Provider<TrackingService>((ref) {
+  final secureStorage = ref.watch(secureStorageProvider);
+  return TrackingService(secureStorage);
+});
+
+final clientTrackingServiceProvider =
+    StateNotifierProvider<ClientTrackingService, TrackingState>((ref) {
+      final secureStorage = ref.watch(secureStorageProvider);
+      return ClientTrackingService(secureStorage);
+    });
 
 final factoriesListProvider = FutureProvider.autoDispose((ref) async {
   final dataSource = ref.watch(factoriesRemoteDataSourceProvider);
@@ -165,8 +181,10 @@ final factoriesListProvider = FutureProvider.autoDispose((ref) async {
 /// (استعادة الحالة أو deep link) حيث لا يتوفّر الـ [FactoryDto] من `extra`.
 /// حين تأتي الشاشة وهي تحمل المصنع نفسه لا يُستدعى هذا المزوّد أبداً،
 /// فيُجنَّب طلب شبكة مهدور.
-final factoryByIdProvider =
-    FutureProvider.autoDispose.family<FactoryDto, int>((ref, id) async {
+final factoryByIdProvider = FutureProvider.autoDispose.family<FactoryDto, int>((
+  ref,
+  id,
+) async {
   final dataSource = ref.watch(factoriesRemoteDataSourceProvider);
   return guardFailure(() => dataSource.getFactoryById(id));
 });
@@ -184,6 +202,6 @@ final concreteTypesListProvider = FutureProvider.autoDispose((ref) async {
 /// نوعاً لا يوفّره المصنع المختار.
 final concreteTypesByFactoryProvider = FutureProvider.autoDispose
     .family<List<ConcreteTypeDto>, int>((ref, factoryId) async {
-  final types = await ref.watch(concreteTypesListProvider.future);
-  return types.where((t) => t.factoryId == factoryId).toList();
-});
+      final types = await ref.watch(concreteTypesListProvider.future);
+      return types.where((t) => t.factoryId == factoryId).toList();
+    });

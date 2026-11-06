@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../providers/core_providers.dart';
 import '../router/app_routes.dart';
 import '../theme/app_colors.dart';
 import '../../features/authentication/presentation/providers/auth_controller.dart';
 import '../../features/driver/presentation/providers/driver_status_controller.dart';
+import '../../services/background_tracking_service.dart';
 
 /// تسجيل خروج واحد لكلّ الشاشات: تأكيد، ثمّ إنهاء الجلسة، ثمّ العودة للدخول.
 ///
@@ -38,6 +40,8 @@ Future<void> confirmAndLogout(BuildContext context, WidgetRef ref) async {
   );
   if (leave != true || !context.mounted) return;
 
+  stopBackgroundTracking();
+  await ref.read(trackingServiceProvider).stopTracking();
   await ref.read(authControllerProvider.notifier).logout();
 
   // حالة توفّر السائق ليست `autoDispose` عن قصد (تبقى ثابتة بين تبويبَيه)،

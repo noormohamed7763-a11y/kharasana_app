@@ -14,10 +14,23 @@ class AppConstants {
   // API
   // ============================================================
 
-  /// Base URL for the API.
-  static String get baseUrlDev {
-    return 'https://kharasana-api.runasp.net/api/v1';
+  static const String _defaultApiBaseUrl =
+      'https://kharasana-api.runasp.net/api/v1';
+
+  /// API root, including the version prefix (for example `/api/v1`).
+  static String get apiBaseUrl {
+    const configuredUrl = String.fromEnvironment('API_BASE_URL');
+    final value = configuredUrl.trim().isEmpty
+        ? _defaultApiBaseUrl
+        : configuredUrl.trim();
+    return value.replaceFirst(RegExp(r'/+$'), '');
   }
+
+  /// SignalR is mapped at the server root, outside the versioned API path.
+  static String get trackingHubUrl =>
+      Uri.parse(apiBaseUrl).resolve('/trackingHub').toString();
+
+  static String get baseUrlDev => apiBaseUrl;
 
   // ============================================================
   // Debug Mode

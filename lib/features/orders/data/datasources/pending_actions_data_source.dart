@@ -26,4 +26,12 @@ class PendingActionsDataSource {
     actions.removeWhere((a) => a.id == id);
     await _effectiveBox.put('actions_list', actions.map((a) => jsonEncode(a.toJson())).toList());
   }
+
+  Future<void> updatePendingAction(PendingActionDto updatedAction) async {
+    final actions = await getPendingActions();
+    final index = actions.indexWhere((action) => action.id == updatedAction.id);
+    if (index < 0) return;
+    actions[index] = updatedAction;
+    await _effectiveBox.put('actions_list', actions.map((action) => jsonEncode(action.toJson())).toList());
+  }
 }
