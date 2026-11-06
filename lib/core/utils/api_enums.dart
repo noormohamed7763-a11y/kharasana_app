@@ -32,7 +32,35 @@ enum DriverStatus {
   busy,
   offline;
 
-  int toApiValue() => index;
+  /// يرسل القيمة المطابقة لـ ASP.NET Core Enum:
+  /// Unset = 0, Available = 1, Busy = 2, Offline = 3
+  int toApiValue() => switch (this) {
+        DriverStatus.available => 1,
+        DriverStatus.busy => 2,
+        DriverStatus.offline => 3,
+      };
+
+  static DriverStatus fromApiValue(dynamic value) {
+    if (value is int) {
+      return switch (value) {
+        1 => DriverStatus.available,
+        2 => DriverStatus.busy,
+        3 => DriverStatus.offline,
+        _ => DriverStatus.offline,
+      };
+    }
+    if (value is String) {
+      final asInt = int.tryParse(value);
+      if (asInt != null) return fromApiValue(asInt);
+      return switch (value.toLowerCase()) {
+        'available' => DriverStatus.available,
+        'busy' => DriverStatus.busy,
+        'offline' => DriverStatus.offline,
+        _ => DriverStatus.offline,
+      };
+    }
+    return DriverStatus.offline;
+  }
 
   String get arabicLabel => switch (this) {
         DriverStatus.available => 'متاح',
@@ -234,16 +262,61 @@ enum OrderStatus {
 // ---------------- PaymentMethod ----------------
 enum PaymentMethod {
   cash,
-  bankTransfer,
-  check;
+  kareemiTransfer,
+  bankDeposit,
+  mobileMoney,
+  check,
+  other;
 
-  static PaymentMethod fromApiValue(int value) => PaymentMethod.values[value];
-  int toApiValue() => index;
+  /// توافقية عكسية مع أي كود سابق يشير لـ bankTransfer
+  static const PaymentMethod bankTransfer = PaymentMethod.bankDeposit;
+
+  /// مطابقة قيم الـ ASP.NET Core:
+  /// Cash = 1, KareemiTransfer = 2, BankDeposit = 3, MobileMoney = 4, Cheque = 5, Other = 6
+  static PaymentMethod fromApiValue(dynamic value) {
+    if (value is int) {
+      return switch (value) {
+        1 => PaymentMethod.cash,
+        2 => PaymentMethod.kareemiTransfer,
+        3 => PaymentMethod.bankDeposit,
+        4 => PaymentMethod.mobileMoney,
+        5 => PaymentMethod.check,
+        6 => PaymentMethod.other,
+        _ => PaymentMethod.cash,
+      };
+    }
+    if (value is String) {
+      final asInt = int.tryParse(value);
+      if (asInt != null) return fromApiValue(asInt);
+      return switch (value.toLowerCase()) {
+        'cash' => PaymentMethod.cash,
+        'kareemitransfer' => PaymentMethod.kareemiTransfer,
+        'bankdeposit' || 'banktransfer' => PaymentMethod.bankDeposit,
+        'mobilemoney' => PaymentMethod.mobileMoney,
+        'cheque' || 'check' => PaymentMethod.check,
+        'other' => PaymentMethod.other,
+        _ => PaymentMethod.cash,
+      };
+    }
+    return PaymentMethod.cash;
+  }
+
+  int toApiValue() => switch (this) {
+        PaymentMethod.cash => 1,
+        PaymentMethod.kareemiTransfer => 2,
+        PaymentMethod.bankDeposit => 3,
+        PaymentMethod.mobileMoney => 4,
+        PaymentMethod.check => 5,
+        PaymentMethod.other => 6,
+      };
 
   String get arabicLabel => switch (this) {
         PaymentMethod.cash => 'نقدي',
-        PaymentMethod.bankTransfer => 'تحويل بنكي',
+        PaymentMethod.kareemiTransfer => 'كريمي تحويل',
+        PaymentMethod.bankDeposit => 'إيداع بنكي',
+        PaymentMethod.mobileMoney => 'حوالة موبايل (محافظ إلكترونية)',
         PaymentMethod.check => 'شيك',
+        PaymentMethod.other => 'أخرى',
       };
 }
 
@@ -317,7 +390,30 @@ enum TripStatus {
   completed,
   cancelled;
 
-  static TripStatus fromApiValue(int value) => TripStatus.values[value];
+  static TripStatus fromApiValue(dynamic value) {
+    if (value is int) {
+      if (value >= 0 && value < TripStatus.values.length) {
+        return TripStatus.values[value];
+      }
+      return TripStatus.scheduled;
+    }
+    if (value is String) {
+      final asInt = int.tryParse(value);
+      if (asInt != null) return fromApiValue(asInt);
+      return switch (value.toLowerCase()) {
+        'scheduled' => TripStatus.scheduled,
+        'departed' => TripStatus.departed,
+        'ontheway' => TripStatus.onTheWay,
+        'atsite' => TripStatus.atSite,
+        'unloaded' => TripStatus.unloaded,
+        'completed' => TripStatus.completed,
+        'cancelled' => TripStatus.cancelled,
+        _ => TripStatus.scheduled,
+      };
+    }
+    return TripStatus.scheduled;
+  }
+
   int toApiValue() => index;
 
   String get arabicLabel => switch (this) {

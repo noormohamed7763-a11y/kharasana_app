@@ -9,12 +9,24 @@ class ConcreteTypesRemoteDataSource {
 
   Future<List<ConcreteTypeDto>> getConcreteTypes() async {
     final response = await _dio.get(ApiEndpoints.concreteTypes);
-    final apiResponse = ApiResponse<List<ConcreteTypeDto>>.fromJson(
-      response.data as Map<String, dynamic>,
-      (json) => (json as List<dynamic>)
-          .map((e) => ConcreteTypeDto.fromJson(e as Map<String, dynamic>))
-          .toList(),
-    );
-    return apiResponse.data ?? <ConcreteTypeDto>[];
+    final responseData = response.data;
+    if (responseData is! Map<String, dynamic>) {
+      return <ConcreteTypeDto>[];
+    }
+
+    final data = responseData['data'];
+    List<dynamic> items;
+    if (data is Map<String, dynamic> && data['items'] is List) {
+      items = data['items'] as List<dynamic>;
+    } else if (data is List) {
+      items = data;
+    } else {
+      items = const [];
+    }
+
+    return items
+        .whereType<Map<String, dynamic>>()
+        .map(ConcreteTypeDto.fromJson)
+        .toList();
   }
 }

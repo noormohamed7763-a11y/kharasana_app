@@ -128,7 +128,7 @@ void main() {
 
       await controller.select(DriverStatus.offline);
 
-      expect(repository.sent.single.toApiValue(), 2);
+      expect(repository.sent.single.toApiValue(), 3);
       expect(controller.state.current, DriverStatus.offline);
     });
 

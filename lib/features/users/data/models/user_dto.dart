@@ -66,18 +66,8 @@ class UserDto {
   }
 
   static DriverStatus? _parseDriverStatus(dynamic raw) {
-    if (raw is int) return _at(DriverStatus.values, raw);
-    if (raw is String) {
-      final asInt = int.tryParse(raw);
-      if (asInt != null) return _at(DriverStatus.values, asInt);
-      return switch (raw) {
-        'Available' => DriverStatus.available,
-        'Busy' => DriverStatus.busy,
-        'Offline' => DriverStatus.offline,
-        _ => null,
-      };
-    }
-    return null;
+    if (raw == null) return null;
+    return DriverStatus.fromApiValue(raw);
   }
 
   /// قراءة آمنة بالفهرس — تتجنّب RangeError لو أضاف الخادم قيمة جديدة.

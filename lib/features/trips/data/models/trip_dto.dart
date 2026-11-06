@@ -51,17 +51,17 @@ class TripDto {
     return TripDto(
       tripId: json['tripId'] as int,
       orderId: json['orderId'] as int,
-      factoryId: json['factoryId'] as int,
-      sequence: json['sequence'] as int,
+      factoryId: json['factoryId'] as int? ?? 0,
+      sequence: json['sequence'] as int? ?? 0,
       quantity: (json['quantity'] as num).toDouble(),
       driverId: json['driverId'] as int?,
       driverName: json['driverName'] as String?,
       truckPlate: json['truckPlate'] as String?,
-      hasPump: json['hasPump'] as bool,
+      hasPump: json['hasPump'] as bool? ?? false,
       pumpDriverId: json['pumpDriverId'] as int?,
       pumpDriverName: json['pumpDriverName'] as String?,
-      status: TripStatus.fromApiValue(json['status'] as int),
-      statusNameAr: json['statusNameAr'] as String,
+      status: TripStatus.fromApiValue(json['status']),
+      statusNameAr: json['statusNameAr'] as String? ?? '',
       scheduledAt: json['scheduledAt'] != null
           ? DateTime.tryParse(json['scheduledAt'] as String)
           : null,
@@ -78,7 +78,9 @@ class TripDto {
           ? DateTime.tryParse(json['completedAt'] as String)
           : null,
       notes: json['notes'] as String?,
-      createdAt: DateTime.parse(json['createdAt'] as String),
+      createdAt: json['createdAt'] != null
+          ? (DateTime.tryParse(json['createdAt'] as String) ?? DateTime.now())
+          : DateTime.now(),
       updatedAt: json['updatedAt'] != null
           ? DateTime.tryParse(json['updatedAt'] as String)
           : null,
