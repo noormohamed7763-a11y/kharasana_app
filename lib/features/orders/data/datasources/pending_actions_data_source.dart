@@ -10,28 +10,46 @@ class PendingActionsDataSource {
   Box get _effectiveBox => _box ?? Hive.box('pending_actions');
 
   Future<void> addPendingAction(PendingActionDto action) async {
-    final actions = await getPendingActions();
-    actions.add(action);
-    await _effectiveBox.put('actions_list', actions.map((a) => jsonEncode(a.toJson())).toList());
+    await _effectiveBox.put(action.id, jsonEncode(action.toJson()));
   }
 
   Future<List<PendingActionDto>> getPendingActions() async {
-    final data = _effectiveBox.get('actions_list') as List<dynamic>?;
-    if (data == null) return [];
-    return data.map((json) => PendingActionDto.fromJson(jsonDecode(json))).toList();
+    // ترحيل تلقائي من النمط القديم 'actions_list' لضمان عدم ضياع أي عمليات معلقة سابقة
+    final legacyList = _effectiveBox.get('actions_list') as List<dynamic>?;
+    if (legacyList != null && legacyList.isNotEmpty) {
+      for (final raw in legacyList) {
+        try {
+          final item = PendingActionDto.fromJson(
+            jsonDecode(raw as String) as Map<String, dynamic>,
+          );
+          await _effectiveBox.put(item.id, jsonEncode(item.toJson()));
+        } catch (_) {}
+      }
+      await _effectiveBox.delete('actions_list');
+    }
+
+    final actions = <PendingActionDto>[];
+    for (final key in _effectiveBox.keys) {
+      if (key == 'actions_list') continue;
+      final raw = _effectiveBox.get(key);
+      if (raw is String) {
+        try {
+          actions.add(
+            PendingActionDto.fromJson(
+              jsonDecode(raw) as Map<String, dynamic>,
+            ),
+          );
+        } catch (_) {}
+      }
+    }
+    return actions;
   }
 
   Future<void> removePendingAction(String id) async {
-    final actions = await getPendingActions();
-    actions.removeWhere((a) => a.id == id);
-    await _effectiveBox.put('actions_list', actions.map((a) => jsonEncode(a.toJson())).toList());
+    await _effectiveBox.delete(id);
   }
 
   Future<void> updatePendingAction(PendingActionDto updatedAction) async {
-    final actions = await getPendingActions();
-    final index = actions.indexWhere((action) => action.id == updatedAction.id);
-    if (index < 0) return;
-    actions[index] = updatedAction;
-    await _effectiveBox.put('actions_list', actions.map((action) => jsonEncode(action.toJson())).toList());
+    await _effectiveBox.put(updatedAction.id, jsonEncode(updatedAction.toJson()));
   }
 }

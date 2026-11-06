@@ -71,13 +71,69 @@ void onStart(ServiceInstance service) async {
   int? orderId;
   String? hubUrl;
   final secureStorage = SecureStorageService(const FlutterSecureStorage());
-  Timer? locationTimer;
-  Timer? reconnectTimer;
+  StreamSubscription<Position>? positionSubscription;
   StreamSubscription<Map<String, dynamic>?>? trackingSubscription;
   StreamSubscription<Map<String, dynamic>?>? stopSubscription;
   StreamSubscription<Map<String, dynamic>?>? pingSubscription;
-  late Future<void> Function() sendCurrentLocation;
   var isConnecting = false;
+
+  Future<void> sendLocation(Position position) async {
+    final connection = hubConnection;
+    final currentOrderId = orderId;
+    if (connection?.state != HubConnectionState.Connected ||
+        currentOrderId == null) {
+      return;
+    }
+
+    try {
+      await connection!.invoke(
+        'UpdateDriverLocation',
+        args: [currentOrderId, position.latitude, position.longitude],
+      );
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'BackgroundTracking',
+        error,
+        stackTrace,
+        'تعذّر إرسال موقع الشحنة #$currentOrderId',
+      );
+    }
+  }
+
+  void startLocationStream() {
+    positionSubscription?.cancel();
+    positionSubscription = Geolocator.getPositionStream(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 10,
+      ),
+    ).listen((position) {
+      unawaited(sendLocation(position));
+    }, onError: (error, stackTrace) {
+      AppLogger.error(
+        'BackgroundTracking',
+        error,
+        stackTrace,
+        'خطأ في تدفق الموقع الجغرافي',
+      );
+    });
+
+    Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        timeLimit: Duration(seconds: 15),
+      ),
+    ).then((initialPosition) {
+      unawaited(sendLocation(initialPosition));
+    }).catchError((error, stackTrace) {
+      AppLogger.error(
+        'BackgroundTracking',
+        error,
+        stackTrace,
+        'تعذّر الحصول على الموقع المبدئي للشحنة',
+      );
+    });
+  }
 
   Future<void> connectAndTrack() async {
     if (hubConnection?.state == HubConnectionState.Connected ||
@@ -105,15 +161,13 @@ void onStart(ServiceInstance service) async {
                 await secureStorage.readToken() ?? '',
           ),
         )
+        .withAutomaticReconnect()
         .build();
     hubConnection = connection;
     try {
       await connection.start();
       isConnecting = false;
-      locationTimer ??= Timer.periodic(
-        const Duration(seconds: 10),
-        (_) => unawaited(sendCurrentLocation()),
-      );
+      startLocationStream();
     } catch (error, stackTrace) {
       isConnecting = false;
       AppLogger.error(
@@ -131,38 +185,11 @@ void onStart(ServiceInstance service) async {
     }
   }
 
-  sendCurrentLocation = () async {
-    final connection = hubConnection;
-    final currentOrderId = orderId;
-    if (connection?.state != HubConnectionState.Connected ||
-        currentOrderId == null) {
-      return;
-    }
-
-    try {
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 20),
-        ),
-      );
-      await connection!.invoke(
-        'UpdateDriverLocation',
-        args: [currentOrderId, position.latitude, position.longitude],
-      );
-    } catch (error, stackTrace) {
-      AppLogger.error(
-        'BackgroundTracking',
-        error,
-        stackTrace,
-        'تعذّر قراءة أو إرسال موقع الشحنة #$currentOrderId',
-      );
-    }
-  };
-
   trackingSubscription = service.on('setTrackingData').listen((event) async {
     orderId = event?["orderId"];
     hubUrl = event?['hubUrl'] as String?;
+    await positionSubscription?.cancel();
+    positionSubscription = null;
     await hubConnection?.stop();
     hubConnection = null;
     await connectAndTrack();
@@ -172,17 +199,11 @@ void onStart(ServiceInstance service) async {
     service.invoke('serviceReady');
   });
 
-  reconnectTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-    if (orderId != null && hubConnection?.state != HubConnectionState.Connected) {
-      unawaited(connectAndTrack());
-    }
-  });
-
   service.invoke('serviceReady');
 
   stopSubscription = service.on('stopService').listen((event) async {
-    locationTimer?.cancel();
-    reconnectTimer?.cancel();
+    await positionSubscription?.cancel();
+    positionSubscription = null;
     await trackingSubscription?.cancel();
     await stopSubscription?.cancel();
     await pingSubscription?.cancel();
