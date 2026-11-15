@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/api_response.dart';
 import '../models/create_trip_dto.dart';
 import '../models/create_trips_batch_dto.dart';
@@ -10,7 +11,7 @@ class TripsRemoteDataSource {
   final Dio _dio;
 
   Future<List<TripDto>> getByOrder(int orderId) async {
-    final response = await _dio.get('/api/Trips/orders/$orderId');
+    final response = await _dio.get(ApiEndpoints.tripsByOrder(orderId));
     final apiResponse = ApiResponse<List<TripDto>>.fromJson(
       response.data as Map<String, dynamic>,
       (json) => (json as List<dynamic>)
@@ -25,7 +26,7 @@ class TripsRemoteDataSource {
 
   Future<TripDto> create(int orderId, CreateTripDto dto) async {
     final response = await _dio.post(
-      '/api/Trips/orders/$orderId/trips',
+      ApiEndpoints.createTrip(orderId),
       data: dto.toJson(),
     );
     final apiResponse = ApiResponse<TripDto>.fromJson(
@@ -40,7 +41,7 @@ class TripsRemoteDataSource {
 
   Future<List<TripDto>> createBatch(int orderId, CreateTripsBatchDto dto) async {
     final response = await _dio.post(
-      '/api/Trips/orders/$orderId/trips/batch',
+      ApiEndpoints.createTripsBatch(orderId),
       data: dto.toJson(),
     );
     final apiResponse = ApiResponse<List<TripDto>>.fromJson(
@@ -57,12 +58,12 @@ class TripsRemoteDataSource {
 
   Future<void> updateStatus(int tripId, UpdateTripStatusDto dto) async {
     await _dio.patch(
-      '/api/Trips/$tripId/status',
+      ApiEndpoints.tripStatus(tripId),
       data: dto.toJson(),
     );
   }
 
   Future<void> softDelete(int tripId) async {
-    await _dio.delete('/api/Trips/$tripId');
+    await _dio.delete(ApiEndpoints.tripById(tripId));
   }
 }

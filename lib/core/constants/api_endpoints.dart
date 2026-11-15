@@ -25,4 +25,13 @@ class ApiEndpoints {
   static String userById(int id) => '/Users/$id';
   static const String myProfile = '/Users/me';
   static String driverStatus(int id) => '/Users/$id/driver-status';
+
+  // ---- Trips ----
+  static const String trips = '/Trips';
+  static String tripsByOrder(int orderId) => '/Trips/orders/$orderId';
+  static String createTrip(int orderId) => '/Trips/orders/$orderId/trips';
+  static String createTripsBatch(int orderId) =>
+      '/Trips/orders/$orderId/trips/batch';
+  static String tripStatus(int tripId) => '/Trips/$tripId/status';
+  static String tripById(int tripId) => '/Trips/$tripId';
 }

@@ -5,6 +5,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/app_constants.dart';
 import '../core/providers/core_providers.dart';
+import '../core/theme/app_colors.dart';
 
 class OrderTrackingScreen extends ConsumerStatefulWidget {
   final int orderId;
@@ -77,9 +78,9 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
                 trackingState.driverLongitude!,
               ),
               icon: BitmapDescriptor.defaultMarkerWithHue(
-                BitmapDescriptor.hueAzure,
+                BitmapDescriptor.hueOrange,
               ),
-              infoWindow: const InfoWindow(title: 'موقع السائق'),
+              infoWindow: const InfoWindow(title: 'موقع الخلاطة'),
             ),
           }
         : <Marker>{};
@@ -117,20 +118,45 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
               top: 16,
               left: 16,
               right: 16,
-              child: Material(
-                color: Theme.of(context).colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      Expanded(child: Text(_connectionError!)),
-                      TextButton(
-                        onPressed: _connect,
-                        child: const Text('إعادة المحاولة'),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppColors.errorBg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.borderError),
+                ),
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      color: AppColors.error,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _connectionError!,
+                        style: const TextStyle(
+                          color: AppColors.error,
+                          fontSize: 13,
+                        ),
                       ),
-                    ],
-                  ),
+                    ),
+                    TextButton(
+                      onPressed: _connect,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.brand700,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      child: const Text(
+                        'إعادة المحاولة',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -138,44 +164,80 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
           // لوحة معلومات في الأسفل
           Positioned(
             bottom: 20,
-            left: 15,
-            right: 15,
-            child: Card(
-              elevation: 5,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(15),
+            left: 16,
+            right: 16,
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.border),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.shadow.withValues(alpha: 0.06),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.local_shipping, color: Colors.blue),
-                        const SizedBox(width: 10),
-                        Text(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppColors.brand50,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.local_shipping_rounded,
+                          color: AppColors.brand700,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
                           _isConnecting
                               ? 'جارٍ الاتصال بخدمة التتبع...'
                               : trackingState.isTrackingActive
-                              ? "السائق في الطريق إليك"
-                              : "بانتظار بدء تحرك السائق...",
+                              ? 'السائق في الطريق إليك'
+                              : 'بانتظار بدء تحرك السائق...',
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
-                            fontSize: 16,
+                            fontSize: 15,
+                            color: AppColors.ink900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (trackingState.driverLatitude != null) ...[
+                    const SizedBox(height: 10),
+                    const Divider(height: 1, color: AppColors.border),
+                    const SizedBox(height: 8),
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.gps_fixed_rounded,
+                          size: 14,
+                          color: AppColors.ink500,
+                        ),
+                        SizedBox(width: 6),
+                        Text(
+                          'يتم التحديث المباشر للموقع عبر SignalR',
+                          style: TextStyle(
+                            color: AppColors.ink500,
+                            fontSize: 12,
                           ),
                         ),
                       ],
                     ),
-                    if (trackingState.driverLatitude != null) ...[
-                      const Divider(),
-                      const Text(
-                        'آخر موقع معروف للسائق',
-                        style: TextStyle(color: Colors.grey, fontSize: 12),
-                      ),
-                    ],
                   ],
-                ),
+                ],
               ),
             ),
           ),
