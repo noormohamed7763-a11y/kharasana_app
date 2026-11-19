@@ -62,4 +62,8 @@ class AuthController extends StateNotifier<AuthState> {
     await _repository.logout();
     state = const AuthUnauthenticated();
   }
+
+  void notifySessionExpired() {
+    state = const AuthUnauthenticated();
+  }
 }

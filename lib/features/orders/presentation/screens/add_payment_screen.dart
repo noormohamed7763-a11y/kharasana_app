@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_multi_formatter/flutter_multi_formatter.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/errors/failure.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_dimensions.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/utils/api_enums.dart';
@@ -23,81 +27,142 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
   PaymentMethod _selectedMethod = PaymentMethod.cash;
 
   @override
+  void dispose() {
+    _amountController.dispose();
+    _refNumberController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     ref.listen(addPaymentControllerProvider, (previous, next) {
       if (next is AsyncError) {
+        final message = failureMessage(next.error);
         ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('خطأ: ${next.error}'), backgroundColor: AppColors.error));
+          SnackBar(content: Text(message), backgroundColor: AppColors.error),
+        );
       } else if (next is AsyncData && previous is AsyncLoading) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تم تسجيل الدفعة بنجاح'), backgroundColor: AppColors.success));
-        Navigator.pop(context);
+          const SnackBar(
+            content: Text('تم تسجيل الدفعة بنجاح وهي قيد المراجعة والاعتماد'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+        context.pop();
       }
     });
 
     final isLoading = ref.watch(addPaymentControllerProvider).isLoading;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('تسجيل دفعة مالية')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            AppTextField(
-              controller: _amountController,
-              label: 'المبلغ المدفوع (ر.ي)',
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                CurrencyInputFormatter(
-                  leadingSymbol: '',
-                  thousandSeparator: ThousandSeparator.Comma,
+      appBar: AppBar(
+        title: Text('تسجيل دفعة للطلب #${widget.orderId}'),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceMuted,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(color: AppColors.divider),
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<PaymentMethod>(
-              initialValue: _selectedMethod,
-              items: PaymentMethod.values.map((method) => DropdownMenuItem(
-                value: method,
-                child: Text(method.arabicLabel),
-              )).toList(),
-              onChanged: (value) => setState(() => _selectedMethod = value!),
-              decoration: const InputDecoration(labelText: 'طريقة الدفع', border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 16),
-            AppTextField(
-              controller: _refNumberController,
-              label: 'رقم مرجع الحوالة / الإيصال',
-            ),
-            const SizedBox(height: 16),
-            AppTextField(
-              controller: _notesController,
-              label: 'ملاحظات (اختياري)',
-              maxLines: 2,
-            ),
-            const SizedBox(height: 24),
-            PrimaryButton(
-              label: isLoading ? 'جاري الإرسال...' : 'تأكيد إرسال الدفعة',
-              onPressed: isLoading ? null : () async {
-                final amount = double.tryParse(
-                  _amountController.text.replaceAll(',', '').trim(),
-                );
-                if (amount == null || amount <= 0) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('الرجاء إدخال مبلغ صحيح')));
-                  return;
-                }
+                child: Row(
+                  children: [
+                    const Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 24),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'يتم تسجيل الدفعة وإرسالها لإدارة المصنع للتحقق والمطابقة قبل اعتمادها نهائياً.',
+                        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              AppTextField(
+                controller: _amountController,
+                label: 'المبلغ المدفوع (ر.ي)',
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  CurrencyInputFormatter(
+                    leadingSymbol: '',
+                    thousandSeparator: ThousandSeparator.Comma,
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              // Payment method dropdown
+              DropdownButtonFormField<PaymentMethod>(
+                isExpanded: true,
+                value: _selectedMethod,
+                items: PaymentMethod.values
+                    .map((method) => DropdownMenuItem<PaymentMethod>(
+                          value: method,
+                          child: Text(method.arabicLabel),
+                        ))
+                    .toList(),
+                onChanged: isLoading
+                    ? null
+                    : (value) {
+                        if (value != null) {
+                          setState(() => _selectedMethod = value);
+                        }
+                      },
+                decoration: const InputDecoration(
+                  labelText: 'طريقة الدفع',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              AppTextField(
+                controller: _refNumberController,
+                label: 'رقم مرجع الحوالة / رقم الإيصال',
+              ),
+              const SizedBox(height: AppSpacing.md),
+              AppTextField(
+                controller: _notesController,
+                label: 'ملاحظات إضافية (اختياري)',
+                maxLines: 2,
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              PrimaryButton(
+                label: isLoading ? 'جاري تسجيل الدفعة...' : 'تأكيد وإرسال الدفعة',
+                isLoading: isLoading,
+                onPressed: isLoading
+                    ? null
+                    : () async {
+                        final rawAmount = _amountController.text.replaceAll(',', '').trim();
+                        final amount = double.tryParse(rawAmount);
+                        if (amount == null || amount <= 0) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('الرجاء إدخال مبلغ صحيح أكبر من الصفر'),
+                              backgroundColor: AppColors.error,
+                            ),
+                          );
+                          return;
+                        }
 
-                final dto = AddPaymentDto(
-                  amount: amount,
-                  paymentMethod: _selectedMethod,
-                  referenceNo: _refNumberController.text,
-                  notes: _notesController.text,
-                );
+                        final dto = AddPaymentDto(
+                          amount: amount,
+                          paymentMethod: _selectedMethod,
+                          referenceNo: _refNumberController.text.trim().isEmpty ? null : _refNumberController.text.trim(),
+                          notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
+                        );
 
-                await ref.read(addPaymentControllerProvider.notifier).addPayment(widget.orderId, dto);
-              },
-            ),
-          ],
+                        await ref.read(addPaymentControllerProvider.notifier).addPayment(widget.orderId, dto);
+                      },
+              ),
+            ],
+          ),
         ),
       ),
     );

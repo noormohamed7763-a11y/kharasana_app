@@ -104,6 +104,7 @@ class OrderDetailsDto {
   final double? latitude;
   final double? longitude;
   final List<OrderPaymentDto> payments;
+  final bool isStale;
 
   OrderDetailsDto({
     required this.orderId,
@@ -147,16 +148,70 @@ class OrderDetailsDto {
     this.longitude,
     this.payments = const [],
     this.isManuallyPriced = false,
+    this.isStale = false,
   });
 
   bool get isPriced => unitPrice != null;
   bool get hasDriverAssigned => driverId != null;
 
-  double get paidAmount => payments.fold(0.0, (sum, p) => sum + p.amount);
+  /// يُستبعد من إجمالي المدفوعات أي دفعة تم رفضها رسمياً (Rejected)
+  double get paidAmount => payments
+      .where((p) => p.verificationStatus?.toLowerCase() != 'rejected')
+      .fold(0.0, (sum, p) => sum + p.amount);
+
   double get remainingAmount {
     final net = netAmount ?? totalPrice ?? 0.0;
     final rem = net - paidAmount;
     return rem > 0 ? rem : 0.0;
+  }
+
+  OrderDetailsDto copyWith({
+    bool? isStale,
+  }) {
+    return OrderDetailsDto(
+      orderId: orderId,
+      orderNumber: orderNumber,
+      clientId: clientId,
+      clientName: clientName,
+      clientPhone: clientPhone,
+      clientOrdersCount: clientOrdersCount,
+      factoryId: factoryId,
+      factoryName: factoryName,
+      concreteTypeId: concreteTypeId,
+      concreteTypeName: concreteTypeName,
+      concreteStrength: concreteStrength,
+      projectName: projectName,
+      projectOwnerName: projectOwnerName,
+      siteArea: siteArea,
+      siteDescription: siteDescription,
+      landmarks: landmarks,
+      supervisorName: supervisorName,
+      supervisorPhone: supervisorPhone,
+      cementType: cementType,
+      aggregateSize: aggregateSize,
+      admixture: admixture,
+      slabType: slabType,
+      quantity: quantity,
+      needPump: needPump,
+      floorNumber: floorNumber,
+      unitPrice: unitPrice,
+      totalPrice: totalPrice,
+      totalDiscountAmount: totalDiscountAmount,
+      netAmount: netAmount,
+      pouringDate: pouringDate,
+      transportMethod: transportMethod,
+      driverId: driverId,
+      driverName: driverName,
+      driverPhone: driverPhone,
+      truckPlate: truckPlate,
+      status: status,
+      notes: notes,
+      latitude: latitude,
+      longitude: longitude,
+      payments: payments,
+      isManuallyPriced: isManuallyPriced,
+      isStale: isStale ?? this.isStale,
+    );
   }
 
   factory OrderDetailsDto.fromJson(Map<String, dynamic> json) {

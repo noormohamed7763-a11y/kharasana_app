@@ -8,38 +8,48 @@ import '../storage/secure_storage_service.dart';
 import '../utils/app_logger.dart';
 
 class DioClient {
-  DioClient(this._secureStorage) {
-    // ============================================================
-    // ✅ استخدام الرابط المتغير (getter) بدلاً من الثابت
-    // ============================================================
-    _dio = Dio(
-      BaseOptions(
-        baseUrl: AppConstants.apiBaseUrl,
-        connectTimeout: const Duration(seconds: 15),
-        receiveTimeout: const Duration(seconds: 15),
-        headers: {'Content-Type': 'application/json'},
-      ),
-    );
+  DioClient(
+    this._secureStorage, {
+    this.onSessionExpired,
+    Dio? dio,
+    Dio? refreshDio,
+  }) {
+    _dio = dio ??
+        Dio(
+          BaseOptions(
+            baseUrl: AppConstants.apiBaseUrl,
+            connectTimeout: const Duration(seconds: 15),
+            receiveTimeout: const Duration(seconds: 15),
+            headers: {'Content-Type': 'application/json'},
+          ),
+        );
+
+    _refreshDio = refreshDio;
 
     _dio.interceptors.add(
       QueuedInterceptorsWrapper(
         onRequest: (options, handler) async {
-          // ✅ إضافة التوكن (إن وجد)
-          final token = await _secureStorage.readToken();
-          if (token != null && token.isNotEmpty) {
-            options.headers['Authorization'] = 'Bearer $token';
+          // Add token if not already present
+          if (!options.headers.containsKey('Authorization')) {
+            final token = await _secureStorage.readToken();
+            if (token != null && token.isNotEmpty) {
+              options.headers['Authorization'] = 'Bearer $token';
+            }
           }
 
-          // ✅ إضافة مفتاح Idempotency (إن وجد في إعدادات الطلب)
-          final idempotencyKey = options.extra['idempotencyKey'];
-          if (idempotencyKey != null) {
-            options.headers['Idempotency-Key'] = idempotencyKey;
+          // Add Idempotency-Key header if present in extras
+          final idempotencyKey =
+              options.extra['idempotencyKey'] ??
+              options.headers['Idempotency-Key'];
+          if (idempotencyKey != null && idempotencyKey.toString().isNotEmpty) {
+            options.headers['Idempotency-Key'] = idempotencyKey.toString();
           }
 
           AppLogger.apiRequest(
             options.method,
             options.path,
             data: options.data,
+            headers: options.headers,
           );
           handler.next(options);
         },
@@ -61,22 +71,35 @@ class DioClient {
 
           final statusCode = error.response?.statusCode;
           final path = error.requestOptions.path;
+          final isAlreadyRetried =
+              error.requestOptions.extra['isRetry'] == true;
 
-          // ✅ تجديد التوكن تلقائياً عند انتهاء صلاحية الجلسة (401)
-          if (statusCode == 401 &&
-              !path.contains('/Auth/login') &&
-              !path.contains('/Auth/register') &&
-              !path.contains('/Auth/refresh-token')) {
+          // Determine if the request is to an auth endpoint
+          final isAuthEndpoint =
+              path.contains(ApiEndpoints.login) ||
+              path.contains(ApiEndpoints.register) ||
+              path.contains(ApiEndpoints.refreshToken) ||
+              path.contains(ApiEndpoints.revokeToken);
+
+          if (statusCode == 401 && !isAuthEndpoint && !isAlreadyRetried) {
             final newToken = await _tryRefreshToken();
-            if (newToken != null) {
-              // إعادة الطلب الأصلي بالتوكن الجديد
-              error.requestOptions.headers['Authorization'] =
-                  'Bearer $newToken';
+            if (newToken != null && newToken.isNotEmpty) {
+              // Prepare retry options preserving idempotency key and other extras
+              final retryOptions = error.requestOptions.copyWith();
+              if (error.requestOptions.extra.containsKey('idempotencyKey')) {
+                retryOptions.extra['idempotencyKey'] =
+                    error.requestOptions.extra['idempotencyKey'];
+              }
+              retryOptions.headers['Authorization'] = 'Bearer $newToken';
+              retryOptions.extra['isRetry'] = true;
+
               try {
-                final response = await _dio.fetch(error.requestOptions);
+                final response = await _dio.fetch(retryOptions);
                 return handler.resolve(response);
+              } on DioException catch (retryError) {
+                return handler.next(retryError);
               } catch (e) {
-                // إذا فشلت إعادة الطلب، نستمر في معالجة الخطأ القياسية
+                return handler.next(error);
               }
             }
           }
@@ -88,28 +111,47 @@ class DioClient {
   }
 
   late final Dio _dio;
+  Dio? _refreshDio;
   final SecureStorageService _secureStorage;
+  final FutureOr<void> Function()? onSessionExpired;
 
   Dio get dio => _dio;
 
-  /// تجديد التوكن تلقائياً باستخدام Refresh Token المخزّن محلياً
-  Future<String?> _tryRefreshToken() async {
-    final refreshToken = await _secureStorage.readRefreshToken();
-    if (refreshToken == null || refreshToken.isEmpty) {
-      return null;
+  // Single‑Flight future for token refresh
+  Future<String?>? _activeRefreshFuture;
+
+  /// Refresh token with single‑flight semantics
+  Future<String?> _tryRefreshToken() {
+    // If a refresh is already in progress, return its future (single‑flight).
+    if (_activeRefreshFuture != null) {
+      return _activeRefreshFuture!;
     }
 
-    try {
-      final refreshDio = Dio(
-        BaseOptions(
-          baseUrl: AppConstants.apiBaseUrl,
-          connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 10),
-          headers: {'Content-Type': 'application/json'},
-        ),
-      );
+    // Start the refresh operation and store the future.
+    _activeRefreshFuture = _performRefreshToken();
+    // Reset the shared future when the operation finishes (success or failure).
+    _activeRefreshFuture!.whenComplete(() => _activeRefreshFuture = null);
+    return _activeRefreshFuture!;
+  }
 
-      final response = await refreshDio.post(
+  Future<String?> _performRefreshToken() async {
+    final refreshToken = await _secureStorage.readRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) {
+      await _handleSessionExpired();
+      return null;
+    }
+    try {
+      final client = _refreshDio ??
+          Dio(
+            BaseOptions(
+              baseUrl: AppConstants.apiBaseUrl,
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 10),
+              headers: {'Content-Type': 'application/json'},
+            ),
+          );
+
+      final response = await client.post(
         ApiEndpoints.refreshToken,
         data: {'refreshToken': refreshToken},
       );
@@ -119,27 +161,44 @@ class DioClient {
         if (data != null) {
           final newToken = data['token'] as String?;
           final newRefreshToken = data['refreshToken'] as String?;
-
           if (newToken != null && newToken.isNotEmpty) {
-            await _secureStorage.saveToken(newToken);
-            if (newRefreshToken != null && newRefreshToken.isNotEmpty) {
-              await _secureStorage.saveRefreshToken(newRefreshToken);
-            }
+            await _secureStorage.saveTokens(
+              token: newToken,
+              refreshToken: newRefreshToken,
+            );
             AppLogger.info('DioClient', 'تم تجديد توكن الجلسة تلقائياً بنجاح');
             return newToken;
           }
         }
       }
+      // Unexpected response – treat as session expiration
+      await _handleSessionExpired();
+      return null;
     } catch (e) {
       AppLogger.warning('DioClient', 'فشل تجديد توكن الجلسة تلقائياً: $e');
-      await _secureStorage.clearSession();
+      await _handleSessionExpired();
+      return null;
     }
+  }
 
-    return null;
+  Future<void> _handleSessionExpired() async {
+    await _secureStorage.clearSession();
+    if (onSessionExpired != null) {
+      try {
+        await onSessionExpired!();
+      } catch (e, st) {
+        AppLogger.error(
+          'DioClient',
+          e,
+          st,
+          'خطأ أثناء إشعار انتهاء الجلسة',
+        );
+      }
+    }
   }
 }
 
-/// ✅ دالة محسّنة لمعالجة أخطاء Dio
+/// Map DioException to typed Failures
 Failure mapDioError(DioException e) {
   switch (e.type) {
     case DioExceptionType.connectionTimeout:
@@ -150,25 +209,22 @@ Failure mapDioError(DioException e) {
       return const NetworkFailure();
     case DioExceptionType.badResponse:
       final status = e.response?.statusCode;
-      final data = e.response?.data as Map<String, dynamic>?;
-
+      final data = e.response?.data;
+      final dataMap = data is Map<String, dynamic> ? data : null;
       switch (status) {
         case 400:
-          // ✅ معالجة أخطاء التحقق (Validation)
-          if (data != null) {
-            final message = _extractMessage(data);
-            final fieldErrors = _extractFieldErrors(data);
+          if (dataMap != null) {
+            final message = _extractMessage(dataMap);
+            final fieldErrors = _extractFieldErrors(dataMap);
             if (fieldErrors != null && fieldErrors.isNotEmpty) {
-              // عرض أخطاء الحقول بشكل مفصل
               final errorsList = fieldErrors.values.expand((e) => e).join('\n');
               return ValidationFailure(errorsList, fieldErrors: fieldErrors);
             }
-            if (message != null) {
+            if (message != null && message.isNotEmpty) {
               return ValidationFailure(message);
             }
           }
           return const ValidationFailure('البيانات المدخلة غير صحيحة.');
-
         case 401:
           return const UnauthorizedFailure();
         case 403:
@@ -176,20 +232,17 @@ Failure mapDioError(DioException e) {
         case 404:
           return const NotFoundFailure();
         case 409:
-          if (data != null) {
-            final message = _extractMessage(data);
+          if (dataMap != null) {
+            final message = _extractMessage(dataMap);
             if (message != null && message.isNotEmpty) {
               return ValidationFailure(message);
             }
           }
-          return const ValidationFailure(
-            'البريد الإلكتروني أو رقم الهاتف مسجل بالفعل.',
-          );
+          return const ValidationFailure('البريد الإلكتروني أو رقم الهاتف مسجل بالفعل.');
         case 500:
         default:
           return const ServerFailure();
       }
-
     case DioExceptionType.cancel:
       return const UnknownFailure();
     default:
@@ -197,7 +250,6 @@ Failure mapDioError(DioException e) {
   }
 }
 
-/// ✅ استخراج رسالة الخطأ من الاستجابة
 String? _extractMessage(dynamic data) {
   if (data is Map<String, dynamic>) {
     return data['message']?.toString() ?? data['title']?.toString();
@@ -205,21 +257,14 @@ String? _extractMessage(dynamic data) {
   return null;
 }
 
-/// ✅ استخراج أخطاء الحقول من الاستجابة
 Map<String, List<String>>? _extractFieldErrors(dynamic data) {
   if (data is Map<String, dynamic> && data['errors'] is Map) {
     final raw = data['errors'] as Map;
-    return raw.map(
-      (key, value) => MapEntry(
-        key.toString(),
-        (value as List).map((e) => e.toString()).toList(),
-      ),
-    );
+    return raw.map((key, value) => MapEntry(key.toString(), (value as List).map((e) => e.toString()).toList()));
   }
   return null;
 }
 
-/// معالجة الأخطاء غير المتوقعة (مثل أخطاء التحويل من JSON)
 Failure mapUnexpectedError(Object error, StackTrace stackTrace) {
   AppLogger.error(
     'DataLayer',
@@ -233,7 +278,6 @@ Failure mapUnexpectedError(Object error, StackTrace stackTrace) {
   return const UnknownFailure();
 }
 
-/// ينفّذ نداءً شبكياً ويحوّل أي خطأ إلى [Failure] يُرمى كما هو.
 Future<T> guardFailure<T>(
   Future<T> Function() call, {
   Duration timeout = const Duration(seconds: 15),

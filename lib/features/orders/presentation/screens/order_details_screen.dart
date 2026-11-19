@@ -26,6 +26,7 @@ class OrderDetailsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detailsAsync = ref.watch(orderDetailsProvider(orderId));
+    final sessionUser = ref.watch(sessionUserProvider).valueOrNull;
 
     return Scaffold(
       appBar: AppBar(
@@ -67,6 +68,41 @@ class OrderDetailsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (order.isStale) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
+                      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: AppColors.warning.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        border: Border.all(color: AppColors.warning),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.cloud_off_rounded,
+                            color: AppColors.warning,
+                            size: 20,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              'أنت تتصفح نسخة محفوظة محلياً (غير متصل بالإنترنت حالياً)',
+                              style: AppTextStyles.bodySmall.copyWith(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+
                   // رقم الطلب والحالة
                   Container(
                     width: double.infinity,
@@ -386,6 +422,144 @@ class OrderDetailsScreen extends ConsumerWidget {
                       ),
                     ],
                   ]),
+
+                  // سجل الدفعات التفصيلية
+                  if (order.payments.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    ...order.payments.map((p) {
+                      final statusLower =
+                          p.verificationStatus?.toLowerCase() ?? 'pending';
+                      final isVerified = statusLower == 'verified';
+                      final isRejected = statusLower == 'rejected';
+
+                      final statusText = isVerified
+                          ? 'معتمدة'
+                          : (isRejected ? 'مرفوضة' : 'قيد المراجعة');
+                      final statusColor = isVerified
+                          ? AppColors.success
+                          : (isRejected ? AppColors.error : AppColors.warning);
+
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                        child: Container(
+                          padding: const EdgeInsets.all(AppSpacing.sm),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                            border: Border.all(
+                              color: isRejected
+                                  ? AppColors.error.withValues(alpha: 0.4)
+                                  : AppColors.divider,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    AppFormat.money(p.amount),
+                                    style: AppTextStyles.bodyMedium.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: isRejected
+                                          ? AppColors.textSecondary
+                                          : AppColors.textPrimary,
+                                      decoration: isRejected
+                                          ? TextDecoration.lineThrough
+                                          : null,
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: statusColor.withValues(alpha: 0.12),
+                                      borderRadius:
+                                          BorderRadius.circular(AppRadius.sm),
+                                      border: Border.all(color: statusColor),
+                                    ),
+                                    child: Text(
+                                      statusText,
+                                      style: TextStyle(
+                                        color: statusColor,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Text(
+                                    p.paymentMethodDisplay.isNotEmpty
+                                        ? p.paymentMethodDisplay
+                                        : p.paymentMethod.arabicLabel,
+                                    style: AppTextStyles.bodySmall.copyWith(
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                  if (p.referenceNo != null &&
+                                      p.referenceNo!.isNotEmpty) ...[
+                                    const Text(' • '),
+                                    Text(
+                                      'مرجع: ${p.referenceNo}',
+                                      style: AppTextStyles.bodySmall.copyWith(
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              if (isRejected &&
+                                  p.verificationNotes != null &&
+                                  p.verificationNotes!.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  'سبب الرفض: ${p.verificationNotes}',
+                                  style: AppTextStyles.bodySmall.copyWith(
+                                    color: AppColors.error,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+
+                  // زر إضافة دفعة مالية (متاح للعميل فقط)
+                  if (sessionUser?.role == UserRole.client.name) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => context.push(
+                          AppRoutes.clientOrderAddPayment.replaceFirst(
+                            ':id',
+                            order.orderId.toString(),
+                          ),
+                        ),
+                        icon: const Icon(Icons.add_card_rounded, size: 18),
+                        label: const Text('تسجيل دفعة مالية'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.primary,
+                          side: const BorderSide(color: AppColors.primary),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
 
                   const SizedBox(height: AppSpacing.md),
 

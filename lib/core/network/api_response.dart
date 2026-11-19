@@ -30,6 +30,7 @@ class PagedResult<T> {
   final int pageSize;
   final int totalCount;
   final int totalPages;
+  final bool isStale;
 
   PagedResult({
     required this.items,
@@ -37,6 +38,7 @@ class PagedResult<T> {
     required this.pageSize,
     required this.totalCount,
     required this.totalPages,
+    this.isStale = false,
   });
 
   factory PagedResult.fromJson(
@@ -50,11 +52,23 @@ class PagedResult<T> {
       pageSize: json['pageSize'] as int? ?? 20,
       totalCount: json['totalCount'] as int? ?? 0,
       totalPages: json['totalPages'] as int? ?? 1,
+      isStale: json['isStale'] as bool? ?? false,
     );
   }
 
   bool get hasNextPage => pageNumber < totalPages;
   bool get isEmpty => items.isEmpty;
+
+  PagedResult<T> copyWith({bool? isStale}) {
+    return PagedResult<T>(
+      items: items,
+      pageNumber: pageNumber,
+      pageSize: pageSize,
+      totalCount: totalCount,
+      totalPages: totalPages,
+      isStale: isStale ?? this.isStale,
+    );
+  }
 }
 
 /// يُرمى عند فشل `success` في استجابة الـ API.

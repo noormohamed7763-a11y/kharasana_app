@@ -8,6 +8,7 @@ import '../../features/authentication/presentation/screens/login_screen.dart';
 import '../../features/authentication/presentation/screens/register_screen.dart';
 import '../../features/client/presentation/screens/client_home_screen.dart';
 import '../../features/client/presentation/screens/client_profile_screen.dart';
+import '../../features/client/presentation/screens/client_statement_screen.dart';
 import '../../features/driver/presentation/screens/driver_home_screen.dart';
 import '../../features/driver/presentation/screens/driver_order_details_screen.dart';
 import '../../features/driver/presentation/screens/driver_profile_screen.dart';
@@ -17,20 +18,15 @@ import '../../features/factories/data/models/factory_dto.dart';
 import '../../features/orders/presentation/screens/create_order_screen.dart';
 import '../../features/orders/presentation/screens/order_details_screen.dart';
 import '../../features/orders/presentation/screens/orders_list_screen.dart';
+import '../../features/orders/presentation/screens/add_payment_screen.dart';
 import '../../screens/order_tracking_screen.dart';
 
 /// قرار التوجيه بحسب الجلسة والدور.
-///
-/// مُخرَج من [buildRouter] ليكون قابلاً للاختبار وحدةً: كسر هذه القواعد
-/// ثغرة أمنية لا خلل واجهة. انظر `test/auth_redirect_test.dart`.
-///
-/// يُرجع المسار المطلوب التوجيه إليه، أو `null` للسماح بالمسار كما هو.
 @visibleForTesting
 Future<String?> resolveAuthRedirect(
   SecureStorageService secureStorage,
   String matchedLocation,
 ) async {
-  // نسمح بالوصول إلى splash دائماً
   if (matchedLocation == AppRoutes.splash) return null;
 
   final hasSession = await secureStorage.hasActiveSession();
@@ -38,32 +34,22 @@ Future<String?> resolveAuthRedirect(
       matchedLocation == AppRoutes.login ||
       matchedLocation == AppRoutes.register;
 
-  // إذا لم يكن هناك جلسة والمستخدم يحاول الوصول إلى صفحة محمية
   if (!hasSession && !isAuthRoute) {
     return AppRoutes.login;
   }
 
-  // إذا كانت هناك جلسة والمستخدم يحاول الوصول إلى login أو register
   if (hasSession && isAuthRoute) {
     final role = await secureStorage.readRole();
 
-    // لا نرسل أي دور غير معروف إلى Client افتراضياً
     if (role == UserRole.driver.name) {
       return AppRoutes.driverHome;
     } else if (role == UserRole.client.name) {
       return AppRoutes.clientHome;
     } else {
-      // Admin / FactoryEmployee / null / غير معروف: لا شاشة رئيسية لهم في هذا
-      // التطبيق. نُبقيهم على شاشة الدخول (`null`) ولا نوجّههم إليها.
-      //
-      // إرجاع `AppRoutes.login` هنا كان توجيهاً إلى الموضع الحالي نفسه —
-      // لا يفعل شيئاً في go_router، لكنه يقرأ كأنه حماية. شاشة الدخول هي
-      // التي تُبلغ هذه الأدوار أن التطبيق للعملاء والسائقين وتُنهي جلستها.
       return null;
     }
   }
 
-  // منع Client من الوصول إلى Driver routes والعكس
   if (hasSession) {
     final role = await secureStorage.readRole();
     final goingToDriver = matchedLocation.startsWith('/driver');
@@ -76,7 +62,6 @@ Future<String?> resolveAuthRedirect(
       return AppRoutes.clientHome;
     }
 
-    // ✅ Admin/FactoryEmployee يحاول الوصول إلى أي مسار محمي → login
     if (role != UserRole.driver.name && role != UserRole.client.name) {
       if (goingToDriver || goingToClient) {
         return AppRoutes.login;
@@ -127,11 +112,8 @@ GoRouter buildRouter(SecureStorageService secureStorage) {
               ? state.extra as FactoryDto
               : null;
           if (factory != null) {
-            // المسار العادي: جاهز من بطاقة القائمة — بلا إعادة جلب.
             return FactoryDetailsScreen(factory: factory);
           }
-          // فتح مباشر بـ `:id` (استعادة الحالة أو deep link): `extra` لا يصل،
-          // فتُسند الشاشة بمعرّف تجلبه من الخادم.
           final idParam = state.pathParameters['id'];
           return FactoryDetailsScreen(
             factoryId: idParam != null ? int.tryParse(idParam) : null,
@@ -153,8 +135,6 @@ GoRouter buildRouter(SecureStorageService secureStorage) {
           );
         },
       ),
-      // ملاحظة: يجب أن يبقى هذا المسار بعد clientOrderCreate،
-      // وإلا طابق go_router الكلمة "create" على :id
       GoRoute(
         path: AppRoutes.clientOrderDetails,
         builder: (context, state) {
@@ -178,6 +158,22 @@ GoRouter buildRouter(SecureStorageService secureStorage) {
           }
           return OrderTrackingScreen(orderId: id);
         },
+      ),
+      GoRoute(
+        path: AppRoutes.clientOrderAddPayment,
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) {
+            return const Scaffold(
+              body: Center(child: Text('رقم طلب غير صالح')),
+            );
+          }
+          return AddPaymentScreen(orderId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.clientStatement,
+        builder: (context, state) => const ClientStatementScreen(),
       ),
       GoRoute(
         path: AppRoutes.clientProfile,
@@ -207,7 +203,6 @@ GoRouter buildRouter(SecureStorageService secureStorage) {
           return DriverOrderDetailsScreen(orderId: id);
         },
       ),
-      // لا مسار مستقلّ لقائمة طلبات السائق: شاشته الرئيسية هي القائمة.
     ],
   );
 }

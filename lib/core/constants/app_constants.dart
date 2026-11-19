@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 class AppConstants {
   AppConstants._();
 
@@ -23,7 +25,19 @@ class AppConstants {
     final value = configuredUrl.trim().isEmpty
         ? _defaultApiBaseUrl
         : configuredUrl.trim();
-    return value.replaceFirst(RegExp(r'/+$'), '');
+    final sanitized = value.replaceFirst(RegExp(r'/+$'), '');
+
+    if (kReleaseMode) {
+      if (sanitized.isEmpty ||
+          sanitized.contains('localhost') ||
+          sanitized.contains('127.0.0.1')) {
+        throw StateError(
+          'لا يُسمح باستخدام رابط فارغ أو محلي في وضع الإنتاج: $sanitized',
+        );
+      }
+    }
+
+    return sanitized;
   }
 
   /// SignalR is mapped at the server root, outside the versioned API path.

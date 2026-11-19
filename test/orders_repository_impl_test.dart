@@ -80,22 +80,55 @@ class _FakeLocal extends OrdersLocalDataSource {
   final Map<String, OrderDetailsDto> cachedDetailsByUserAndOrder = {};
 
   @override
-  Future<void> cacheOrders(int userId, List<OrderSummaryDto> orders) async {
+  Future<void> cacheOrders(
+    int userId,
+    List<OrderSummaryDto> orders, {
+    String? resourceVersion,
+  }) async {
     cachedOrdersByUser[userId] = orders;
   }
 
   @override
-  Future<List<OrderSummaryDto>?> getCachedOrders(int userId) async =>
-      cachedOrdersByUser[userId];
+  Future<CacheMetadata<List<OrderSummaryDto>>?> getCachedOrders(int userId) async {
+    final list = cachedOrdersByUser[userId];
+    if (list == null) return null;
+    return CacheMetadata(userId: userId, fetchedAt: DateTime.now(), data: list);
+  }
 
   @override
-  Future<void> cacheOrderDetails(int userId, OrderDetailsDto order) async {
+  Future<void> cacheOrderDetails(
+    int userId,
+    OrderDetailsDto order, {
+    String? resourceVersion,
+  }) async {
     cachedDetailsByUserAndOrder['${userId}_${order.orderId}'] = order;
   }
 
   @override
-  Future<OrderDetailsDto?> getCachedOrderDetails(int userId, int id) async =>
-      cachedDetailsByUserAndOrder['${userId}_$id'];
+  Future<CacheMetadata<OrderDetailsDto>?> getCachedOrderDetails(
+    int userId,
+    int id,
+  ) async {
+    final item = cachedDetailsByUserAndOrder['${userId}_$id'];
+    if (item == null) return null;
+    return CacheMetadata(userId: userId, fetchedAt: DateTime.now(), data: item);
+  }
+
+  @override
+  Future<void> invalidateOrders(int userId) async {
+    cachedOrdersByUser.remove(userId);
+  }
+
+  @override
+  Future<void> invalidateOrderDetails(int userId, int orderId) async {
+    cachedDetailsByUserAndOrder.remove('${userId}_$orderId');
+  }
+
+  @override
+  Future<void> clearCache(int userId) async {
+    cachedOrdersByUser.remove(userId);
+    cachedDetailsByUserAndOrder.removeWhere((k, _) => k.startsWith('${userId}_'));
+  }
 }
 
 class _FakeStorage extends SecureStorageService {

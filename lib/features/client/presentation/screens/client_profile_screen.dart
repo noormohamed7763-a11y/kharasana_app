@@ -103,6 +103,12 @@ class ClientProfileScreen extends ConsumerWidget {
                     ),
                     const Divider(height: 1, indent: 56),
                     _ProfileMenuItem(
+                      icon: Icons.account_balance_wallet_outlined,
+                      title: 'كشف الحساب المالي',
+                      onTap: () => context.push(AppRoutes.clientStatement),
+                    ),
+                    const Divider(height: 1, indent: 56),
+                    _ProfileMenuItem(
                       icon: Icons.factory_outlined,
                       title: 'مصانع الخرسانة',
                       onTap: () => context.push(AppRoutes.clientFactories),

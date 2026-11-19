@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import '../../../../core/constants/api_endpoints.dart';
+import '../../../../core/errors/failure.dart';
 import '../../../../core/network/api_response.dart';
 import '../models/create_trip_dto.dart';
 import '../models/create_trips_batch_dto.dart';
@@ -19,9 +20,12 @@ class TripsRemoteDataSource {
           .toList(),
     );
     if (!apiResponse.success) {
-      throw Exception(apiResponse.message);
+      throw apiFailure(apiResponse, ApiEndpoints.tripsByOrder(orderId));
     }
-    return apiResponse.data ?? [];
+    if (apiResponse.data == null) {
+      throw const ParseFailure('تعذر قراءة بيانات الرحلات من الخادم.');
+    }
+    return apiResponse.data!;
   }
 
   Future<TripDto> create(int orderId, CreateTripDto dto) async {
@@ -34,7 +38,10 @@ class TripsRemoteDataSource {
       (json) => TripDto.fromJson(json as Map<String, dynamic>),
     );
     if (!apiResponse.success) {
-      throw Exception(apiResponse.message);
+      throw apiFailure(apiResponse, ApiEndpoints.createTrip(orderId));
+    }
+    if (apiResponse.data == null) {
+      throw const ParseFailure('تعذر قراءة بيانات الرحلة المنشأة من الخادم.');
     }
     return apiResponse.data!;
   }
@@ -51,19 +58,40 @@ class TripsRemoteDataSource {
           .toList(),
     );
     if (!apiResponse.success) {
-      throw Exception(apiResponse.message);
+      throw apiFailure(apiResponse, ApiEndpoints.createTripsBatch(orderId));
     }
-    return apiResponse.data ?? [];
+    if (apiResponse.data == null) {
+      throw const ParseFailure('تعذر قراءة بيانات الرحلات المجمعة من الخادم.');
+    }
+    return apiResponse.data!;
   }
 
   Future<void> updateStatus(int tripId, UpdateTripStatusDto dto) async {
-    await _dio.patch(
+    final response = await _dio.patch(
       ApiEndpoints.tripStatus(tripId),
       data: dto.toJson(),
     );
+    if (response.data is Map<String, dynamic>) {
+      final apiResponse = ApiResponse<dynamic>.fromJson(
+        response.data as Map<String, dynamic>,
+        (json) => json,
+      );
+      if (!apiResponse.success) {
+        throw apiFailure(apiResponse, ApiEndpoints.tripStatus(tripId));
+      }
+    }
   }
 
   Future<void> softDelete(int tripId) async {
-    await _dio.delete(ApiEndpoints.tripById(tripId));
+    final response = await _dio.delete(ApiEndpoints.tripById(tripId));
+    if (response.data is Map<String, dynamic>) {
+      final apiResponse = ApiResponse<dynamic>.fromJson(
+        response.data as Map<String, dynamic>,
+        (json) => json,
+      );
+      if (!apiResponse.success) {
+        throw apiFailure(apiResponse, ApiEndpoints.tripById(tripId));
+      }
+    }
   }
 }

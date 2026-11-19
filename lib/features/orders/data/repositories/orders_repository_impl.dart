@@ -34,13 +34,33 @@ class OrdersRepositoryImpl implements OrdersRepository {
     }
   }
 
+  bool _isNetworkOrTimeout(DioException e) {
+    return e.type == DioExceptionType.connectionError ||
+        e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.sendTimeout ||
+        e.type == DioExceptionType.receiveTimeout;
+  }
+
   @override
-  Future<Result<int>> createOrder(CreateOrderDto dto, {String? idempotencyKey}) async {
+  Future<Result<int>> createOrder(
+    CreateOrderDto dto, {
+    String? idempotencyKey,
+  }) async {
+    final userId = await _readCacheUserId();
     try {
-      final orderId = await _remote.createOrder(dto, idempotencyKey: idempotencyKey);
+      final orderId = await _remote.createOrder(
+        dto,
+        idempotencyKey: idempotencyKey,
+      );
+      // إبطال التخزين المؤقت بعد إنشاء طلب جديد لضمان تحديث القائمة فوراً
+      if (userId != null) {
+        await _local.invalidateOrders(userId);
+      }
       return Success(orderId);
     } on DioException catch (e) {
       return Error(mapDioError(e));
+    } on Failure catch (f) {
+      return Error(f);
     } catch (e, st) {
       AppLogger.error(
         'OrdersRepository',
@@ -65,28 +85,34 @@ class OrdersRepositoryImpl implements OrdersRepository {
         search: search,
       );
 
-      // 2. تحديث التخزين المحلي في حال النجاح
+      // 2. تحديث التخزين المحلي في حال النجاح (الصفحة الأولى وبلا بحث)
       if (pageNumber == 1 && search == null && userId != null) {
         await _local.cacheOrders(userId, result.items);
       }
       return Success(result);
     } on DioException catch (e) {
-      // 3. في حال فشل الشبكة، حاول الجلب من التخزين المحلي
-      if (pageNumber == 1 && search == null && userId != null) {
+      // لا يُعرض الـ Cache عند 401 أو 403 أو 404 أو أخطاء الخادم، فقط عند انقطاع الشبكة أو انتهاء المهلة
+      if (_isNetworkOrTimeout(e) &&
+          pageNumber == 1 &&
+          search == null &&
+          userId != null) {
         final cached = await _local.getCachedOrders(userId);
         if (cached != null) {
           return Success(
             PagedResult(
-              items: cached,
+              items: cached.data,
               pageNumber: 1,
-              pageSize: cached.length,
-              totalCount: cached.length,
+              pageSize: cached.data.length,
+              totalCount: cached.data.length,
               totalPages: 1,
+              isStale: true,
             ),
           );
         }
       }
       return Error(mapDioError(e));
+    } on Failure catch (f) {
+      return Error(f);
     } catch (e, st) {
       AppLogger.error(
         'OrdersRepository',
@@ -108,20 +134,17 @@ class OrdersRepositoryImpl implements OrdersRepository {
       }
       return Success(result);
     } on DioException catch (e) {
-      final cached = userId == null
-          ? null
-          : await _local.getCachedOrderDetails(userId, id);
-      if (cached != null) {
-        return Success(cached);
+      // الـ Cache مسموح به فقط عند تعثر الاتصال الشبكي أو الـ Timeout
+      if (_isNetworkOrTimeout(e) && userId != null) {
+        final cached = await _local.getCachedOrderDetails(userId, id);
+        if (cached != null) {
+          return Success(cached.data.copyWith(isStale: true));
+        }
       }
       return Error(mapDioError(e));
+    } on Failure catch (f) {
+      return Error(f);
     } catch (e, st) {
-      final cached = userId == null
-          ? null
-          : await _local.getCachedOrderDetails(userId, id);
-      if (cached != null) {
-        return Success(cached);
-      }
       AppLogger.error(
         'OrdersRepository',
         e,
@@ -134,11 +157,18 @@ class OrdersRepositoryImpl implements OrdersRepository {
 
   @override
   Future<Result<void>> startDelivery(int orderId) async {
+    final userId = await _readCacheUserId();
     try {
       await _remote.startDelivery(orderId);
+      if (userId != null) {
+        await _local.invalidateOrderDetails(userId, orderId);
+        await _local.invalidateOrders(userId);
+      }
       return const Success(null);
     } on DioException catch (e) {
       return Error(mapDioError(e));
+    } on Failure catch (f) {
+      return Error(f);
     } catch (e, st) {
       AppLogger.error(
         'OrdersRepository',
@@ -152,11 +182,18 @@ class OrdersRepositoryImpl implements OrdersRepository {
 
   @override
   Future<Result<void>> deliverOrder(int orderId) async {
+    final userId = await _readCacheUserId();
     try {
       await _remote.deliverOrder(orderId);
+      if (userId != null) {
+        await _local.invalidateOrderDetails(userId, orderId);
+        await _local.invalidateOrders(userId);
+      }
       return const Success(null);
     } on DioException catch (e) {
       return Error(mapDioError(e));
+    } on Failure catch (f) {
+      return Error(f);
     } catch (e, st) {
       AppLogger.error(
         'OrdersRepository',
@@ -169,12 +206,28 @@ class OrdersRepositoryImpl implements OrdersRepository {
   }
 
   @override
-  Future<Result<void>> addPayment(int orderId, AddPaymentDto dto, {String? idempotencyKey}) async {
+  Future<Result<void>> addPayment(
+    int orderId,
+    AddPaymentDto dto, {
+    String? idempotencyKey,
+  }) async {
+    final userId = await _readCacheUserId();
     try {
-      await _remote.addPayment(orderId, dto, idempotencyKey: idempotencyKey);
+      await _remote.addPayment(
+        orderId,
+        dto,
+        idempotencyKey: idempotencyKey,
+      );
+      // إبطال التخزين المؤقت بعد نجاح الدفعة لتحديث الرصيد والمدفوعات
+      if (userId != null) {
+        await _local.invalidateOrderDetails(userId, orderId);
+        await _local.invalidateOrders(userId);
+      }
       return const Success(null);
     } on DioException catch (e) {
       return Error(mapDioError(e));
+    } on Failure catch (f) {
+      return Error(f);
     } catch (e, st) {
       AppLogger.error(
         'OrdersRepository',
@@ -193,6 +246,8 @@ class OrdersRepositoryImpl implements OrdersRepository {
       return Success(apiResponse.data!);
     } on DioException catch (e) {
       return Error(mapDioError(e));
+    } on Failure catch (f) {
+      return Error(f);
     } catch (e, st) {
       AppLogger.error(
         'OrdersRepository',

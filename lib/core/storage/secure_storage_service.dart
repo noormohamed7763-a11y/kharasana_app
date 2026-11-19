@@ -23,6 +23,17 @@ class SecureStorageService {
   Future<void> saveRefreshToken(String refreshToken) =>
       _storage.write(key: _refreshTokenKey, value: refreshToken);
 
+  /// حفظ التوكن ورمز التجديد معاً لتقليل فجوة التزامن
+  Future<void> saveTokens({
+    required String token,
+    String? refreshToken,
+  }) async {
+    await _storage.write(key: _tokenKey, value: token);
+    if (refreshToken != null && refreshToken.isNotEmpty) {
+      await _storage.write(key: _refreshTokenKey, value: refreshToken);
+    }
+  }
+
   Future<void> saveSession({
     required String token,
     required String role,

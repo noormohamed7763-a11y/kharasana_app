@@ -21,6 +21,8 @@ class TripsRepositoryImpl implements TripsRepository {
       return Success(result);
     } on DioException catch (e) {
       return Error(mapDioError(e));
+    } on Failure catch (f) {
+      return Error(f);
     } catch (e, st) {
       AppLogger.error('TripsRepository', e, st, 'فشل جلب رحلات الطلب #$orderId');
       return const Error(UnknownFailure());
@@ -34,6 +36,8 @@ class TripsRepositoryImpl implements TripsRepository {
       return Success(result);
     } on DioException catch (e) {
       return Error(mapDioError(e));
+    } on Failure catch (f) {
+      return Error(f);
     } catch (e, st) {
       AppLogger.error('TripsRepository', e, st, 'فشل إنشاء رحلة للطلب #$orderId');
       return const Error(UnknownFailure());
@@ -47,6 +51,8 @@ class TripsRepositoryImpl implements TripsRepository {
       return Success(result);
     } on DioException catch (e) {
       return Error(mapDioError(e));
+    } on Failure catch (f) {
+      return Error(f);
     } catch (e, st) {
       AppLogger.error('TripsRepository', e, st, 'فشل إنشاء رحلات مجمعة للطلب #$orderId');
       return const Error(UnknownFailure());
@@ -60,6 +66,8 @@ class TripsRepositoryImpl implements TripsRepository {
       return const Success(null);
     } on DioException catch (e) {
       return Error(mapDioError(e));
+    } on Failure catch (f) {
+      return Error(f);
     } catch (e, st) {
       AppLogger.error('TripsRepository', e, st, 'فشل تحديث حالة الرحلة #$tripId');
       return const Error(UnknownFailure());
@@ -73,6 +81,8 @@ class TripsRepositoryImpl implements TripsRepository {
       return const Success(null);
     } on DioException catch (e) {
       return Error(mapDioError(e));
+    } on Failure catch (f) {
+      return Error(f);
     } catch (e, st) {
       AppLogger.error('TripsRepository', e, st, 'فشل حذف الرحلة #$tripId');
       return const Error(UnknownFailure());

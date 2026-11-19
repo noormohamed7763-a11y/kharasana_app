@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../network/dio_client.dart';
 import '../session/session_user.dart';
+import '../session/session_coordinator.dart';
 import '../storage/secure_storage_service.dart';
 import '../../features/authentication/data/datasources/auth_remote_data_source.dart';
 import '../../features/authentication/data/repositories/auth_repository_impl.dart';
@@ -46,7 +47,11 @@ final secureStorageProvider = Provider<SecureStorageService>((ref) {
 // ============================================================
 final dioClientProvider = Provider<Dio>((ref) {
   final secureStorage = ref.watch(secureStorageProvider);
-  return DioClient(secureStorage).dio;
+  return DioClient(
+    secureStorage,
+    onSessionExpired: () =>
+        ref.read(sessionCoordinatorProvider).terminateSession(notifyAuth: true),
+  ).dio;
 });
 
 // ============================================================
@@ -114,7 +119,7 @@ final tripsByOrderProvider = FutureProvider.autoDispose
       final result = await repository.getByOrder(orderId);
       return switch (result) {
         Success(data: final data) => data,
-        Error(failure: final failure) => throw Exception(failure.messageAr),
+        Error(failure: final failure) => throw failure,
       };
     });
 
