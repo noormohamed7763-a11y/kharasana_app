@@ -102,7 +102,7 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
               // Payment method dropdown
               DropdownButtonFormField<PaymentMethod>(
                 isExpanded: true,
-                value: _selectedMethod,
+                initialValue: _selectedMethod,
                 items: PaymentMethod.values
                     .map((method) => DropdownMenuItem<PaymentMethod>(
                           value: method,

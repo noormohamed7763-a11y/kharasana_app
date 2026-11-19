@@ -214,14 +214,15 @@ Failure mapDioError(DioException e) {
       switch (status) {
         case 400:
           if (dataMap != null) {
+            final String? errorCode = dataMap['errorCode']?.toString();
             final message = _extractMessage(dataMap);
             final fieldErrors = _extractFieldErrors(dataMap);
             if (fieldErrors != null && fieldErrors.isNotEmpty) {
               final errorsList = fieldErrors.values.expand((e) => e).join('\n');
-              return ValidationFailure(errorsList, fieldErrors: fieldErrors);
+              return ValidationFailure(errorsList, fieldErrors: fieldErrors, errorCode: errorCode);
             }
             if (message != null && message.isNotEmpty) {
-              return ValidationFailure(message);
+              return ValidationFailure(message, errorCode: errorCode);
             }
           }
           return const ValidationFailure('البيانات المدخلة غير صحيحة.');
@@ -232,16 +233,24 @@ Failure mapDioError(DioException e) {
         case 404:
           return const NotFoundFailure();
         case 409:
+          final String? errorCode = dataMap?['errorCode']?.toString();
           if (dataMap != null) {
             final message = _extractMessage(dataMap);
             if (message != null && message.isNotEmpty) {
-              return ValidationFailure(message);
+              return ValidationFailure(message, errorCode: errorCode);
             }
           }
-          return const ValidationFailure('البريد الإلكتروني أو رقم الهاتف مسجل بالفعل.');
+          return ValidationFailure('تعارض في البيانات.', errorCode: errorCode);
         case 500:
         default:
-          return const ServerFailure();
+          final String? errorCode = dataMap?['errorCode']?.toString();
+          final bool isRetryable = dataMap?['isRetryable'] == true;
+          final message = _extractMessage(dataMap);
+          return ServerFailure(
+            errorCode: errorCode ?? 'SERVER_ERROR',
+            isRetryable: isRetryable,
+            message: message,
+          );
       }
     case DioExceptionType.cancel:
       return const UnknownFailure();
