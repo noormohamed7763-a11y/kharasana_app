@@ -9,8 +9,10 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/utils/api_enums.dart';
+import '../../../../core/utils/app_format.dart';
 import '../../data/models/add_payment_dto.dart';
 import '../providers/add_payment_controller.dart';
+import '../providers/order_details_provider.dart';
 
 class AddPaymentScreen extends ConsumerStatefulWidget {
   final int orderId;
@@ -54,6 +56,9 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
     });
 
     final isLoading = ref.watch(addPaymentControllerProvider).isLoading;
+    final orderDetails = ref.exists(orderDetailsProvider(widget.orderId))
+        ? ref.watch(orderDetailsProvider(widget.orderId)).valueOrNull
+        : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -87,6 +92,48 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
+              if (orderDetails != null && orderDetails.remainingAmount > 0) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    border: Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      Text(
+                        'المتبقي على الطلب: ${AppFormat.money(orderDetails.remainingAmount)}',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: isLoading
+                            ? null
+                            : () {
+                                _amountController.text =
+                                    orderDetails.remainingAmount
+                                        .toStringAsFixed(0);
+                              },
+                        icon: const Icon(Icons.auto_fix_high_rounded, size: 16),
+                        label: const Text('تعبئة المتبقي'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
               AppTextField(
                 controller: _amountController,
                 label: 'المبلغ المدفوع (ر.ي)',

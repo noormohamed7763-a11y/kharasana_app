@@ -641,6 +641,41 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  // اختيارات سريعة للكميات الشائعة
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [10, 15, 20, 30, 50].map((preset) {
+                      final isSelected = draft.quantity == preset.toDouble();
+                      return ChoiceChip(
+                        label: Text(
+                          '$preset م³',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isSelected
+                                ? AppColors.white
+                                : AppColors.ink700,
+                          ),
+                        ),
+                        selected: isSelected,
+                        selectedColor: AppColors.primary,
+                        backgroundColor: AppColors.surfaceSubtle,
+                        side: BorderSide(
+                          color:
+                              isSelected ? AppColors.primary : AppColors.border,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) {
+                          _quantityCtrl.text = preset.toString();
+                          controller.updateDraft(
+                            (d) => d.copyWith(quantity: preset.toDouble()),
+                          );
+                        },
+                      );
+                    }).toList(),
+                  ),
                   const SizedBox(height: 14),
 
                   // تقدير التكلفة — يظهر بمجرد اختيار نوع الخرسانة
