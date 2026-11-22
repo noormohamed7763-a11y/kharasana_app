@@ -66,3 +66,7 @@ app.*.map.json
 *.zip
 *.bak
 backup_*
+
+# Duplicate backend copies
+/backend/
+/backend_shallow/

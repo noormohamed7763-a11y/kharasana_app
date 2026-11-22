@@ -36,8 +36,12 @@ class AddPaymentController extends StateNotifier<AsyncValue<void>> {
       case Success():
         _idempotencyKey = null; // إعادة تعيين المفتاح بعد نجاح الدفع
         // إبطال المزودات لتحديث واجهة تفاصيل الطلب وقائمة الطلبات فوراً
-        _ref.invalidate(orderDetailsProvider(orderId));
-        _ref.invalidate(ordersListControllerProvider);
+        if (_ref.exists(orderDetailsProvider(orderId))) {
+          _ref.invalidate(orderDetailsProvider(orderId));
+        }
+        if (_ref.exists(ordersListControllerProvider)) {
+          _ref.invalidate(ordersListControllerProvider);
+        }
         state = const AsyncValue.data(null);
         return true;
       case Error(:final failure):

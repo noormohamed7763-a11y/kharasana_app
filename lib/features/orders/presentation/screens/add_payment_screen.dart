@@ -24,7 +24,7 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
   final _amountController = TextEditingController();
   final _refNumberController = TextEditingController();
   final _notesController = TextEditingController();
-  PaymentMethod _selectedMethod = PaymentMethod.cash;
+  PaymentMethod _selectedMethod = PaymentMethod.kareemiTransfer;
 
   @override
   void dispose() {
@@ -104,6 +104,7 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
                 isExpanded: true,
                 initialValue: _selectedMethod,
                 items: PaymentMethod.values
+                    .where((method) => method != PaymentMethod.cash)
                     .map((method) => DropdownMenuItem<PaymentMethod>(
                           value: method,
                           child: Text(method.arabicLabel),

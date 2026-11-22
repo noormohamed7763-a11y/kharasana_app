@@ -24,7 +24,7 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
   String _searchQuery = '';
   String _selectedFilter = 'الكل';
 
-  final List<String> _filters = ['الكل', 'جديد', 'مجدول', 'قيد المراجعة', 'تم التسليم'];
+  final List<String> _filters = ['الكل', 'جديد', 'قيد المراجعة', 'مجدول', 'في الطريق', 'تم التسليم'];
 
   @override
   void initState() {
@@ -182,11 +182,14 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                       if (_selectedFilter == 'جديد') {
                         return order.status == OrderStatus.newOrder;
                       }
+                      if (_selectedFilter == 'قيد المراجعة') {
+                        return order.status == OrderStatus.pending || order.status == OrderStatus.approved;
+                      }
                       if (_selectedFilter == 'مجدول') {
                         return order.status == OrderStatus.scheduled;
                       }
-                      if (_selectedFilter == 'قيد المراجعة') {
-                        return order.status == OrderStatus.pending || order.status == OrderStatus.approved;
+                      if (_selectedFilter == 'في الطريق') {
+                        return order.status == OrderStatus.onTheWay;
                       }
                       if (_selectedFilter == 'تم التسليم') {
                         return order.status == OrderStatus.delivered || order.status == OrderStatus.closed;

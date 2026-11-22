@@ -71,6 +71,7 @@ class OrderDetailsDto {
   final int clientOrdersCount;
   final int factoryId;
   final String factoryName;
+  final String? factoryPhone;
   final int concreteTypeId;
   final String concreteTypeName;
   final int concreteStrength;
@@ -104,6 +105,10 @@ class OrderDetailsDto {
   final double? latitude;
   final double? longitude;
   final List<OrderPaymentDto> payments;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final DateTime? deliveredAt;
+  final DateTime? closedAt;
   final bool isStale;
 
   OrderDetailsDto({
@@ -115,6 +120,7 @@ class OrderDetailsDto {
     this.clientOrdersCount = 0,
     required this.factoryId,
     required this.factoryName,
+    this.factoryPhone,
     required this.concreteTypeId,
     required this.concreteTypeName,
     this.concreteStrength = 0,
@@ -148,6 +154,10 @@ class OrderDetailsDto {
     this.longitude,
     this.payments = const [],
     this.isManuallyPriced = false,
+    this.createdAt,
+    this.updatedAt,
+    this.deliveredAt,
+    this.closedAt,
     this.isStale = false,
   });
 
@@ -177,6 +187,7 @@ class OrderDetailsDto {
       clientOrdersCount: clientOrdersCount,
       factoryId: factoryId,
       factoryName: factoryName,
+      factoryPhone: factoryPhone,
       concreteTypeId: concreteTypeId,
       concreteTypeName: concreteTypeName,
       concreteStrength: concreteStrength,
@@ -210,6 +221,10 @@ class OrderDetailsDto {
       longitude: longitude,
       payments: payments,
       isManuallyPriced: isManuallyPriced,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      deliveredAt: deliveredAt,
+      closedAt: closedAt,
       isStale: isStale ?? this.isStale,
     );
   }
@@ -229,6 +244,7 @@ class OrderDetailsDto {
       clientOrdersCount: json['clientOrdersCount'] as int? ?? 0,
       factoryId: json['factoryId'] as int,
       factoryName: json['factoryName'] as String,
+      factoryPhone: json['factoryPhone'] as String?,
       concreteTypeId: json['concreteTypeId'] as int,
       concreteTypeName: json['concreteTypeName'] as String,
       concreteStrength: json['concreteStrength'] as int? ?? 0,
@@ -265,6 +281,18 @@ class OrderDetailsDto {
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),
       payments: paymentsList,
+      createdAt: json['createdAt'] != null
+          ? DateTime.tryParse(json['createdAt'] as String)
+          : null,
+      updatedAt: json['updatedAt'] != null
+          ? DateTime.tryParse(json['updatedAt'] as String)
+          : null,
+      deliveredAt: json['deliveredAt'] != null
+          ? DateTime.tryParse(json['deliveredAt'] as String)
+          : null,
+      closedAt: json['closedAt'] != null
+          ? DateTime.tryParse(json['closedAt'] as String)
+          : null,
     );
   }
 
@@ -278,6 +306,7 @@ class OrderDetailsDto {
       'clientOrdersCount': clientOrdersCount,
       'factoryId': factoryId,
       'factoryName': factoryName,
+      if (factoryPhone != null) 'factoryPhone': factoryPhone,
       'concreteTypeId': concreteTypeId,
       'concreteTypeName': concreteTypeName,
       'concreteStrength': concreteStrength,
@@ -311,6 +340,10 @@ class OrderDetailsDto {
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
       'payments': payments.map((p) => p.toJson()).toList(),
+      if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
+      if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
+      if (deliveredAt != null) 'deliveredAt': deliveredAt!.toIso8601String(),
+      if (closedAt != null) 'closedAt': closedAt!.toIso8601String(),
     };
   }
 }

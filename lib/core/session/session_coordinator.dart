@@ -58,9 +58,15 @@ class SessionCoordinator {
     }
 
     // 6. إبطال المزودات التي تحتوي على بيانات المستخدم
-    _ref.invalidate(driverStatusControllerProvider);
-    _ref.invalidate(sessionUserProvider);
-    _ref.invalidate(ordersListControllerProvider);
+    if (_ref.exists(driverStatusControllerProvider)) {
+      _ref.invalidate(driverStatusControllerProvider);
+    }
+    if (_ref.exists(sessionUserProvider)) {
+      _ref.invalidate(sessionUserProvider);
+    }
+    if (_ref.exists(ordersListControllerProvider)) {
+      _ref.invalidate(ordersListControllerProvider);
+    }
 
     // 7. إشعار حالة المصادقة AuthState
     if (notifyAuth) {

@@ -67,7 +67,7 @@ class OrderTimelineWidget extends StatelessWidget {
       );
     }
 
-    // المراحل الأربع المتتالية لطلب الخرسانة
+    // المراحل الخمس المتتالية لطلب الخرسانة
     final stages = [
       _TimelineStage(
         title: 'الإنشاء',
@@ -77,24 +77,25 @@ class OrderTimelineWidget extends StatelessWidget {
         isActive: currentStatus == OrderStatus.newOrder,
       ),
       _TimelineStage(
-        title: 'الجدولة',
-        subtitle: 'مجدول',
-        icon: Icons.calendar_month_outlined,
-        isCompleted: currentStatus == OrderStatus.approved ||
-            currentStatus == OrderStatus.onTheWay ||
-            currentStatus == OrderStatus.delivered ||
-            currentStatus == OrderStatus.closed,
-        isActive: currentStatus == OrderStatus.scheduled,
-      ),
-      _TimelineStage(
         title: 'المراجعة',
         subtitle: 'الموافقة',
         icon: Icons.fact_check_outlined,
         isCompleted: currentStatus == OrderStatus.approved ||
+            currentStatus == OrderStatus.scheduled ||
             currentStatus == OrderStatus.onTheWay ||
             currentStatus == OrderStatus.delivered ||
             currentStatus == OrderStatus.closed,
         isActive: currentStatus == OrderStatus.pending || currentStatus == OrderStatus.approved,
+      ),
+      _TimelineStage(
+        title: 'الجدولة',
+        subtitle: 'مجدول',
+        icon: Icons.calendar_month_outlined,
+        isCompleted: currentStatus == OrderStatus.scheduled ||
+            currentStatus == OrderStatus.onTheWay ||
+            currentStatus == OrderStatus.delivered ||
+            currentStatus == OrderStatus.closed,
+        isActive: currentStatus == OrderStatus.scheduled,
       ),
       _TimelineStage(
         title: 'الشحن',

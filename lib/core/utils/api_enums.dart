@@ -4,6 +4,7 @@ import '../theme/app_colors.dart';
 // ---------------- UserRole ----------------
 enum UserRole {
   admin,
+  factoryAdmin,
   factoryEmployee,
   driver,
   client;
@@ -11,6 +12,7 @@ enum UserRole {
   static UserRole fromApiString(String value) {
     return switch (value) {
       'Admin' => UserRole.admin,
+      'FactoryAdmin' => UserRole.factoryAdmin,
       'FactoryEmployee' => UserRole.factoryEmployee,
       'Driver' => UserRole.driver,
       'Client' => UserRole.client,
@@ -20,6 +22,7 @@ enum UserRole {
 
   String get arabicLabel => switch (this) {
         UserRole.admin => 'مدير النظام',
+        UserRole.factoryAdmin => 'مدير مصنع',
         UserRole.factoryEmployee => 'موظف مصنع',
         UserRole.driver => 'سائق',
         UserRole.client => 'عميل',
@@ -153,14 +156,14 @@ enum SlabType {
 // ---------------- OrderStatus ----------------
 enum OrderStatus {
   newOrder,
-  scheduled,
   pending,
   approved,
   rejected,
   cancelled,
   onTheWay,
   delivered,
-  closed;
+  closed,
+  scheduled;
 
   static OrderStatus fromApiValue(dynamic value) {
     if (value is int) {

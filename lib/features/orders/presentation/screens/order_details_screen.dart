@@ -585,7 +585,11 @@ class OrderDetailsScreen extends ConsumerWidget {
                   // زرار التواصل السريع مع المصنع
                   _ContactBar(
                     factoryName: order.factoryName,
-                    phone: order.clientPhone,
+                    phone: order.factoryPhone ??
+                        ref
+                            .watch(factoryByIdProvider(order.factoryId))
+                            .valueOrNull
+                            ?.phone,
                   ),
                   const SizedBox(height: AppSpacing.lg),
                 ],

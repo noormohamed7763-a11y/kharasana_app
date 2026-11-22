@@ -72,6 +72,7 @@ class _DriverOrderDetailsScreenState
           }
         }
         ref.invalidate(orderDetailsProvider(widget.orderId));
+        ref.invalidate(tripsByOrderProvider(widget.orderId));
         ref.invalidate(driverOrdersProvider);
         messenger.showSnackBar(SnackBar(content: Text(successMessage)));
       case Error(failure: final failure):
@@ -220,7 +221,10 @@ class _DriverOrderDetailsScreenState
         error: (error, __) => ErrorStateView(
           // سبب الفشل كما جاء من الطبقة الدنيا، لا نصّ واحد لكل الأسباب.
           message: failureMessage(error),
-          onRetry: () => ref.invalidate(orderDetailsProvider(widget.orderId)),
+          onRetry: () {
+            ref.invalidate(orderDetailsProvider(widget.orderId));
+            ref.invalidate(tripsByOrderProvider(widget.orderId));
+          },
         ),
         data: (order) => SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -563,6 +567,113 @@ class _DriverOrderDetailsScreenState
                 ],
               ),
 
+              // 4.5 Scheduled Mixer Trips Breakdown
+              ref.watch(tripsByOrderProvider(order.orderId)).when(
+                    loading: () => const SizedBox.shrink(),
+                    error: (_, __) => const SizedBox.shrink(),
+                    data: (trips) {
+                      if (trips.isEmpty) return const SizedBox.shrink();
+                      return Column(
+                        children: [
+                          const SizedBox(height: 14),
+                          _SectionCard(
+                            title: 'رحلات الخلاطات المجدولة للطلب',
+                            icon: Icons.local_shipping_outlined,
+                            children: trips.asMap().entries.map((entry) {
+                              final idx = entry.key;
+                              final trip = entry.value;
+                              final pumpLabel = trip.hasPump
+                                  ? (trip.pumpDriverName != null
+                                      ? 'مضخة: ${trip.pumpDriverName}'
+                                      : 'بمضخة')
+                                  : null;
+                              return Padding(
+                                padding: EdgeInsets.only(
+                                  bottom: idx < trips.length - 1 ? 10 : 0,
+                                ),
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surfaceAlt,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: AppColors.border),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            'رحلة #${trip.sequence}',
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 14,
+                                              color: AppColors.ink900,
+                                            ),
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: trip.status ==
+                                                      TripStatus.completed
+                                                  ? AppColors.successBg
+                                                  : AppColors.infoBg,
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Text(
+                                              trip.status.arabicLabel,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                                color: trip.status ==
+                                                        TripStatus.completed
+                                                    ? AppColors.success
+                                                    : AppColors.info,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+                                      _InfoRow(
+                                        label: 'الكمية',
+                                        value: AppFormat.cubicMetres(
+                                          trip.quantity,
+                                        ),
+                                      ),
+                                      if (trip.truckPlate != null &&
+                                          trip.truckPlate!.isNotEmpty) ...[
+                                        const SizedBox(height: 4),
+                                        _InfoRow(
+                                          label: 'لوحة الخلاطة',
+                                          value: trip.truckPlate!,
+                                        ),
+                                      ],
+                                      if (pumpLabel != null) ...[
+                                        const SizedBox(height: 4),
+                                        _InfoRow(
+                                          label: 'المضخة',
+                                          value: pumpLabel,
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+
               // 5. Notes
               if (order.notes != null && order.notes!.isNotEmpty) ...[
                 const SizedBox(height: 14),
@@ -639,7 +750,7 @@ class _DeliveryAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return switch (status) {
-      OrderStatus.approved => SizedBox(
+      OrderStatus.approved || OrderStatus.scheduled => SizedBox(
         height: 52,
         child: ElevatedButton.icon(
           onPressed: isLoading ? null : onStartDelivery,

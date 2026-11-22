@@ -239,6 +239,7 @@ class _LoginModalSheetState extends ConsumerState<_LoginModalSheet> {
               Navigator.of(context).pop();
               context.go(AppRoutes.clientHome);
             case UserRole.admin:
+            case UserRole.factoryAdmin:
             case UserRole.factoryEmployee:
               // إنهاء الجلسة: إبقاؤها يعني توكن صالحاً بلا واجهة تستخدمه.
               ref.read(authControllerProvider.notifier).logout();

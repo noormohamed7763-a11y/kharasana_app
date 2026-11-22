@@ -27,7 +27,7 @@ class DioClient {
     _refreshDio = refreshDio;
 
     _dio.interceptors.add(
-      QueuedInterceptorsWrapper(
+      InterceptorsWrapper(
         onRequest: (options, handler) async {
           // Add token if not already present
           if (!options.headers.containsKey('Authorization')) {
@@ -240,7 +240,7 @@ Failure mapDioError(DioException e) {
               return ValidationFailure(message, errorCode: errorCode);
             }
           }
-          return ValidationFailure('تعارض في البيانات.', errorCode: errorCode);
+          return ValidationFailure('البريد الإلكتروني أو رقم الهاتف مسجل بالفعل.', errorCode: errorCode);
         case 500:
         default:
           final String? errorCode = dataMap?['errorCode']?.toString();

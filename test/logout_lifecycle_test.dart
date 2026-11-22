@@ -4,11 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kharasana_app/core/providers/core_providers.dart';
 import 'package:kharasana_app/core/session/session_coordinator.dart';
 import 'package:kharasana_app/core/storage/secure_storage_service.dart';
+import 'package:kharasana_app/core/utils/result.dart';
 import 'package:kharasana_app/features/authentication/presentation/providers/auth_controller.dart';
 import 'package:kharasana_app/features/authentication/presentation/providers/auth_state.dart';
 import 'package:kharasana_app/features/driver/presentation/providers/driver_status_controller.dart';
 import 'package:kharasana_app/features/orders/data/datasources/orders_local_data_source.dart';
 import 'package:kharasana_app/features/orders/data/models/order_summary_dto.dart';
+import 'package:kharasana_app/features/users/data/models/user_dto.dart';
+import 'package:kharasana_app/features/users/domain/repositories/profile_repository.dart';
 import 'package:kharasana_app/core/utils/api_enums.dart';
 
 class _MockSecureStorage extends SecureStorageService {
@@ -49,6 +52,17 @@ class _MockSecureStorage extends SecureStorageService {
   }
 
   @override
+  Future<int?> readDriverStatus() async {
+    final raw = data['kharasana_driver_status'];
+    return raw != null ? int.tryParse(raw) : null;
+  }
+
+  @override
+  Future<void> saveDriverStatus(int statusIndex) async {
+    data['kharasana_driver_status'] = statusIndex.toString();
+  }
+
+  @override
   Future<void> clearSession() async {
     data.clear();
   }
@@ -56,6 +70,26 @@ class _MockSecureStorage extends SecureStorageService {
   @override
   Future<bool> hasActiveSession() async =>
       data.containsKey('kharasana_jwt_token');
+}
+
+class _MockProfileRepository implements ProfileRepository {
+  @override
+  Future<Result<void>> updateDriverStatus(int userId, DriverStatus status) async =>
+      const Success<void>(null);
+
+  @override
+  Future<Result<UserDto>> getMyProfile() => throw UnimplementedError();
+
+  @override
+  Future<Result<void>> updateMyProfile({
+    String? fullName,
+    String? phone,
+    String? whatsApp,
+  }) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> logout() async {}
 }
 
 class _MockLocalDataSource extends OrdersLocalDataSource {
@@ -115,6 +149,7 @@ void main() {
       overrides: [
         secureStorageProvider.overrideWithValue(mockStorage),
         ordersLocalDataSourceProvider.overrideWithValue(mockLocalDataSource),
+        profileRepositoryProvider.overrideWithValue(_MockProfileRepository()),
       ],
     );
 

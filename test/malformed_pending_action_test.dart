@@ -160,7 +160,10 @@ void main() {
     expect(updated.isBlocked, isFalse); // لا يزال غير محظور لأنه خطأ قابل للمحاولة
 
     // محاكاة وصول عداد المحاولات إلى الحد الأقصى (5)
-    await ds.updatePendingAction(updated.copyWith(retryCount: 4));
+    await ds.updatePendingAction(updated.copyWith(
+      retryCount: 4,
+      lastAttemptAt: DateTime.now().subtract(const Duration(minutes: 2)),
+    ));
     await syncService.sync();
 
     updated = (await ds.getPendingActions()).first;

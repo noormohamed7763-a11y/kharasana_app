@@ -238,6 +238,7 @@ class DriverHomeScreen extends ConsumerWidget {
     final rest = <OrderSummaryDto>[];
     for (final order in orders) {
       final isActive = order.status == OrderStatus.approved ||
+          order.status == OrderStatus.scheduled ||
           order.status == OrderStatus.onTheWay;
       (isActive ? active : rest).add(order);
     }
