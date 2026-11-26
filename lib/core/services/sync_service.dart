@@ -4,6 +4,9 @@ import '../utils/app_logger.dart';
 import '../../features/orders/data/datasources/pending_actions_data_source.dart';
 import '../../features/orders/domain/repositories/orders_repository.dart';
 import '../../features/orders/data/models/create_order_dto.dart';
+import '../../features/trips/data/models/update_trip_status_dto.dart';
+import '../../features/trips/domain/repositories/trips_repository.dart';
+import '../../core/utils/api_enums.dart';
 import '../../core/utils/result.dart';
 import '../../features/orders/presentation/providers/order_creation_controller.dart';
 import '../../core/providers/core_providers.dart';
@@ -11,6 +14,7 @@ import '../../core/providers/core_providers.dart';
 class SyncService {
   final OrdersRepository _repository;
   final PendingActionsDataSource _pendingActions;
+  final TripsRepository? _tripsRepository;
   final Future<List<ConnectivityResult>> Function() _checkConnectivity;
   final Future<int?> Function() _readCurrentUserId;
   bool _isSyncing = false;
@@ -20,9 +24,11 @@ class SyncService {
   SyncService(
     this._repository,
     this._pendingActions, {
+    TripsRepository? tripsRepository,
     Future<List<ConnectivityResult>> Function()? checkConnectivity,
     Future<int?> Function()? readCurrentUserId,
-  })  : _checkConnectivity =
+  })  : _tripsRepository = tripsRepository,
+        _checkConnectivity =
             checkConnectivity ?? Connectivity().checkConnectivity,
         _readCurrentUserId = readCurrentUserId ?? _noCurrentUser;
 
@@ -55,7 +61,13 @@ class SyncService {
         }
         if (ownerUserId != currentUserId) continue;
 
-        if (action.actionType != 'create_order') {
+        const supportedActions = {
+          'create_order',
+          'start_delivery',
+          'deliver_order',
+          'update_trip_status',
+        };
+        if (!supportedActions.contains(action.actionType)) {
           await _pendingActions.updatePendingAction(action.copyWith(
             failureMessage: 'نوع العملية غير مدعوم للمزامنة.',
             isBlocked: true,
@@ -81,12 +93,33 @@ class SyncService {
         }
 
         try {
-          final dto = CreateOrderDto.fromJson(action.payload);
-          // الحفاظ على نفس الـ idempotencyKey أثناء إعادة المحاولة
-          final result = await _repository.createOrder(
-            dto,
-            idempotencyKey: action.id,
-          );
+          late final Result<dynamic> result;
+          switch (action.actionType) {
+            case 'create_order':
+              final dto = CreateOrderDto.fromJson(action.payload);
+              result = await _repository.createOrder(
+                dto,
+                idempotencyKey: action.id,
+              );
+            case 'start_delivery':
+              final orderId = action.payload['orderId'] as int;
+              result = await _repository.startDelivery(orderId);
+            case 'deliver_order':
+              final orderId = action.payload['orderId'] as int;
+              result = await _repository.deliverOrder(orderId);
+            case 'update_trip_status':
+              final tripsRepo = _tripsRepository;
+              if (tripsRepo == null) {
+                throw StateError('TripsRepository غير مهيأ لمزامنة حالة الرحلة.');
+              }
+              final tripId = action.payload['tripId'] as int;
+              final status = TripStatus.fromApiValue(action.payload['status']);
+              final notes = action.payload['notes'] as String?;
+              result = await tripsRepo.updateStatus(
+                tripId,
+                UpdateTripStatusDto(status: status, notes: notes),
+              );
+          }
 
           switch (result) {
             case Success():
@@ -136,5 +169,6 @@ class SyncService {
 final syncServiceProvider = Provider((ref) => SyncService(
       ref.watch(ordersRepositoryProvider),
       ref.watch(pendingActionsDataSourceProvider),
+      tripsRepository: ref.watch(tripsRepositoryProvider),
       readCurrentUserId: ref.watch(secureStorageProvider).readUserId,
     ));

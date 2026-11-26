@@ -78,4 +78,14 @@ class UsersRemoteDataSource {
       data: {'driverStatus': status.toApiValue()},
     );
   }
+
+  // ============================================================
+  // ✅ تحديث رمز إشعارات Firebase Cloud Messaging
+  // ============================================================
+  Future<void> updateFcmToken(String fcmToken) async {
+    await _dio.put(
+      ApiEndpoints.myFcmToken,
+      data: {'fcmToken': fcmToken},
+    );
+  }
 }

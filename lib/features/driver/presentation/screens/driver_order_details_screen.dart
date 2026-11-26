@@ -16,6 +16,7 @@ import '../../../../core/widgets/status_badge.dart';
 import '../../../orders/presentation/providers/order_details_provider.dart';
 import '../../../orders/data/models/order_details_dto.dart';
 import '../../../orders/presentation/widgets/official_bond_dialog.dart';
+import '../../../trips/data/models/update_trip_status_dto.dart';
 import '../providers/driver_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/app_format.dart';
@@ -123,6 +124,23 @@ class _DriverOrderDetailsScreenState
           .stopTracking(orderId: widget.orderId);
     },
   );
+
+  TripStatus? _nextTripStatus(TripStatus current) => switch (current) {
+        TripStatus.scheduled => TripStatus.departed,
+        TripStatus.departed => TripStatus.onTheWay,
+        TripStatus.onTheWay => TripStatus.atSite,
+        TripStatus.atSite => TripStatus.unloaded,
+        TripStatus.unloaded => TripStatus.completed,
+        _ => null,
+      };
+
+  Future<void> _advanceTripStatus(int tripId, TripStatus nextStatus) =>
+      _runAction(
+        () => ref
+            .read(tripsRepositoryProvider)
+            .updateStatus(tripId, UpdateTripStatusDto(status: nextStatus)),
+        'تم تحديث حالة الرحلة إلى: ${nextStatus.arabicLabel}',
+      );
 
   Future<void> _callClient(String phone) async {
     final uri = Uri(scheme: 'tel', path: phone);
@@ -669,6 +687,28 @@ class _DriverOrderDetailsScreenState
                                         _InfoRow(
                                           label: 'المضخة',
                                           value: pumpLabel,
+                                        ),
+                                      ],
+                                      if (_nextTripStatus(trip.status)
+                                          case final nextStatus?) ...[
+                                        const SizedBox(height: 10),
+                                        SizedBox(
+                                          width: double.infinity,
+                                          child: OutlinedButton.icon(
+                                            onPressed: _isActionInProgress
+                                                ? null
+                                                : () => _advanceTripStatus(
+                                                      trip.tripId,
+                                                      nextStatus,
+                                                    ),
+                                            icon: const Icon(
+                                              Icons.arrow_circle_left_outlined,
+                                              size: 18,
+                                            ),
+                                            label: Text(
+                                              'تحديث الرحلة: ${nextStatus.arabicLabel}',
+                                            ),
+                                          ),
                                         ),
                                       ],
                                     ],

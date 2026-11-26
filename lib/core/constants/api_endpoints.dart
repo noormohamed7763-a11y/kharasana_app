@@ -24,6 +24,7 @@ class ApiEndpoints {
   // ---- Users ----
   static String userById(int id) => '/Users/$id';
   static const String myProfile = '/Users/me';
+  static const String myFcmToken = '/Users/me/fcm-token';
   static String driverStatus(int id) => '/Users/$id/driver-status';
 
   // ---- Trips ----

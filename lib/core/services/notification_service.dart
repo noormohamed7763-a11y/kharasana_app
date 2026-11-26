@@ -10,11 +10,14 @@ class NotificationService {
   StreamSubscription<String>? _tokenRefreshSubscription;
 
   void Function(int orderId)? onOrderNotificationTapped;
+  Future<void> Function(String token)? onTokenAvailable;
 
   Future<void> initialize({
     void Function(int orderId)? onOrderTapped,
+    Future<void> Function(String token)? onTokenSync,
   }) async {
     onOrderNotificationTapped = onOrderTapped;
+    onTokenAvailable = onTokenSync;
 
     try {
       if (Firebase.apps.isEmpty) {
@@ -43,16 +46,18 @@ class NotificationService {
         );
       }
 
-      // 2. الحصول على رمز الجهاز (Token)
+      // 2. الحصول على رمز الجهاز (Token) وإرساله للخادم
       final token = await _messaging!.getToken();
       if (token != null) {
         AppLogger.info('NotificationService', 'تم الحصول على رمز FCM بنجاح');
+        await _syncTokenSafely(token);
       }
 
       // 3. الاستماع لتحديثات الرمز (Token Refresh)
       await _tokenRefreshSubscription?.cancel();
       _tokenRefreshSubscription = _messaging!.onTokenRefresh.listen((newToken) {
         AppLogger.info('NotificationService', 'تم تحديث رمز FCM للجهاز');
+        _syncTokenSafely(newToken);
       });
 
       // 4. الاستماع للتنبيهات أثناء فتح التطبيق (Foreground)
@@ -95,6 +100,15 @@ class NotificationService {
       if (orderId != null && onOrderNotificationTapped != null) {
         onOrderNotificationTapped!(orderId);
       }
+    }
+  }
+
+  Future<void> _syncTokenSafely(String token) async {
+    if (onTokenAvailable == null) return;
+    try {
+      await onTokenAvailable!(token);
+    } catch (e, st) {
+      AppLogger.error('NotificationService', e, st, 'تعذّر مزامنة رمز FCM مع الخادم');
     }
   }
 
