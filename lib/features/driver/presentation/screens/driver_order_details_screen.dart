@@ -84,12 +84,15 @@ class _DriverOrderDetailsScreenState
     final granted = await LocationPermissionHandler.requestLocationPermission(
       context,
     );
-    if (!mounted || !granted) return;
+    if (!mounted) return;
 
     await _runAction(
       () => ref.read(ordersRepositoryProvider).startDelivery(widget.orderId),
-      'تم بدء التوصيل بنجاح',
+      granted
+          ? 'تم بدء التوصيل وتفعيل التتبع بنجاح'
+          : 'تم بدء التوصيل بدون تتبع GPS (يمكنك تفعيل الموقع من الإعدادات)',
       onSuccess: () async {
+        if (!granted) return;
         if (defaultTargetPlatform == TargetPlatform.android && !kIsWeb) {
           final hasSession = await ref
               .read(secureStorageProvider)
@@ -138,7 +141,12 @@ class _DriverOrderDetailsScreenState
   }
 
   Future<void> _whatsappClient(String phone, String orderNumber) async {
-    final cleaned = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    var cleaned = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (cleaned.startsWith('00967')) {
+      cleaned = cleaned.substring(2);
+    } else if (cleaned.startsWith('0') && cleaned.length == 10) {
+      cleaned = '967${cleaned.substring(1)}';
+    }
     final intl = cleaned.startsWith('967') ? cleaned : '967$cleaned';
     final text = Uri.encodeComponent(
       'مرحباً، معك سائق خلاطة الخرسانة بخصوص الطلب رقم #$orderNumber',
