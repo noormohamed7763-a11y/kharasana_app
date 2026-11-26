@@ -174,9 +174,17 @@ class DioClient {
       // Unexpected response – treat as session expiration
       await _handleSessionExpired();
       return null;
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      AppLogger.warning('DioClient', 'فشل تجديد توكن الجلسة تلقائياً (status=$status): $e');
+      // لا تُسقِط جلسة المستخدم عند انقطاع الإنترنت المؤقت في اليمن؛
+      // تُنهى الجلسة فقط إذا رفض الخادم رمز التجديد صراحةً (400/401/403).
+      if (status == 400 || status == 401 || status == 403) {
+        await _handleSessionExpired();
+      }
+      return null;
     } catch (e) {
-      AppLogger.warning('DioClient', 'فشل تجديد توكن الجلسة تلقائياً: $e');
-      await _handleSessionExpired();
+      AppLogger.warning('DioClient', 'فشل غير متوقع أثناء تجديد توكن الجلسة: $e');
       return null;
     }
   }

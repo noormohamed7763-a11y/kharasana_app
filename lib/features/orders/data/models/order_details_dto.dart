@@ -33,17 +33,43 @@ class OrderPaymentDto {
       orderId: json['orderId'] as int,
       paymentDate: DateTime.parse(json['paymentDate'] as String),
       amount: (json['amount'] as num).toDouble(),
-      paymentMethod: PaymentMethod.fromApiValue(json['paymentMethod'] as int),
+      paymentMethod: PaymentMethod.fromApiValue(json['paymentMethod']),
       paymentMethodDisplay: json['paymentMethodDisplay'] as String? ?? '',
       referenceNo: json['referenceNo'] as String?,
       notes: json['notes'] as String?,
-      verificationStatus: json['verificationStatus']?.toString(),
+      verificationStatus: _normalizeVerificationStatus(json['verificationStatus']),
       verificationNotes: json['verificationNotes'] as String?,
       verifiedAt: json['verifiedAt'] != null
           ? DateTime.tryParse(json['verifiedAt'] as String)
           : null,
     );
   }
+
+  /// يُطبّع حالة التحقق سواء وردت كرقم من الباكند (0..3) أو نص
+  static String? _normalizeVerificationStatus(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is int) {
+      return switch (raw) {
+        0 => 'NotApplicable',
+        1 => 'PendingVerification',
+        2 => 'Verified',
+        3 => 'Rejected',
+        _ => raw.toString(),
+      };
+    }
+    final str = raw.toString().trim();
+    return switch (str) {
+      '0' => 'NotApplicable',
+      '1' => 'PendingVerification',
+      '2' => 'Verified',
+      '3' => 'Rejected',
+      _ => str,
+    };
+  }
+
+  bool get isRejected =>
+      verificationStatus?.toLowerCase() == 'rejected' ||
+      verificationStatus == '3';
 
   Map<String, dynamic> toJson() {
     return {
@@ -164,9 +190,9 @@ class OrderDetailsDto {
   bool get isPriced => unitPrice != null;
   bool get hasDriverAssigned => driverId != null;
 
-  /// يُستبعد من إجمالي المدفوعات أي دفعة تم رفضها رسمياً (Rejected)
+  /// يُستبعد من إجمالي المدفوعات أي دفعة تم رفضها رسمياً (Rejected / 3)
   double get paidAmount => payments
-      .where((p) => p.verificationStatus?.toLowerCase() != 'rejected')
+      .where((p) => !p.isRejected)
       .fold(0.0, (sum, p) => sum + p.amount);
 
   double get remainingAmount {
@@ -271,7 +297,7 @@ class OrderDetailsDto {
           ? DateTime.tryParse(json['pouringDate'] as String)
           : null,
       transportMethod:
-          TransportMethod.fromApiValue(json['transportMethod'] as int),
+          TransportMethod.fromApiValue(json['transportMethod']),
       driverId: json['driverId'] as int?,
       driverName: json['driverName'] as String?,
       driverPhone: json['driverPhone'] as String?,

@@ -155,4 +155,42 @@ void main() {
     final retryKey = mockRepo.recordedIdempotencyKeys[1];
     expect(retryKey, equals(firstKey)); // تطابق تام للمفتاح لمنع التكرار البنكي
   });
+
+  test('استبعاد الدفعة المرفوضة عندما يرسلها الباكند كرقم صحيح (3 = Rejected)', () {
+    final json = {
+      'id': 5,
+      'orderId': 1,
+      'paymentDate': '2026-11-27T00:00:00Z',
+      'amount': 250000,
+      'paymentMethod': 2,
+      'paymentMethodDisplay': 'حوالة كريمي',
+      'verificationStatus': 3, // Rejected in C# enum
+    };
+    final payment = OrderPaymentDto.fromJson(json);
+    expect(payment.isRejected, isTrue);
+    expect(payment.verificationStatus, 'Rejected');
+
+    final order = OrderDetailsDto(
+      orderId: 1,
+      orderNumber: 'ORD-2026-001',
+      clientId: 1,
+      clientName: 'عميل',
+      clientPhone: '777123456',
+      factoryId: 1,
+      factoryName: 'مصنع',
+      concreteTypeId: 1,
+      concreteTypeName: 'C25',
+      slabType: SlabType.roof,
+      quantity: 10,
+      needPump: false,
+      unitPrice: 50000,
+      totalPrice: 500000,
+      netAmount: 500000,
+      transportMethod: TransportMethod.factoryTransport,
+      status: OrderStatus.approved,
+      payments: [payment],
+    );
+    expect(order.paidAmount, 0.0);
+    expect(order.remainingAmount, 500000.0);
+  });
 }

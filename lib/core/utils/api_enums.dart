@@ -90,8 +90,22 @@ enum TransportMethod {
   factoryTransport,
   clientOwnTransport;
 
-  static TransportMethod fromApiValue(int value) =>
-      TransportMethod.values[value];
+  static TransportMethod fromApiValue(dynamic value) {
+    if (value is int && value >= 0 && value < TransportMethod.values.length) {
+      return TransportMethod.values[value];
+    }
+    if (value is String) {
+      final asInt = int.tryParse(value);
+      if (asInt != null && asInt >= 0 && asInt < TransportMethod.values.length) {
+        return TransportMethod.values[asInt];
+      }
+      return switch (value.trim().toLowerCase()) {
+        'clientowntransport' => TransportMethod.clientOwnTransport,
+        _ => TransportMethod.factoryTransport,
+      };
+    }
+    return TransportMethod.factoryTransport;
+  }
   int toApiValue() => index;
 
   String get arabicLabel => switch (this) {
@@ -451,7 +465,7 @@ enum Admixture {
         _ => none,
       };
     }
-    return plasticizer;
+    return none;
   }
 
   int toApiValue() => index;
