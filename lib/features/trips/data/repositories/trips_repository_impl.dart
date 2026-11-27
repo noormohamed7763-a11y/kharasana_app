@@ -24,7 +24,8 @@ class TripsRepositoryImpl implements TripsRepository {
     } on Failure catch (f) {
       return Error(f);
     } catch (e, st) {
-      AppLogger.error('TripsRepository', e, st, 'فشل جلب رحلات الطلب #$orderId');
+      AppLogger.error(
+          'TripsRepository', e, st, 'فشل جلب رحلات الطلب #$orderId');
       return const Error(UnknownFailure());
     }
   }
@@ -39,13 +40,15 @@ class TripsRepositoryImpl implements TripsRepository {
     } on Failure catch (f) {
       return Error(f);
     } catch (e, st) {
-      AppLogger.error('TripsRepository', e, st, 'فشل إنشاء رحلة للطلب #$orderId');
+      AppLogger.error(
+          'TripsRepository', e, st, 'فشل إنشاء رحلة للطلب #$orderId');
       return const Error(UnknownFailure());
     }
   }
 
   @override
-  Future<Result<List<TripDto>>> createBatch(int orderId, CreateTripsBatchDto dto) async {
+  Future<Result<List<TripDto>>> createBatch(
+      int orderId, CreateTripsBatchDto dto) async {
     try {
       final result = await _remote.createBatch(orderId, dto);
       return Success(result);
@@ -54,7 +57,8 @@ class TripsRepositoryImpl implements TripsRepository {
     } on Failure catch (f) {
       return Error(f);
     } catch (e, st) {
-      AppLogger.error('TripsRepository', e, st, 'فشل إنشاء رحلات مجمعة للطلب #$orderId');
+      AppLogger.error(
+          'TripsRepository', e, st, 'فشل إنشاء رحلات مجمعة للطلب #$orderId');
       return const Error(UnknownFailure());
     }
   }
@@ -69,7 +73,8 @@ class TripsRepositoryImpl implements TripsRepository {
     } on Failure catch (f) {
       return Error(f);
     } catch (e, st) {
-      AppLogger.error('TripsRepository', e, st, 'فشل تحديث حالة الرحلة #$tripId');
+      AppLogger.error(
+          'TripsRepository', e, st, 'فشل تحديث حالة الرحلة #$tripId');
       return const Error(UnknownFailure());
     }
   }

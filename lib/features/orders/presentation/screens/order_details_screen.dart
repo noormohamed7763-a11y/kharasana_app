@@ -53,10 +53,10 @@ class OrderDetailsScreen extends ConsumerWidget {
               order.latitude != null && order.longitude != null;
           final hasSiteData =
               (order.siteArea != null && order.siteArea!.isNotEmpty) ||
-              (order.landmarks != null && order.landmarks!.isNotEmpty) ||
-              (order.siteDescription != null &&
-                  order.siteDescription!.isNotEmpty) ||
-              hasCoordinates;
+                  (order.landmarks != null && order.landmarks!.isNotEmpty) ||
+                  (order.siteDescription != null &&
+                      order.siteDescription!.isNotEmpty) ||
+                  hasCoordinates;
 
           return RefreshIndicator(
             onRefresh: () async =>
@@ -127,7 +127,8 @@ class OrderDetailsScreen extends ConsumerWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => OfficialBondDialog.show(context, order),
                       icon: const Icon(Icons.receipt_long_outlined, size: 20),
-                      label: const Text('سند طلب الخرسانة الرسمي (النموذج المعتمد)'),
+                      label: const Text(
+                          'سند طلب الخرسانة الرسمي (النموذج المعتمد)'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.primary,
                         side: const BorderSide(color: AppColors.primary),
@@ -310,9 +311,7 @@ class OrderDetailsScreen extends ConsumerWidget {
 
                   // قائمة الرحلات
                   const _SectionTitle('الرحلات المنفذة'),
-                  ref
-                      .watch(tripsByOrderProvider(order.orderId))
-                      .when(
+                  ref.watch(tripsByOrderProvider(order.orderId)).when(
                         loading: () => const Center(
                           child: Padding(
                             padding: EdgeInsets.all(AppSpacing.md),
@@ -348,8 +347,8 @@ class OrderDetailsScreen extends ConsumerWidget {
                                         isBold: true,
                                         textColor:
                                             trip.status == TripStatus.completed
-                                            ? AppColors.success
-                                            : AppColors.primary,
+                                                ? AppColors.success
+                                                : AppColors.primary,
                                       ),
                                       _InfoRow(
                                         'الكمية',
@@ -398,8 +397,8 @@ class OrderDetailsScreen extends ConsumerWidget {
                       order.netAmount != null
                           ? AppFormat.money(order.netAmount!)
                           : order.totalPrice != null
-                          ? AppFormat.money(order.totalPrice!)
-                          : 'قيد التحديد',
+                              ? AppFormat.money(order.totalPrice!)
+                              : 'قيد التحديد',
                       isBold: true,
                     ),
                     if (order.paidAmount > 0 || order.remainingAmount > 0) ...[
@@ -477,7 +476,8 @@ class OrderDetailsScreen extends ConsumerWidget {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: statusColor.withValues(alpha: 0.12),
+                                      color:
+                                          statusColor.withValues(alpha: 0.12),
                                       borderRadius:
                                           BorderRadius.circular(AppRadius.sm),
                                       border: Border.all(color: statusColor),

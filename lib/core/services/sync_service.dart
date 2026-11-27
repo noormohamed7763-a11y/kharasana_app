@@ -78,7 +78,8 @@ class SyncService {
         // تطبيق خوارزمية Exponential Backoff قبل إعادة المحاولة
         if (action.lastAttemptAt != null && action.retryCount > 0) {
           final backoffSeconds = (1 << action.retryCount).clamp(1, 60);
-          if (now.difference(action.lastAttemptAt!).inSeconds < backoffSeconds) {
+          if (now.difference(action.lastAttemptAt!).inSeconds <
+              backoffSeconds) {
             continue;
           }
         }
@@ -110,7 +111,8 @@ class SyncService {
             case 'update_trip_status':
               final tripsRepo = _tripsRepository;
               if (tripsRepo == null) {
-                throw StateError('TripsRepository غير مهيأ لمزامنة حالة الرحلة.');
+                throw StateError(
+                    'TripsRepository غير مهيأ لمزامنة حالة الرحلة.');
               }
               final tripId = action.payload['tripId'] as int;
               final status = TripStatus.fromApiValue(action.payload['status']);

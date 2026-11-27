@@ -80,12 +80,14 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 24),
+                    const Icon(Icons.info_outline_rounded,
+                        color: AppColors.primary, size: 24),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
                         'يتم تسجيل الدفعة وإرسالها لإدارة المصنع للتحقق والمطابقة قبل اعتمادها نهائياً.',
-                        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                        style: AppTextStyles.bodySmall
+                            .copyWith(color: AppColors.textSecondary),
                       ),
                     ),
                   ],
@@ -122,9 +124,9 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
                         onPressed: isLoading
                             ? null
                             : () {
-                                _amountController.text =
-                                    orderDetails.remainingAmount
-                                        .toStringAsFixed(0);
+                                _amountController.text = orderDetails
+                                    .remainingAmount
+                                    .toStringAsFixed(0);
                               },
                         icon: const Icon(Icons.auto_fix_high_rounded, size: 16),
                         label: const Text('تعبئة المتبقي'),
@@ -182,17 +184,20 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
               ),
               const SizedBox(height: AppSpacing.xl),
               PrimaryButton(
-                label: isLoading ? 'جاري تسجيل الدفعة...' : 'تأكيد وإرسال الدفعة',
+                label:
+                    isLoading ? 'جاري تسجيل الدفعة...' : 'تأكيد وإرسال الدفعة',
                 isLoading: isLoading,
                 onPressed: isLoading
                     ? null
                     : () async {
-                        final rawAmount = _amountController.text.replaceAll(',', '').trim();
+                        final rawAmount =
+                            _amountController.text.replaceAll(',', '').trim();
                         final amount = double.tryParse(rawAmount);
                         if (amount == null || amount <= 0) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('الرجاء إدخال مبلغ صحيح أكبر من الصفر'),
+                              content:
+                                  Text('الرجاء إدخال مبلغ صحيح أكبر من الصفر'),
                               backgroundColor: AppColors.error,
                             ),
                           );
@@ -202,11 +207,17 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
                         final dto = AddPaymentDto(
                           amount: amount,
                           paymentMethod: _selectedMethod,
-                          referenceNo: _refNumberController.text.trim().isEmpty ? null : _refNumberController.text.trim(),
-                          notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
+                          referenceNo: _refNumberController.text.trim().isEmpty
+                              ? null
+                              : _refNumberController.text.trim(),
+                          notes: _notesController.text.trim().isEmpty
+                              ? null
+                              : _notesController.text.trim(),
                         );
 
-                        await ref.read(addPaymentControllerProvider.notifier).addPayment(widget.orderId, dto);
+                        await ref
+                            .read(addPaymentControllerProvider.notifier)
+                            .addPayment(widget.orderId, dto);
                       },
               ),
             ],

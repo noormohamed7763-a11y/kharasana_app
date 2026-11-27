@@ -79,7 +79,8 @@ class AuthRepositoryImpl extends AuthRepository {
         await _remote.revokeToken(refreshToken);
       }
     } catch (e) {
-      AppLogger.warning('AuthRepository', 'تعذر إبطال الرمز في الخادم أثناء تسجيل الخروج');
+      AppLogger.warning(
+          'AuthRepository', 'تعذر إبطال الرمز في الخادم أثناء تسجيل الخروج');
     } finally {
       await _secureStorage.clearSession();
     }

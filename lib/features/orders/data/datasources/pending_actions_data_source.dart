@@ -26,13 +26,15 @@ class PendingActionsDataSource {
           await _effectiveBox.put(item.id, jsonEncode(item.toJson()));
         } catch (e) {
           // بدلاً من الحذف الصامت، نحفظ سجلاً تالفاً محظوراً
-          final corruptId = 'corrupt_legacy_${DateTime.now().millisecondsSinceEpoch}';
+          final corruptId =
+              'corrupt_legacy_${DateTime.now().millisecondsSinceEpoch}';
           final blocked = PendingActionDto(
             id: corruptId,
             actionType: 'unknown',
             payload: {'raw': raw?.toString() ?? ''},
             createdAt: DateTime.now(),
-            failureMessage: 'سجل تالف تم اكتشافه أثناء ترحيل actions_list القديم',
+            failureMessage:
+                'سجل تالف تم اكتشافه أثناء ترحيل actions_list القديم',
             isBlocked: true,
           );
           await _effectiveBox.put(corruptId, jsonEncode(blocked.toJson()));

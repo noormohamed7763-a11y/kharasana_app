@@ -82,8 +82,8 @@ final factoriesRemoteDataSourceProvider = Provider<FactoriesRemoteDataSource>((
 // ============================================================
 final concreteTypesRemoteDataSourceProvider =
     Provider<ConcreteTypesRemoteDataSource>((ref) {
-      return ConcreteTypesRemoteDataSource(ref.watch(dioClientProvider));
-    });
+  return ConcreteTypesRemoteDataSource(ref.watch(dioClientProvider));
+});
 
 // ============================================================
 // 📦 Orders Providers
@@ -113,15 +113,15 @@ final tripsRepositoryProvider = Provider<TripsRepository>((ref) {
   return TripsRepositoryImpl(ref.watch(tripsRemoteDataSourceProvider));
 });
 
-final tripsByOrderProvider = FutureProvider.autoDispose
-    .family<List<TripDto>, int>((ref, orderId) async {
-      final repository = ref.watch(tripsRepositoryProvider);
-      final result = await repository.getByOrder(orderId);
-      return switch (result) {
-        Success(data: final data) => data,
-        Error(failure: final failure) => throw failure,
-      };
-    });
+final tripsByOrderProvider =
+    FutureProvider.autoDispose.family<List<TripDto>, int>((ref, orderId) async {
+  final repository = ref.watch(tripsRepositoryProvider);
+  final result = await repository.getByOrder(orderId);
+  return switch (result) {
+    Success(data: final data) => data,
+    Error(failure: final failure) => throw failure,
+  };
+});
 
 // ============================================================
 // 👤 Users / Profile Providers
@@ -172,9 +172,9 @@ final trackingServiceProvider = Provider<TrackingService>((ref) {
 
 final clientTrackingServiceProvider =
     StateNotifierProvider<ClientTrackingService, TrackingState>((ref) {
-      final secureStorage = ref.watch(secureStorageProvider);
-      return ClientTrackingService(secureStorage);
-    });
+  final secureStorage = ref.watch(secureStorageProvider);
+  return ClientTrackingService(secureStorage);
+});
 
 final factoriesListProvider = FutureProvider.autoDispose((ref) async {
   final dataSource = ref.watch(factoriesRemoteDataSourceProvider);
@@ -207,6 +207,6 @@ final concreteTypesListProvider = FutureProvider.autoDispose((ref) async {
 /// نوعاً لا يوفّره المصنع المختار.
 final concreteTypesByFactoryProvider = FutureProvider.autoDispose
     .family<List<ConcreteTypeDto>, int>((ref, factoryId) async {
-      final types = await ref.watch(concreteTypesListProvider.future);
-      return types.where((t) => t.factoryId == factoryId).toList();
-    });
+  final types = await ref.watch(concreteTypesListProvider.future);
+  return types.where((t) => t.factoryId == factoryId).toList();
+});

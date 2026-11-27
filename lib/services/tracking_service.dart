@@ -41,25 +41,26 @@ class TrackingService {
     try {
       final connection = HubConnectionBuilder()
           .withUrl(
-            hubUrl,
-            options: HttpConnectionOptions(
-              accessTokenFactory: () async =>
-                  await _secureStorage.readToken() ?? '',
-            ),
-          )
+        hubUrl,
+        options: HttpConnectionOptions(
+          accessTokenFactory: () async =>
+              await _secureStorage.readToken() ?? '',
+        ),
+      )
           .withAutomaticReconnect(
-            retryDelays: [0, 2000, 5000, 10000, 20000],
-          )
-          .build();
+        retryDelays: [0, 2000, 5000, 10000, 20000],
+      ).build();
 
       connection.onreconnecting(({error}) {
         _status = TrackingConnectionStatus.reconnecting;
-        AppLogger.warning('TrackingService', 'جارٍ إعادة الاتصال بمركز التتبع...');
+        AppLogger.warning(
+            'TrackingService', 'جارٍ إعادة الاتصال بمركز التتبع...');
       });
 
       connection.onreconnected(({connectionId}) {
         _status = TrackingConnectionStatus.connected;
-        AppLogger.info('TrackingService', 'تمت استعادة الاتصال بمركز التتبع بنجاح');
+        AppLogger.info(
+            'TrackingService', 'تمت استعادة الاتصال بمركز التتبع بنجاح');
       });
 
       connection.onclose(({error}) {
@@ -81,7 +82,8 @@ class TrackingService {
   Future<bool> checkAndRequestLocationPermission() async {
     bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
-      AppLogger.warning('TrackingService', 'خدمة تحديد الموقع الجغرافي (GPS) معطلة');
+      AppLogger.warning(
+          'TrackingService', 'خدمة تحديد الموقع الجغرافي (GPS) معطلة');
       return false;
     }
 
@@ -106,7 +108,8 @@ class TrackingService {
   }
 
   Future<void> startTracking(int orderId) async {
-    if (_status != TrackingConnectionStatus.connected || _hubConnection == null) {
+    if (_status != TrackingConnectionStatus.connected ||
+        _hubConnection == null) {
       throw StateError('Tracking hub is not connected.');
     }
 

@@ -61,10 +61,12 @@ class _FakeOrdersRepository implements OrdersRepository {
   Future<Result<PagedResult<OrderSummaryDto>>> getOrders({
     required int pageNumber,
     String? search,
-  }) => throw UnimplementedError();
+  }) =>
+      throw UnimplementedError();
 
   @override
-  Future<Result<OrderDetailsDto>> getOrderById(int id) => throw UnimplementedError();
+  Future<Result<OrderDetailsDto>> getOrderById(int id) =>
+      throw UnimplementedError();
 
   @override
   Future<Result<void>> startDelivery(int orderId) => throw UnimplementedError();
@@ -77,7 +79,8 @@ class _FakeOrdersRepository implements OrdersRepository {
       throw UnimplementedError();
 
   @override
-  Future<Result<void>> addPayment(int orderId, AddPaymentDto dto, {String? idempotencyKey}) =>
+  Future<Result<void>> addPayment(int orderId, AddPaymentDto dto,
+          {String? idempotencyKey}) =>
       throw UnimplementedError();
 }
 
@@ -91,11 +94,12 @@ CreateOrderDto _orderDto() => CreateOrderDto(
       transportMethod: TransportMethod.factoryTransport,
     );
 
-PendingActionDto _pendingCreateOrder({String id = 'stable-key', int userId = 7}) =>
+PendingActionDto _pendingCreateOrder(
+        {String id = 'stable-key', int userId = 7}) =>
     PendingActionDto(
       id: id,
       actionType: 'create_order',
-  userId: userId,
+      userId: userId,
       payload: _orderDto().toJson(),
       createdAt: DateTime.utc(2026, 11, 5),
     );
@@ -103,7 +107,8 @@ PendingActionDto _pendingCreateOrder({String id = 'stable-key', int userId = 7})
 void main() {
   const connected = [ConnectivityResult.wifi];
 
-  test('successful sync reuses the saved idempotency key and removes action', () async {
+  test('successful sync reuses the saved idempotency key and removes action',
+      () async {
     final pending = _FakePendingActions([_pendingCreateOrder()]);
     final repository = _FakeOrdersRepository(const Success(42));
     final service = SyncService(
@@ -140,7 +145,8 @@ void main() {
 
   test('non-retryable failure is persisted as blocked', () async {
     final pending = _FakePendingActions([_pendingCreateOrder()]);
-    final repository = _FakeOrdersRepository(const Error(ValidationFailure('بيانات غير صالحة')));
+    final repository = _FakeOrdersRepository(
+        const Error(ValidationFailure('بيانات غير صالحة')));
     final service = SyncService(
       repository,
       pending,
@@ -193,7 +199,8 @@ void main() {
     expect(pending.actions, hasLength(1));
   });
 
-  test('queued actions are never sent under a different user session', () async {
+  test('queued actions are never sent under a different user session',
+      () async {
     final pending = _FakePendingActions([_pendingCreateOrder(userId: 7)]);
     final repository = _FakeOrdersRepository(const Success(42));
     final service = SyncService(

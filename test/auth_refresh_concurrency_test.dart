@@ -186,7 +186,8 @@ void main() {
     expect(await storage.readRefreshToken(), 'new_refresh_token_456');
   });
 
-  test('5 طلبات متزامنة تحصل على 401: Single-Flight Refresh واحد فقط ينجح لجميع الطلبات',
+  test(
+      '5 طلبات متزامنة تحصل على 401: Single-Flight Refresh واحد فقط ينجح لجميع الطلبات',
       () async {
     final mainDio = createTestDio(adapter);
     final refreshDio = createTestDio(adapter);
@@ -255,7 +256,8 @@ void main() {
     expect(await storage.hasActiveSession(), isFalse);
   });
 
-  test('الطلب المعاد يحصل على 401 مجدداً: يمنع التكرار اللانهائي ولا يستدعي refresh ثانٍ',
+  test(
+      'الطلب المعاد يحصل على 401 مجدداً: يمنع التكرار اللانهائي ولا يستدعي refresh ثانٍ',
       () async {
     adapter.shouldRetrySucceed = false; // سيعيد 401 حتى بعد الـ refresh
 

@@ -67,8 +67,7 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
       );
     });
 
-    final markers =
-        trackingState.driverLatitude != null &&
+    final markers = trackingState.driverLatitude != null &&
             trackingState.driverLongitude != null
         ? {
             Marker(
@@ -203,8 +202,8 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
                           _isConnecting
                               ? 'جارٍ الاتصال بخدمة التتبع...'
                               : trackingState.isTrackingActive
-                              ? 'السائق في الطريق إليك'
-                              : 'بانتظار بدء تحرك السائق...',
+                                  ? 'السائق في الطريق إليك'
+                                  : 'بانتظار بدء تحرك السائق...',
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,

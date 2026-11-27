@@ -38,7 +38,8 @@ class NotificationService {
       );
 
       if (settings.authorizationStatus == AuthorizationStatus.authorized) {
-        AppLogger.info('NotificationService', 'تم منح إذن التنبيهات من المستخدم');
+        AppLogger.info(
+            'NotificationService', 'تم منح إذن التنبيهات من المستخدم');
       } else if (settings.authorizationStatus == AuthorizationStatus.denied) {
         AppLogger.warning(
           'NotificationService',
@@ -108,7 +109,8 @@ class NotificationService {
     try {
       await onTokenAvailable!(token);
     } catch (e, st) {
-      AppLogger.error('NotificationService', e, st, 'تعذّر مزامنة رمز FCM مع الخادم');
+      AppLogger.error(
+          'NotificationService', e, st, 'تعذّر مزامنة رمز FCM مع الخادم');
     }
   }
 

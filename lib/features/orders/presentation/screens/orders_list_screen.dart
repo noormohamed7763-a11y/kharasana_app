@@ -24,7 +24,14 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
   String _searchQuery = '';
   String _selectedFilter = 'الكل';
 
-  final List<String> _filters = ['الكل', 'جديد', 'قيد المراجعة', 'مجدول', 'في الطريق', 'تم التسليم'];
+  final List<String> _filters = [
+    'الكل',
+    'جديد',
+    'قيد المراجعة',
+    'مجدول',
+    'في الطريق',
+    'تم التسليم'
+  ];
 
   @override
   void initState() {
@@ -79,7 +86,8 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
         actions: [
           if (context.canPop())
             IconButton(
-              icon: const Icon(Icons.arrow_forward_ios_rounded, size: 18, color: AppColors.brand700),
+              icon: const Icon(Icons.arrow_forward_ios_rounded,
+                  size: 18, color: AppColors.brand700),
               tooltip: 'الرجوع',
               onPressed: () => context.pop(),
             ),
@@ -90,7 +98,8 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
         OrdersListInitial() || OrdersListLoading() => const LoadingList(),
         OrdersListError(message: final message) => ErrorStateView(
             message: message,
-            onRetry: () => ref.read(ordersListControllerProvider.notifier).loadFirstPage(),
+            onRetry: () =>
+                ref.read(ordersListControllerProvider.notifier).loadFirstPage(),
           ),
         OrdersListLoaded(
           items: final items,
@@ -111,11 +120,14 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                     border: Border.all(color: AppColors.border),
                   ),
                   child: TextField(
-                    onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                    onChanged: (val) =>
+                        setState(() => _searchQuery = val.trim()),
                     decoration: const InputDecoration(
                       hintText: 'بحث برقم الطلب أو اسم المشروع...',
-                      hintStyle: TextStyle(fontSize: 12, color: AppColors.ink500),
-                      prefixIcon: Icon(Icons.search_rounded, color: AppColors.ink300, size: 22),
+                      hintStyle:
+                          TextStyle(fontSize: 12, color: AppColors.ink500),
+                      prefixIcon: Icon(Icons.search_rounded,
+                          color: AppColors.ink300, size: 22),
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
@@ -142,15 +154,18 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                         filter,
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                          color: isSelected ? AppColors.white : AppColors.ink500,
+                          fontWeight:
+                              isSelected ? FontWeight.bold : FontWeight.w500,
+                          color:
+                              isSelected ? AppColors.white : AppColors.ink500,
                         ),
                       ),
                       selected: isSelected,
                       selectedColor: AppColors.brand800,
                       backgroundColor: AppColors.white,
                       side: BorderSide(
-                        color: isSelected ? AppColors.brand800 : AppColors.border,
+                        color:
+                            isSelected ? AppColors.brand800 : AppColors.border,
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
@@ -172,9 +187,15 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                   builder: (context) {
                     final filteredItems = items.where((order) {
                       final matchesSearch = _searchQuery.isEmpty ||
-                          order.orderNumber.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                          order.factoryName.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                          order.concreteTypeName.toLowerCase().contains(_searchQuery.toLowerCase());
+                          order.orderNumber
+                              .toLowerCase()
+                              .contains(_searchQuery.toLowerCase()) ||
+                          order.factoryName
+                              .toLowerCase()
+                              .contains(_searchQuery.toLowerCase()) ||
+                          order.concreteTypeName
+                              .toLowerCase()
+                              .contains(_searchQuery.toLowerCase());
 
                       if (!matchesSearch) return false;
 
@@ -183,7 +204,8 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                         return order.status == OrderStatus.newOrder;
                       }
                       if (_selectedFilter == 'قيد المراجعة') {
-                        return order.status == OrderStatus.pending || order.status == OrderStatus.approved;
+                        return order.status == OrderStatus.pending ||
+                            order.status == OrderStatus.approved;
                       }
                       if (_selectedFilter == 'مجدول') {
                         return order.status == OrderStatus.scheduled;
@@ -192,7 +214,8 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                         return order.status == OrderStatus.onTheWay;
                       }
                       if (_selectedFilter == 'تم التسليم') {
-                        return order.status == OrderStatus.delivered || order.status == OrderStatus.closed;
+                        return order.status == OrderStatus.delivered ||
+                            order.status == OrderStatus.closed;
                       }
 
                       return true;
@@ -200,7 +223,9 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
 
                     if (filteredItems.isEmpty) {
                       return RefreshIndicator(
-                        onRefresh: () => ref.read(ordersListControllerProvider.notifier).refresh(),
+                        onRefresh: () => ref
+                            .read(ordersListControllerProvider.notifier)
+                            .refresh(),
                         child: SingleChildScrollView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           child: Padding(
@@ -230,12 +255,14 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                                     child: _LoadMoreButton(
                                       isLoading: loadingMore,
                                       onPressed: () => ref
-                                          .read(ordersListControllerProvider.notifier)
+                                          .read(ordersListControllerProvider
+                                              .notifier)
                                           .loadMore(),
                                       error: loadMoreError,
                                       onRetry: loadMoreError != null
                                           ? () => ref
-                                              .read(ordersListControllerProvider.notifier)
+                                              .read(ordersListControllerProvider
+                                                  .notifier)
                                               .loadMore()
                                           : null,
                                     ),
@@ -252,7 +279,9 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                     // أبداً، فتبقى بقية الصفحات بعيدة عن متناول المستخدم.
                     final showFooter = hasMore || loadingMore;
                     return RefreshIndicator(
-                      onRefresh: () => ref.read(ordersListControllerProvider.notifier).refresh(),
+                      onRefresh: () => ref
+                          .read(ordersListControllerProvider.notifier)
+                          .refresh(),
                       child: ListView.separated(
                         controller: _scrollController,
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -269,7 +298,8 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                               error: loadMoreError,
                               onRetry: loadMoreError != null
                                   ? () => ref
-                                      .read(ordersListControllerProvider.notifier)
+                                      .read(
+                                          ordersListControllerProvider.notifier)
                                       .loadMore()
                                   : null,
                             );

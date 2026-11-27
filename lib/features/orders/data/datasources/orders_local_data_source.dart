@@ -118,8 +118,7 @@ class OrdersLocalDataSource {
       } else if (raw is List) {
         // ترحيل آمن من النمط القديم v1 (مصفوفة سلاسل JSON مباشرة)
         final legacyItems = raw
-            .map((json) =>
-                OrderSummaryDto.fromJson(jsonDecode(json as String)))
+            .map((json) => OrderSummaryDto.fromJson(jsonDecode(json as String)))
             .toList();
         final migrated = CacheMetadata<List<OrderSummaryDto>>(
           userId: userId,

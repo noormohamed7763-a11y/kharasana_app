@@ -7,8 +7,11 @@ class SyncNotifier extends Notifier<void> {
   @override
   void build() {
     ref.listen(connectivityProvider, (previous, next) {
-      final wasConnected = previous?.valueOrNull?.any((e) => e != ConnectivityResult.none) ?? false;
-      final isConnected = next.valueOrNull?.any((e) => e != ConnectivityResult.none) ?? false;
+      final wasConnected =
+          previous?.valueOrNull?.any((e) => e != ConnectivityResult.none) ??
+              false;
+      final isConnected =
+          next.valueOrNull?.any((e) => e != ConnectivityResult.none) ?? false;
 
       // Trigger sync ONLY when transitioning from disconnected to connected
       if (!wasConnected && isConnected) {
@@ -18,4 +21,5 @@ class SyncNotifier extends Notifier<void> {
   }
 }
 
-final syncNotifierProvider = NotifierProvider<SyncNotifier, void>(() => SyncNotifier());
+final syncNotifierProvider =
+    NotifierProvider<SyncNotifier, void>(() => SyncNotifier());

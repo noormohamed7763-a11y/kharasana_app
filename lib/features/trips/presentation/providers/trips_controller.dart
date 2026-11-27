@@ -41,8 +41,10 @@ class TripsController extends StateNotifier<TripsState> {
     final result = await repo.getByOrder(orderId);
 
     state = switch (result) {
-      Success(data: final data) => state.copyWith(trips: data, isLoading: false),
-      Error(failure: final failure) => state.copyWith(isLoading: false, error: failure.messageAr),
+      Success(data: final data) =>
+        state.copyWith(trips: data, isLoading: false),
+      Error(failure: final failure) =>
+        state.copyWith(isLoading: false, error: failure.messageAr),
     };
   }
 
@@ -62,7 +64,8 @@ class TripsController extends StateNotifier<TripsState> {
     return false;
   }
 
-  Future<bool> updateStatus(int orderId, int tripId, UpdateTripStatusDto dto) async {
+  Future<bool> updateStatus(
+      int orderId, int tripId, UpdateTripStatusDto dto) async {
     state = state.copyWith(isLoading: true);
     final repo = ref.read(tripsRepositoryProvider);
     final result = await repo.updateStatus(tripId, dto);

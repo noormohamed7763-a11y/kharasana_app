@@ -71,8 +71,7 @@ class CreateOrderDto {
       pouringDate: json['pouringDate'] != null
           ? DateTime.tryParse(json['pouringDate'] as String)
           : null,
-      transportMethod:
-          TransportMethod.fromApiValue(json['transportMethod']),
+      transportMethod: TransportMethod.fromApiValue(json['transportMethod']),
       notes: json['notes'] as String?,
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),

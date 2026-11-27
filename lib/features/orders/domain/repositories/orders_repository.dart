@@ -28,5 +28,6 @@ abstract class OrdersRepository {
   Future<Result<ClientStatementDto>> getClientStatement(int userId);
 
   /// يسجل دفعة مالية للطلب
-  Future<Result<void>> addPayment(int orderId, AddPaymentDto dto, {String? idempotencyKey});
+  Future<Result<void>> addPayment(int orderId, AddPaymentDto dto,
+      {String? idempotencyKey});
 }

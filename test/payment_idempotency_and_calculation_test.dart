@@ -121,7 +121,8 @@ void main() {
     expect(order.remainingAmount, 70000.0);
   });
 
-  test('AddPaymentController يولد Idempotency-Key ويحافظ عليه أثناء إعادة المحاولة',
+  test(
+      'AddPaymentController يولد Idempotency-Key ويحافظ عليه أثناء إعادة المحاولة',
       () async {
     final mockRepo = _MockPaymentRepo();
     mockRepo.failNextCall = true; // المحاولة الأولى ستفشل
@@ -156,7 +157,8 @@ void main() {
     expect(retryKey, equals(firstKey)); // تطابق تام للمفتاح لمنع التكرار البنكي
   });
 
-  test('استبعاد الدفعة المرفوضة عندما يرسلها الباكند كرقم صحيح (3 = Rejected)', () {
+  test('استبعاد الدفعة المرفوضة عندما يرسلها الباكند كرقم صحيح (3 = Rejected)',
+      () {
     final json = {
       'id': 5,
       'orderId': 1,

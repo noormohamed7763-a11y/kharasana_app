@@ -54,10 +54,9 @@ class OrderDraft {
     this.notes,
   });
 
-  double? get estimatedTotal =>
-      (quantity != null && concreteUnitPrice != null)
-          ? quantity! * concreteUnitPrice!
-          : null;
+  double? get estimatedTotal => (quantity != null && concreteUnitPrice != null)
+      ? quantity! * concreteUnitPrice!
+      : null;
 
   OrderDraft copyWith({
     int? factoryId,
@@ -93,10 +92,12 @@ class OrderDraft {
       factoryName: factoryName ?? this.factoryName,
       concreteTypeId:
           clearConcreteType ? null : (concreteTypeId ?? this.concreteTypeId),
-      concreteTypeName:
-          clearConcreteType ? null : (concreteTypeName ?? this.concreteTypeName),
-      concreteUnitPrice:
-          clearConcreteType ? null : (concreteUnitPrice ?? this.concreteUnitPrice),
+      concreteTypeName: clearConcreteType
+          ? null
+          : (concreteTypeName ?? this.concreteTypeName),
+      concreteUnitPrice: clearConcreteType
+          ? null
+          : (concreteUnitPrice ?? this.concreteUnitPrice),
       projectName: projectName ?? this.projectName,
       projectOwnerName: projectOwnerName ?? this.projectOwnerName,
       siteArea: siteArea ?? this.siteArea,
@@ -169,7 +170,9 @@ class OrderDraft {
         quantity: json['quantity']?.toDouble(),
         needPump: json['needPump'] ?? false,
         floorNumber: json['floorNumber'],
-        pouringDate: json['pouringDate'] != null ? DateTime.parse(json['pouringDate']) : null,
+        pouringDate: json['pouringDate'] != null
+            ? DateTime.parse(json['pouringDate'])
+            : null,
         transportMethod: TransportMethod.values[json['transportMethod'] ?? 0],
         supervisorName: json['supervisorName'],
         supervisorPhone: json['supervisorPhone'],

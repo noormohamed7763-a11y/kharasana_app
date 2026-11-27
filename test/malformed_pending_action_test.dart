@@ -157,7 +157,8 @@ void main() {
     var updated = (await ds.getPendingActions()).first;
     expect(updated.retryCount, 1);
     expect(updated.id, 'fixed-uuid-key-999'); // المفتاح ثابت لم يتغير
-    expect(updated.isBlocked, isFalse); // لا يزال غير محظور لأنه خطأ قابل للمحاولة
+    expect(
+        updated.isBlocked, isFalse); // لا يزال غير محظور لأنه خطأ قابل للمحاولة
 
     // محاكاة وصول عداد المحاولات إلى الحد الأقصى (5)
     await ds.updatePendingAction(updated.copyWith(

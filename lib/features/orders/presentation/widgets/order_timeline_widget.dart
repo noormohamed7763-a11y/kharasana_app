@@ -12,7 +12,8 @@ class OrderTimelineWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // حالة خاصة: الطلب مرفوض أو ملغي
-    if (currentStatus == OrderStatus.rejected || currentStatus == OrderStatus.cancelled) {
+    if (currentStatus == OrderStatus.rejected ||
+        currentStatus == OrderStatus.cancelled) {
       final isCancelled = currentStatus == OrderStatus.cancelled;
       return Container(
         width: double.infinity,
@@ -31,7 +32,9 @@ class OrderTimelineWidget extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                isCancelled ? Icons.cancel_outlined : Icons.highlight_off_rounded,
+                isCancelled
+                    ? Icons.cancel_outlined
+                    : Icons.highlight_off_rounded,
                 color: AppColors.error,
                 size: 24,
               ),
@@ -85,7 +88,8 @@ class OrderTimelineWidget extends StatelessWidget {
             currentStatus == OrderStatus.onTheWay ||
             currentStatus == OrderStatus.delivered ||
             currentStatus == OrderStatus.closed,
-        isActive: currentStatus == OrderStatus.pending || currentStatus == OrderStatus.approved,
+        isActive: currentStatus == OrderStatus.pending ||
+            currentStatus == OrderStatus.approved,
       ),
       _TimelineStage(
         title: 'الجدولة',
@@ -101,15 +105,18 @@ class OrderTimelineWidget extends StatelessWidget {
         title: 'الشحن',
         subtitle: 'في الطريق',
         icon: Icons.local_shipping_outlined,
-        isCompleted: currentStatus == OrderStatus.delivered || currentStatus == OrderStatus.closed,
+        isCompleted: currentStatus == OrderStatus.delivered ||
+            currentStatus == OrderStatus.closed,
         isActive: currentStatus == OrderStatus.onTheWay,
       ),
       _TimelineStage(
         title: 'التسليم',
         subtitle: 'مكتمل',
         icon: Icons.check_circle_outline_rounded,
-        isCompleted: currentStatus == OrderStatus.delivered || currentStatus == OrderStatus.closed,
-        isActive: currentStatus == OrderStatus.delivered || currentStatus == OrderStatus.closed,
+        isCompleted: currentStatus == OrderStatus.delivered ||
+            currentStatus == OrderStatus.closed,
+        isActive: currentStatus == OrderStatus.delivered ||
+            currentStatus == OrderStatus.closed,
       ),
     ];
 
@@ -132,7 +139,9 @@ class OrderTimelineWidget extends StatelessWidget {
                 margin: const EdgeInsets.only(top: 16),
                 height: 3,
                 decoration: BoxDecoration(
-                  color: isPrevCompleted ? AppColors.brand700 : AppColors.borderWarm,
+                  color: isPrevCompleted
+                      ? AppColors.brand700
+                      : AppColors.borderWarm,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -199,10 +208,13 @@ class _StageNode extends StatelessWidget {
             decoration: BoxDecoration(
               color: bgColor,
               shape: BoxShape.circle,
-              border: Border.all(color: borderColor, width: stage.isActive ? 2 : 1.5),
+              border: Border.all(
+                  color: borderColor, width: stage.isActive ? 2 : 1.5),
             ),
             child: Icon(
-              stage.isCompleted && !stage.isActive ? Icons.check_rounded : stage.icon,
+              stage.isCompleted && !stage.isActive
+                  ? Icons.check_rounded
+                  : stage.icon,
               size: 18,
               color: color,
             ),

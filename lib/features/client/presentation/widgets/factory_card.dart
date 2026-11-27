@@ -39,9 +39,12 @@ class FactoryCard extends StatelessWidget {
                   children: [
                     // Active status badge
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 3),
                       decoration: BoxDecoration(
-                        color: factory.isActive ? AppColors.successBg : AppColors.surfaceAlt,
+                        color: factory.isActive
+                            ? AppColors.successBg
+                            : AppColors.surfaceAlt,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -49,7 +52,9 @@ class FactoryCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: factory.isActive ? AppColors.success : AppColors.ink500,
+                          color: factory.isActive
+                              ? AppColors.success
+                              : AppColors.ink500,
                         ),
                       ),
                     ),
@@ -64,7 +69,8 @@ class FactoryCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    if (factory.ownerName != null && factory.ownerName!.isNotEmpty) ...[
+                    if (factory.ownerName != null &&
+                        factory.ownerName!.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
                         'المالك: ${factory.ownerName}',
@@ -93,12 +99,14 @@ class FactoryCard extends StatelessWidget {
           Row(
             children: [
               if (factory.area != null || factory.address != null) ...[
-                const Icon(Icons.location_on_outlined, size: 16, color: AppColors.ink300),
+                const Icon(Icons.location_on_outlined,
+                    size: 16, color: AppColors.ink300),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     factory.area ?? factory.address ?? '',
-                    style: const TextStyle(fontSize: 12, color: AppColors.ink500),
+                    style:
+                        const TextStyle(fontSize: 12, color: AppColors.ink500),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -106,7 +114,8 @@ class FactoryCard extends StatelessWidget {
               ],
               if (factory.phone != null) ...[
                 const SizedBox(width: 12),
-                const Icon(Icons.phone_outlined, size: 16, color: AppColors.ink300),
+                const Icon(Icons.phone_outlined,
+                    size: 16, color: AppColors.ink300),
                 const SizedBox(width: 4),
                 Text(
                   factory.phone!,

@@ -16,7 +16,8 @@ class FactoriesListScreen extends ConsumerStatefulWidget {
   const FactoriesListScreen({super.key});
 
   @override
-  ConsumerState<FactoriesListScreen> createState() => _FactoriesListScreenState();
+  ConsumerState<FactoriesListScreen> createState() =>
+      _FactoriesListScreenState();
 }
 
 class _FactoriesListScreenState extends ConsumerState<FactoriesListScreen> {
@@ -43,7 +44,8 @@ class _FactoriesListScreenState extends ConsumerState<FactoriesListScreen> {
         leading: const NotificationsButton(),
         actions: [
           IconButton(
-            icon: const Icon(Icons.arrow_forward_ios_rounded, size: 18, color: AppColors.brand700),
+            icon: const Icon(Icons.arrow_forward_ios_rounded,
+                size: 18, color: AppColors.brand700),
             tooltip: 'الرجوع',
             onPressed: () => context.pop(),
           ),
@@ -62,9 +64,15 @@ class _FactoriesListScreenState extends ConsumerState<FactoriesListScreen> {
         data: (factories) {
           final filteredFactories = factories.where((f) {
             if (_searchQuery.isEmpty) return true;
-            return f.factoryName.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                (f.area?.toLowerCase().contains(_searchQuery.toLowerCase()) ?? false) ||
-                (f.ownerName?.toLowerCase().contains(_searchQuery.toLowerCase()) ?? false);
+            return f.factoryName
+                    .toLowerCase()
+                    .contains(_searchQuery.toLowerCase()) ||
+                (f.area?.toLowerCase().contains(_searchQuery.toLowerCase()) ??
+                    false) ||
+                (f.ownerName
+                        ?.toLowerCase()
+                        .contains(_searchQuery.toLowerCase()) ??
+                    false);
           }).toList();
 
           return RefreshIndicator(
@@ -84,11 +92,14 @@ class _FactoriesListScreenState extends ConsumerState<FactoriesListScreen> {
                           border: Border.all(color: AppColors.border),
                         ),
                         child: TextField(
-                          onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                          onChanged: (val) =>
+                              setState(() => _searchQuery = val.trim()),
                           decoration: const InputDecoration(
                             hintText: 'بحث عن مصنع...',
-                            hintStyle: TextStyle(fontSize: 14, color: AppColors.ink500),
-                            prefixIcon: Icon(Icons.search_rounded, color: AppColors.ink300, size: 22),
+                            hintStyle: TextStyle(
+                                fontSize: 14, color: AppColors.ink500),
+                            prefixIcon: Icon(Icons.search_rounded,
+                                color: AppColors.ink300, size: 22),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
@@ -114,7 +125,8 @@ class _FactoriesListScreenState extends ConsumerState<FactoriesListScreen> {
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
                         color: AppColors.surfaceSunken,
                         borderRadius: BorderRadius.circular(12),

@@ -74,7 +74,8 @@ class _MockSecureStorage extends SecureStorageService {
 
 class _MockProfileRepository implements ProfileRepository {
   @override
-  Future<Result<void>> updateDriverStatus(int userId, DriverStatus status) async =>
+  Future<Result<void>> updateDriverStatus(
+          int userId, DriverStatus status) async =>
       const Success<void>(null);
 
   @override
@@ -120,7 +121,8 @@ class _MockLocalDataSource extends OrdersLocalDataSource {
 }
 
 void main() {
-  test('SessionCoordinator: إنهاء الجلسة يمسح التخزين، ويفصل الخدمات، ويبطل المزودات',
+  test(
+      'SessionCoordinator: إنهاء الجلسة يمسح التخزين، ويفصل الخدمات، ويبطل المزودات',
       () async {
     final mockStorage = _MockSecureStorage();
     await mockStorage.saveSession(

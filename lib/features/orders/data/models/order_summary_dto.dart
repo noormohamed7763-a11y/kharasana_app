@@ -58,8 +58,7 @@ class OrderSummaryDto {
       totalPrice: (json['totalPrice'] as num?)?.toDouble(),
       totalDiscountAmount: (json['totalDiscountAmount'] as num?)?.toDouble(),
       netAmount: (json['netAmount'] as num?)?.toDouble(),
-      transportMethod:
-          TransportMethod.fromApiValue(json['transportMethod']),
+      transportMethod: TransportMethod.fromApiValue(json['transportMethod']),
       status: OrderStatus.fromApiValue(json['status']),
       pouringDate: json['pouringDate'] != null
           ? DateTime.tryParse(json['pouringDate'] as String)

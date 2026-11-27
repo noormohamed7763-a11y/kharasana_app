@@ -95,9 +95,8 @@ class _DriverOrderDetailsScreenState
       onSuccess: () async {
         if (!granted) return;
         if (defaultTargetPlatform == TargetPlatform.android && !kIsWeb) {
-          final hasSession = await ref
-              .read(secureStorageProvider)
-              .hasActiveSession();
+          final hasSession =
+              await ref.read(secureStorageProvider).hasActiveSession();
           if (!hasSession) {
             throw StateError('لا يوجد رمز مصادقة لتشغيل تتبع الموقع.');
           }
@@ -115,15 +114,15 @@ class _DriverOrderDetailsScreenState
   }
 
   void _confirmDelivery() => _runAction(
-    () => ref.read(ordersRepositoryProvider).deliverOrder(widget.orderId),
-    'تم تسليم الطلب بنجاح',
-    onSuccess: () async {
-      stopBackgroundTracking();
-      await ref
-          .read(trackingServiceProvider)
-          .stopTracking(orderId: widget.orderId);
-    },
-  );
+        () => ref.read(ordersRepositoryProvider).deliverOrder(widget.orderId),
+        'تم تسليم الطلب بنجاح',
+        onSuccess: () async {
+          stopBackgroundTracking();
+          await ref
+              .read(trackingServiceProvider)
+              .stopTracking(orderId: widget.orderId);
+        },
+      );
 
   TripStatus? _nextTripStatus(TripStatus current) => switch (current) {
         TripStatus.scheduled => TripStatus.departed,
@@ -386,16 +385,19 @@ class _DriverOrderDetailsScreenState
                   ],
                 ],
               ),
-              if (order.supervisorName != null && order.supervisorName!.isNotEmpty) ...[
+              if (order.supervisorName != null &&
+                  order.supervisorName!.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 _SectionCard(
                   title: 'المشرف المسؤول بالموقع',
                   icon: Icons.engineering_rounded,
                   children: [
                     _InfoRow(label: 'اسم المشرف', value: order.supervisorName!),
-                    if (order.supervisorPhone != null && order.supervisorPhone!.isNotEmpty) ...[
+                    if (order.supervisorPhone != null &&
+                        order.supervisorPhone!.isNotEmpty) ...[
                       const SizedBox(height: 8),
-                      _InfoRow(label: 'هاتف المشرف', value: order.supervisorPhone!),
+                      _InfoRow(
+                          label: 'هاتف المشرف', value: order.supervisorPhone!),
                       const SizedBox(height: 12),
                       Row(
                         children: [
@@ -403,14 +405,18 @@ class _DriverOrderDetailsScreenState
                             child: SizedBox(
                               height: 44,
                               child: ElevatedButton.icon(
-                                onPressed: () => _callClient(order.supervisorPhone!),
+                                onPressed: () =>
+                                    _callClient(order.supervisorPhone!),
                                 icon: const Icon(Icons.call_rounded, size: 18),
-                                label: const Text('اتصال بالمشرف', style: TextStyle(fontWeight: FontWeight.bold)),
+                                label: const Text('اتصال بالمشرف',
+                                    style:
+                                        TextStyle(fontWeight: FontWeight.bold)),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.brand800,
                                   foregroundColor: AppColors.white,
                                   elevation: 0,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12)),
                                 ),
                               ),
                             ),
@@ -420,14 +426,18 @@ class _DriverOrderDetailsScreenState
                             child: SizedBox(
                               height: 44,
                               child: ElevatedButton.icon(
-                                onPressed: () => _whatsappClient(order.supervisorPhone!, order.orderNumber),
+                                onPressed: () => _whatsappClient(
+                                    order.supervisorPhone!, order.orderNumber),
                                 icon: const Icon(Icons.chat_rounded, size: 18),
-                                label: const Text('واتساب المشرف', style: TextStyle(fontWeight: FontWeight.bold)),
+                                label: const Text('واتساب المشرف',
+                                    style:
+                                        TextStyle(fontWeight: FontWeight.bold)),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: const Color(0xFF25D366),
                                   foregroundColor: AppColors.white,
                                   elevation: 0,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12)),
                                 ),
                               ),
                             ),
@@ -753,12 +763,17 @@ class _DriverOrderDetailsScreenState
                 child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.timer_outlined, color: AppColors.brand800, size: 20),
+                    Icon(Icons.timer_outlined,
+                        color: AppColors.brand800, size: 20),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'تنبيه هندسي: أقصى مدة انتظار مسموحة في الموقع 45 دقيقة لتفريغ الشحنة. يُمنع منعاً باتاً إضافة الماء داخل الموقع بدون إذن المهندس المسؤول.',
-                        style: TextStyle(fontSize: 12, color: AppColors.brand800, height: 1.4, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.brand800,
+                            height: 1.4,
+                            fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -799,85 +814,85 @@ class _DeliveryAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return switch (status) {
       OrderStatus.approved || OrderStatus.scheduled => SizedBox(
-        height: 52,
-        child: ElevatedButton.icon(
-          onPressed: isLoading ? null : onStartDelivery,
-          icon: const Icon(Icons.local_shipping_rounded, size: 20),
-          label: isLoading
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(
-                    color: AppColors.textOnPrimary,
-                    strokeWidth: 2,
+          height: 52,
+          child: ElevatedButton.icon(
+            onPressed: isLoading ? null : onStartDelivery,
+            icon: const Icon(Icons.local_shipping_rounded, size: 20),
+            label: isLoading
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      color: AppColors.textOnPrimary,
+                      strokeWidth: 2,
+                    ),
+                  )
+                : const Text(
+                    'بدء التوصيل الآن',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
-                )
-              : const Text(
-                  'بدء التوصيل الآن',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-          style: ElevatedButton.styleFrom(
-            // primary لا brand500: الأخير مع أبيض 3.79:1، دون حدّ AA.
-            backgroundColor: AppColors.primary,
-            foregroundColor: AppColors.textOnPrimary,
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-        ),
-      ),
-      OrderStatus.onTheWay => SizedBox(
-        height: 52,
-        child: ElevatedButton.icon(
-          onPressed: isLoading ? null : onDeliver,
-          icon: const Icon(Icons.check_circle_rounded, size: 20),
-          label: isLoading
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(
-                    color: AppColors.textOnPrimary,
-                    strokeWidth: 2,
-                  ),
-                )
-              : const Text(
-                  'تأكيد التسليم بنجاح',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.success,
-            foregroundColor: AppColors.textOnPrimary,
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-        ),
-      ),
-      OrderStatus.delivered || OrderStatus.closed => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.successBg,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.successBorder),
-        ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.check_circle, color: AppColors.success, size: 22),
-            SizedBox(width: 8),
-            Text(
-              'تم إكمال وتفريغ هذا التوصيل بنجاح',
-              style: TextStyle(
-                color: AppColors.success,
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
+            style: ElevatedButton.styleFrom(
+              // primary لا brand500: الأخير مع أبيض 3.79:1، دون حدّ AA.
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.textOnPrimary,
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
               ),
             ),
-          ],
+          ),
         ),
-      ),
+      OrderStatus.onTheWay => SizedBox(
+          height: 52,
+          child: ElevatedButton.icon(
+            onPressed: isLoading ? null : onDeliver,
+            icon: const Icon(Icons.check_circle_rounded, size: 20),
+            label: isLoading
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      color: AppColors.textOnPrimary,
+                      strokeWidth: 2,
+                    ),
+                  )
+                : const Text(
+                    'تأكيد التسليم بنجاح',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.success,
+              foregroundColor: AppColors.textOnPrimary,
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+        ),
+      OrderStatus.delivered || OrderStatus.closed => Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.successBg,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.successBorder),
+          ),
+          child: const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.check_circle, color: AppColors.success, size: 22),
+              SizedBox(width: 8),
+              Text(
+                'تم إكمال وتفريغ هذا التوصيل بنجاح',
+                style: TextStyle(
+                  color: AppColors.success,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
+        ),
       _ => const SizedBox.shrink(),
     };
   }

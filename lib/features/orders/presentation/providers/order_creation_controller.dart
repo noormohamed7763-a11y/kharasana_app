@@ -115,7 +115,8 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
 
     final clientId = await _secureStorage.readUserId();
     if (clientId == null) {
-      return const SubmissionFailed('تعذر التحقق من هويتك، يرجى تسجيل الدخول مرة أخرى.');
+      return const SubmissionFailed(
+          'تعذر التحقق من هويتك، يرجى تسجيل الدخول مرة أخرى.');
     }
 
     final dto = CreateOrderDto(
@@ -152,7 +153,8 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
       return const SubmissionQueued();
     }
 
-    final result = await _repository.createOrder(dto, idempotencyKey: idempotencyKey);
+    final result =
+        await _repository.createOrder(dto, idempotencyKey: idempotencyKey);
     if (result is Success) {
       final draftKey = _draftKey;
       if (draftKey != null) await _box.delete(draftKey);
@@ -188,7 +190,8 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
   }
 }
 
-final pendingActionsDataSourceProvider = Provider((ref) => PendingActionsDataSource());
+final pendingActionsDataSourceProvider =
+    Provider((ref) => PendingActionsDataSource());
 
 final orderCreationControllerProvider = StateNotifierProvider.autoDispose
     .family<OrderCreationController, OrderDraft, int?>((ref, initialFactoryId) {

@@ -54,23 +54,22 @@ class ClientTrackingService extends StateNotifier<TrackingState> {
 
     final connection = HubConnectionBuilder()
         .withUrl(
-          hubUrl,
-          options: HttpConnectionOptions(
-            accessTokenFactory: () async =>
-                await _secureStorage.readToken() ?? '',
-          ),
-        )
+      hubUrl,
+      options: HttpConnectionOptions(
+        accessTokenFactory: () async => await _secureStorage.readToken() ?? '',
+      ),
+    )
         .withAutomaticReconnect(
-          retryDelays: [0, 2000, 5000, 10000, 20000],
-        )
-        .build();
+      retryDelays: [0, 2000, 5000, 10000, 20000],
+    ).build();
 
     _hubConnection = connection;
     _apiUrl = hubUrl;
 
     connection.onreconnecting(({error}) {
       state = state.copyWith(isConnected: false);
-      AppLogger.warning('ClientTrackingService', 'جارٍ استعادة اتصال تتبع العميل...');
+      AppLogger.warning(
+          'ClientTrackingService', 'جارٍ استعادة اتصال تتبع العميل...');
     });
 
     connection.onreconnected(({connectionId}) {
@@ -78,7 +77,8 @@ class ClientTrackingService extends StateNotifier<TrackingState> {
       AppLogger.info('ClientTrackingService', 'تمت استعادة اتصال تتبع العميل');
       // إعادة الاشتراك في الطلب بعد استعادة الاتصال
       if (_currentOrderId != null) {
-        connection.invoke('JoinOrderTracking', args: <Object>[_currentOrderId!]);
+        connection
+            .invoke('JoinOrderTracking', args: <Object>[_currentOrderId!]);
       }
     });
 
@@ -115,7 +115,8 @@ class ClientTrackingService extends StateNotifier<TrackingState> {
     if (_currentOrderId != null) await leaveOrderTracking();
     await connection!.invoke('JoinOrderTracking', args: [orderId]);
     _currentOrderId = orderId;
-    AppLogger.info('ClientTrackingService', 'انضم العميل لتتبع الطلب #$orderId');
+    AppLogger.info(
+        'ClientTrackingService', 'انضم العميل لتتبع الطلب #$orderId');
   }
 
   // مغادرة تتبع طلب معين
@@ -129,7 +130,8 @@ class ClientTrackingService extends StateNotifier<TrackingState> {
       try {
         await connection!.invoke('LeaveOrderTracking', args: [orderId]);
       } catch (e) {
-        AppLogger.warning('ClientTrackingService', 'تعذر مغادرة مجموعة التتبع: $e');
+        AppLogger.warning(
+            'ClientTrackingService', 'تعذر مغادرة مجموعة التتبع: $e');
       }
     }
   }
@@ -148,12 +150,14 @@ class ClientTrackingService extends StateNotifier<TrackingState> {
         try {
           await connection.stop();
         } catch (e) {
-          AppLogger.warning('ClientTrackingService', 'خطأ أثناء إيقاف الاتصال: $e');
+          AppLogger.warning(
+              'ClientTrackingService', 'خطأ أثناء إيقاف الاتصال: $e');
         }
       }
     }
 
     state = TrackingState();
-    AppLogger.info('ClientTrackingService', 'تم إنهاء اتصال تتبع العميل ومسح الحالة');
+    AppLogger.info(
+        'ClientTrackingService', 'تم إنهاء اتصال تتبع العميل ومسح الحالة');
   }
 }

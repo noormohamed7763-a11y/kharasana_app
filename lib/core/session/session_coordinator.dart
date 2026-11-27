@@ -17,27 +17,31 @@ class SessionCoordinator {
   SessionCoordinator(this._secureStorage, this._ref);
 
   Future<void> terminateSession({bool notifyAuth = true}) async {
-    AppLogger.info('SessionCoordinator', 'بدء إنهاء الجلسة وإيقاف جميع الخدمات');
+    AppLogger.info(
+        'SessionCoordinator', 'بدء إنهاء الجلسة وإيقاف جميع الخدمات');
 
     // 1. إيقاف التتبع في الخلفية
     try {
       stopBackgroundTracking();
     } catch (e, st) {
-      AppLogger.error('SessionCoordinator', e, st, 'تعذر إيقاف background tracking');
+      AppLogger.error(
+          'SessionCoordinator', e, st, 'تعذر إيقاف background tracking');
     }
 
     // 2. إيقاف تتبع وبث موقع السائق وSignalR
     try {
       await _ref.read(trackingServiceProvider).stopTracking();
     } catch (e, st) {
-      AppLogger.error('SessionCoordinator', e, st, 'تعذر إيقاف trackingService');
+      AppLogger.error(
+          'SessionCoordinator', e, st, 'تعذر إيقاف trackingService');
     }
 
     // 3. فصل SignalR للعميل ومسح الحالة
     try {
       await _ref.read(clientTrackingServiceProvider.notifier).disconnect();
     } catch (e, st) {
-      AppLogger.error('SessionCoordinator', e, st, 'تعذر فصل clientTrackingService');
+      AppLogger.error(
+          'SessionCoordinator', e, st, 'تعذر فصل clientTrackingService');
     }
 
     // 4. مسح الذاكرة المؤقتة للطلبات الخاصة بالمستخدم في Hive
@@ -47,7 +51,8 @@ class SessionCoordinator {
         await _ref.read(ordersLocalDataSourceProvider).clearCache(userId);
       }
     } catch (e, st) {
-      AppLogger.error('SessionCoordinator', e, st, 'تعذر مسح الذاكرة المؤقتة للطلبات');
+      AppLogger.error(
+          'SessionCoordinator', e, st, 'تعذر مسح الذاكرة المؤقتة للطلبات');
     }
 
     // 5. مسح التخزين الآمن للجلسة
@@ -73,7 +78,8 @@ class SessionCoordinator {
       try {
         _ref.read(authControllerProvider.notifier).notifySessionExpired();
       } catch (e, st) {
-        AppLogger.error('SessionCoordinator', e, st, 'تعذر إشعار AuthController');
+        AppLogger.error(
+            'SessionCoordinator', e, st, 'تعذر إشعار AuthController');
       }
     }
 

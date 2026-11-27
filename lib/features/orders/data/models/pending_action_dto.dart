@@ -36,7 +36,8 @@ class PendingActionDto {
 
   factory PendingActionDto.fromJson(Map<String, dynamic> json) =>
       PendingActionDto(
-        id: json['id'] as String? ?? 'corrupt_${DateTime.now().millisecondsSinceEpoch}',
+        id: json['id'] as String? ??
+            'corrupt_${DateTime.now().millisecondsSinceEpoch}',
         actionType: json['actionType'] as String? ?? 'unknown',
         userId: json['userId'] as int? ??
             (json['payload'] as Map?)?['clientId'] as int?,

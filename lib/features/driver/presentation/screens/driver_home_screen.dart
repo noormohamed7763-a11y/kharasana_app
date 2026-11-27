@@ -73,7 +73,9 @@ class DriverHomeScreen extends ConsumerWidget {
                 factoryName: 'مصنع الخرسانة المعتمد',
               ),
               data: (orders) {
-                final factory = orders.isNotEmpty ? orders.first.factoryName : 'مصنع الخرسانة الجاهزة';
+                final factory = orders.isNotEmpty
+                    ? orders.first.factoryName
+                    : 'مصنع الخرسانة الجاهزة';
                 return _DriverHeader(
                   driverName: sessionAsync.valueOrNull?.displayName ?? 'السائق',
                   factoryName: factory,
@@ -144,7 +146,8 @@ class DriverHomeScreen extends ConsumerWidget {
                 ),
                 ordersAsync.maybeWhen(
                   data: (orders) => Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                     decoration: BoxDecoration(
                       color: AppColors.surfaceSunken,
                       borderRadius: BorderRadius.circular(10),
@@ -188,7 +191,8 @@ class DriverHomeScreen extends ConsumerWidget {
                     ),
                     child: const Column(
                       children: [
-                        Icon(Icons.local_shipping_outlined, size: 48, color: AppColors.ink200),
+                        Icon(Icons.local_shipping_outlined,
+                            size: 48, color: AppColors.ink200),
                         SizedBox(height: 12),
                         Text(
                           'لا توجد طلبات توصيل مسندة حالياً',
@@ -202,7 +206,8 @@ class DriverHomeScreen extends ConsumerWidget {
                         Text(
                           'ستظهر هنا أي شحنة جديدة يتم إسنادها إليك من المصنع فوراً.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12, color: AppColors.ink500),
+                          style:
+                              TextStyle(fontSize: 12, color: AppColors.ink500),
                         ),
                       ],
                     ),
@@ -330,7 +335,8 @@ class _DriverHeader extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.factory_rounded, color: AppColors.white, size: 18),
+              const Icon(Icons.factory_rounded,
+                  color: AppColors.white, size: 18),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

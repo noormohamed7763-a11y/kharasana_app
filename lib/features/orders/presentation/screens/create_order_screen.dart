@@ -102,7 +102,10 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
     );
     if (picked != null) {
       setState(() => _selectedDate = picked);
-      ref.read(orderCreationControllerProvider(widget.initialFactoryId).notifier).updateDraft(
+      ref
+          .read(
+              orderCreationControllerProvider(widget.initialFactoryId).notifier)
+          .updateDraft(
             (d) => d.copyWith(pouringDate: picked),
           );
     }
@@ -111,25 +114,29 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
   Future<void> _getCurrentLocation() async {
     setState(() => _isFetchingLocation = true);
     try {
-      final position = await ref.read(locationServiceProvider).getCurrentPosition();
+      final position =
+          await ref.read(locationServiceProvider).getCurrentPosition();
       _latCtrl.text = position.latitude.toStringAsFixed(6);
       _lngCtrl.text = position.longitude.toStringAsFixed(6);
-      final controller = ref.read(orderCreationControllerProvider(widget.initialFactoryId).notifier);
+      final controller = ref.read(
+          orderCreationControllerProvider(widget.initialFactoryId).notifier);
       controller.updateDraft((d) => d.copyWith(
-        latitude: position.latitude,
-        longitude: position.longitude,
-      ));
+            latitude: position.latitude,
+            longitude: position.longitude,
+          ));
     } on LocationCaptureException catch (e) {
       if (mounted) _showActionableError(e.messageAr);
     } catch (e) {
-      if (mounted) _showActionableError('حدث خطأ غير متوقع أثناء تحديد الموقع.');
+      if (mounted)
+        _showActionableError('حدث خطأ غير متوقع أثناء تحديد الموقع.');
     } finally {
       if (mounted) setState(() => _isFetchingLocation = false);
     }
   }
 
   Future<void> _submitOrder() async {
-    final draft = ref.read(orderCreationControllerProvider(widget.initialFactoryId));
+    final draft =
+        ref.read(orderCreationControllerProvider(widget.initialFactoryId));
 
     // إظهار شاشة التأكيد قبل الإرسال
     final confirmed = await showModalBottomSheet<bool>(
@@ -142,7 +149,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
     if (confirmed != true) return;
     if (!mounted) return;
 
-    final controller = ref.read(orderCreationControllerProvider(widget.initialFactoryId).notifier);
+    final controller = ref.read(
+        orderCreationControllerProvider(widget.initialFactoryId).notifier);
 
     if (draft.factoryId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -152,8 +160,9 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
     }
     if (draft.concreteTypeId == null) {
       // رسالة دقيقة: «اختر النوع» طريق مسدود إن كان المصنع لا يوفّر أنواعاً.
-      final types =
-          ref.read(concreteTypesByFactoryProvider(draft.factoryId!)).valueOrNull;
+      final types = ref
+          .read(concreteTypesByFactoryProvider(draft.factoryId!))
+          .valueOrNull;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -226,7 +235,9 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
             const Icon(Icons.error_outline, color: AppColors.error, size: 24),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(message, style: const TextStyle(color: AppColors.textPrimary, fontSize: 16)),
+              child: Text(message,
+                  style: const TextStyle(
+                      color: AppColors.textPrimary, fontSize: 16)),
             ),
             if (onRetry != null)
               TextButton(
@@ -234,7 +245,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                   ScaffoldMessenger.of(context).hideCurrentSnackBar();
                   onRetry();
                 },
-                child: const Text('إعادة', style: TextStyle(color: AppColors.brand800)),
+                child: const Text('إعادة',
+                    style: TextStyle(color: AppColors.brand800)),
               ),
           ],
         ),
@@ -245,8 +257,10 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
   @override
   Widget build(BuildContext context) {
     final factoriesAsync = ref.watch(factoriesListProvider);
-    final draft = ref.watch(orderCreationControllerProvider(widget.initialFactoryId));
-    final controller = ref.read(orderCreationControllerProvider(widget.initialFactoryId).notifier);
+    final draft =
+        ref.watch(orderCreationControllerProvider(widget.initialFactoryId));
+    final controller = ref.read(
+        orderCreationControllerProvider(widget.initialFactoryId).notifier);
 
     return Scaffold(
       backgroundColor: AppColors.surfaceAlt,
@@ -265,7 +279,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
         leading: const NotificationsButton(),
         actions: [
           IconButton(
-            icon: const Icon(Icons.arrow_forward_ios_rounded, size: 18, color: AppColors.brand700),
+            icon: const Icon(Icons.arrow_forward_ios_rounded,
+                size: 18, color: AppColors.brand700),
             tooltip: 'الرجوع',
             onPressed: () => context.pop(),
           ),
@@ -280,7 +295,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
           height: 56,
           decoration: const BoxDecoration(
             color: AppColors.white,
-            border: Border(top: BorderSide(color: AppColors.borderDark, width: 1.5)),
+            border: Border(
+                top: BorderSide(color: AppColors.borderDark, width: 1.5)),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           child: SizedBox(
@@ -290,11 +306,17 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.brand800,
                 foregroundColor: AppColors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10)),
               ),
               child: _isSubmitting
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: AppColors.white))
-                  : const Text('إرسال الطلب', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(color: AppColors.white))
+                  : const Text('إرسال الطلب',
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
           ),
         ),
@@ -309,7 +331,9 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
               height: 120,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.borderDark, width: 1.5), // استبدال الظل بحدود
+                border: Border.all(
+                    color: AppColors.borderDark,
+                    width: 1.5), // استبدال الظل بحدود
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),
@@ -371,7 +395,9 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
               decoration: BoxDecoration(
                 color: AppColors.white,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.borderDark, width: 1.5), // استبدال الظل بحدود
+                border: Border.all(
+                    color: AppColors.borderDark,
+                    width: 1.5), // استبدال الظل بحدود
               ),
               padding: const EdgeInsets.all(18),
               child: Column(
@@ -388,19 +414,22 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                         items: factories
                             .map((f) => DropdownMenuItem(
                                   value: f.factoryId,
-                                  child: Text(f.factoryName, style: const TextStyle(fontSize: 14)),
+                                  child: Text(f.factoryName,
+                                      style: const TextStyle(fontSize: 14)),
                                 ))
                             .toList(),
                         onChanged: (val) {
                           if (val == null) return;
-                          final selectedFactory = factories.firstWhere((f) => f.factoryId == val);
+                          final selectedFactory =
+                              factories.firstWhere((f) => f.factoryId == val);
                           controller.selectFactory(
                             factoryId: val,
                             factoryName: selectedFactory.factoryName,
                           );
                         },
                       ),
-                      loading: () => const Center(child: LinearProgressIndicator()),
+                      loading: () =>
+                          const Center(child: LinearProgressIndicator()),
                       error: (error, __) => _ErrorRetryButton(
                         onRetry: () => ref.refresh(factoriesListProvider),
                       ),
@@ -413,55 +442,65 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                   SizedBox(
                     height: 56,
                     child: draft.factoryId == null
-                      ? const _InlineNotice(
-                          icon: Icons.info_outline_rounded,
-                          text: 'اختر المصنع أولاً',
-                        )
-                      : ref.watch(concreteTypesByFactoryProvider(draft.factoryId!)).when(
-                            loading: () => const Center(child: LinearProgressIndicator()),
-                            error: (error, __) => _ErrorRetryButton(
-                              onRetry: () => ref.refresh(concreteTypesByFactoryProvider(draft.factoryId!)),
-                            ),
-                            data: (types) {
-                              if (types.isEmpty) {
-                                return const _InlineNotice(
-                                  icon: Icons.production_quantity_limits_rounded,
-                                  text: 'لا توجد أنواع حالياً.',
-                                  isError: true,
-                                );
-                              }
-                              final selectedId =
-                                  types.any((t) => t.concreteTypeId == draft.concreteTypeId)
-                                      ? draft.concreteTypeId
-                                      : null;
-
-                              return _CustomDropdown<int>(
-                                hint: 'اختر النوع...',
-                                value: selectedId,
-                                items: types
-                                    .map((t) => DropdownMenuItem(
-                                          value: t.concreteTypeId,
-                                          child: Text(
-                                            '${t.name} · قوة ${t.strength}',
-                                            style: const TextStyle(fontSize: 14),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ))
-                                    .toList(),
-                                onChanged: (val) {
-                                  if (val == null) return;
-                                  final selectedType =
-                                      types.firstWhere((t) => t.concreteTypeId == val);
-                                  controller.selectConcreteType(
-                                    concreteTypeId: selectedType.concreteTypeId,
-                                    name: selectedType.name,
-                                    unitPrice: selectedType.unitPrice,
+                        ? const _InlineNotice(
+                            icon: Icons.info_outline_rounded,
+                            text: 'اختر المصنع أولاً',
+                          )
+                        : ref
+                            .watch(concreteTypesByFactoryProvider(
+                                draft.factoryId!))
+                            .when(
+                              loading: () => const Center(
+                                  child: LinearProgressIndicator()),
+                              error: (error, __) => _ErrorRetryButton(
+                                onRetry: () => ref.refresh(
+                                    concreteTypesByFactoryProvider(
+                                        draft.factoryId!)),
+                              ),
+                              data: (types) {
+                                if (types.isEmpty) {
+                                  return const _InlineNotice(
+                                    icon: Icons
+                                        .production_quantity_limits_rounded,
+                                    text: 'لا توجد أنواع حالياً.',
+                                    isError: true,
                                   );
-                                },
-                              );
-                            },
-                          ),
+                                }
+                                final selectedId = types.any((t) =>
+                                        t.concreteTypeId ==
+                                        draft.concreteTypeId)
+                                    ? draft.concreteTypeId
+                                    : null;
+
+                                return _CustomDropdown<int>(
+                                  hint: 'اختر النوع...',
+                                  value: selectedId,
+                                  items: types
+                                      .map((t) => DropdownMenuItem(
+                                            value: t.concreteTypeId,
+                                            child: Text(
+                                              '${t.name} · قوة ${t.strength}',
+                                              style:
+                                                  const TextStyle(fontSize: 14),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ))
+                                      .toList(),
+                                  onChanged: (val) {
+                                    if (val == null) return;
+                                    final selectedType = types.firstWhere(
+                                        (t) => t.concreteTypeId == val);
+                                    controller.selectConcreteType(
+                                      concreteTypeId:
+                                          selectedType.concreteTypeId,
+                                      name: selectedType.name,
+                                      unitPrice: selectedType.unitPrice,
+                                    );
+                                  },
+                                );
+                              },
+                            ),
                   ),
 
                   // المواصفات الفنية
@@ -475,12 +514,18 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                             _CustomDropdown<CementType>(
                               hint: 'نوع الإسمنت',
                               value: draft.cementType,
-                              items: CementType.values.map((s) => DropdownMenuItem(
-                                value: s,
-                                child: Text(s.arabicLabel, style: const TextStyle(fontSize: 14)),
-                              )).toList(),
+                              items: CementType.values
+                                  .map((s) => DropdownMenuItem(
+                                        value: s,
+                                        child: Text(s.arabicLabel,
+                                            style:
+                                                const TextStyle(fontSize: 14)),
+                                      ))
+                                  .toList(),
                               onChanged: (val) {
-                                if (val != null) controller.updateDraft((d) => d.copyWith(cementType: val));
+                                if (val != null)
+                                  controller.updateDraft(
+                                      (d) => d.copyWith(cementType: val));
                               },
                             ),
                           ],
@@ -495,12 +540,18 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                             _CustomDropdown<AggregateSize>(
                               hint: 'حجم الكري',
                               value: draft.aggregateSize,
-                              items: AggregateSize.values.map((s) => DropdownMenuItem(
-                                value: s,
-                                child: Text(s.arabicLabel, style: const TextStyle(fontSize: 14)),
-                              )).toList(),
+                              items: AggregateSize.values
+                                  .map((s) => DropdownMenuItem(
+                                        value: s,
+                                        child: Text(s.arabicLabel,
+                                            style:
+                                                const TextStyle(fontSize: 14)),
+                                      ))
+                                  .toList(),
                               onChanged: (val) {
-                                if (val != null) controller.updateDraft((d) => d.copyWith(aggregateSize: val));
+                                if (val != null)
+                                  controller.updateDraft(
+                                      (d) => d.copyWith(aggregateSize: val));
                               },
                             ),
                           ],
@@ -513,12 +564,17 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                   _CustomDropdown<Admixture>(
                     hint: 'الإضافات',
                     value: draft.admixture,
-                    items: Admixture.values.map((s) => DropdownMenuItem(
-                      value: s,
-                      child: Text(s.arabicLabel, style: const TextStyle(fontSize: 14)),
-                    )).toList(),
+                    items: Admixture.values
+                        .map((s) => DropdownMenuItem(
+                              value: s,
+                              child: Text(s.arabicLabel,
+                                  style: const TextStyle(fontSize: 14)),
+                            ))
+                        .toList(),
                     onChanged: (val) {
-                      if (val != null) controller.updateDraft((d) => d.copyWith(admixture: val));
+                      if (val != null)
+                        controller
+                            .updateDraft((d) => d.copyWith(admixture: val));
                     },
                   ),
                   const SizedBox(height: 14),
@@ -531,7 +587,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                     textInputAction: TextInputAction.next,
                     onSubmitted: (_) => _ownerNameNode.requestFocus(),
                     hint: 'مثلاً: مشروع برج العليا',
-                    onChanged: (val) => controller.updateDraft((d) => d.copyWith(projectName: val)),
+                    onChanged: (val) => controller
+                        .updateDraft((d) => d.copyWith(projectName: val)),
                   ),
                   const SizedBox(height: 14),
 
@@ -543,8 +600,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                     textInputAction: TextInputAction.next,
                     onSubmitted: (_) => _siteAreaNode.requestFocus(),
                     hint: 'الاسم الرباعي',
-                    onChanged: (val) =>
-                        controller.updateDraft((d) => d.copyWith(projectOwnerName: val)),
+                    onChanged: (val) => controller
+                        .updateDraft((d) => d.copyWith(projectOwnerName: val)),
                   ),
                   const SizedBox(height: 14),
 
@@ -563,8 +620,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                               onSubmitted: (_) => _quantityNode.requestFocus(),
                               hint: '0',
                               keyboardType: TextInputType.number,
-                              onChanged: (val) =>
-                                  controller.updateDraft((d) => d.copyWith(siteArea: val)),
+                              onChanged: (val) => controller.updateDraft(
+                                  (d) => d.copyWith(siteArea: val)),
                             ),
                           ],
                         ),
@@ -589,11 +646,17 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                                       controller: _quantityCtrl,
                                       focusNode: _quantityNode,
                                       textInputAction: TextInputAction.next,
-                                      onSubmitted: (_) => _siteDescNode.requestFocus(),
-                                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                      inputFormatters: [ArabicNumberInputFormatter()],
+                                      onSubmitted: (_) =>
+                                          _siteDescNode.requestFocus(),
+                                      keyboardType:
+                                          const TextInputType.numberWithOptions(
+                                              decimal: true),
+                                      inputFormatters: [
+                                        ArabicNumberInputFormatter()
+                                      ],
                                       onChanged: (val) {
-                                        final parsed = double.tryParse(val.trim());
+                                        final parsed =
+                                            double.tryParse(val.trim());
                                         controller.updateDraft(
                                           (d) => parsed == null
                                               ? d.copyWith(clearQuantity: true)
@@ -602,7 +665,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                                       },
                                       decoration: const InputDecoration(
                                         hintText: '0',
-                                        contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                        contentPadding: EdgeInsets.symmetric(
+                                            horizontal: 14, vertical: 12),
                                         border: InputBorder.none,
                                       ),
                                     ),
@@ -612,23 +676,37 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                                     children: [
                                       InkWell(
                                         onTap: () {
-                                          final current = double.tryParse(_quantityCtrl.text) ?? 0;
+                                          final current = double.tryParse(
+                                                  _quantityCtrl.text) ??
+                                              0;
                                           final newValue = current + 1;
-                                          _quantityCtrl.text = newValue.toString();
-                                          controller.updateDraft((d) => d.copyWith(quantity: newValue));
+                                          _quantityCtrl.text =
+                                              newValue.toString();
+                                          controller.updateDraft((d) =>
+                                              d.copyWith(quantity: newValue));
                                         },
-                                        child: const Icon(Icons.keyboard_arrow_up, size: 20, color: AppColors.ink500),
+                                        child: const Icon(
+                                            Icons.keyboard_arrow_up,
+                                            size: 20,
+                                            color: AppColors.ink500),
                                       ),
                                       InkWell(
                                         onTap: () {
-                                          final current = double.tryParse(_quantityCtrl.text) ?? 0;
+                                          final current = double.tryParse(
+                                                  _quantityCtrl.text) ??
+                                              0;
                                           if (current > 0) {
                                             final newValue = current - 1;
-                                            _quantityCtrl.text = newValue.toString();
-                                            controller.updateDraft((d) => d.copyWith(quantity: newValue));
+                                            _quantityCtrl.text =
+                                                newValue.toString();
+                                            controller.updateDraft((d) =>
+                                                d.copyWith(quantity: newValue));
                                           }
                                         },
-                                        child: const Icon(Icons.keyboard_arrow_down, size: 20, color: AppColors.ink500),
+                                        child: const Icon(
+                                            Icons.keyboard_arrow_down,
+                                            size: 20,
+                                            color: AppColors.ink500),
                                       ),
                                     ],
                                   ),
@@ -654,9 +732,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: isSelected
-                                ? AppColors.white
-                                : AppColors.ink700,
+                            color:
+                                isSelected ? AppColors.white : AppColors.ink700,
                           ),
                         ),
                         selected: isSelected,
@@ -696,8 +773,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                     textInputAction: TextInputAction.next,
                     onSubmitted: (_) => _landmarksNode.requestFocus(),
                     hint: 'الحي، الشارع، علامات مميزة',
-                    onChanged: (val) =>
-                        controller.updateDraft((d) => d.copyWith(siteDescription: val)),
+                    onChanged: (val) => controller
+                        .updateDraft((d) => d.copyWith(siteDescription: val)),
                   ),
                   const SizedBox(height: 14),
 
@@ -710,8 +787,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                     onSubmitted: (_) => _supervisorNameNode.requestFocus(),
                     hint: 'مثال: بجانب مسجد التقوى، خلف خزان الماء الأزرق',
                     maxLines: 2,
-                    onChanged: (val) =>
-                        controller.updateDraft((d) => d.copyWith(landmarks: val)),
+                    onChanged: (val) => controller
+                        .updateDraft((d) => d.copyWith(landmarks: val)),
                   ),
                   const SizedBox(height: 14),
 
@@ -727,10 +804,11 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                               controller: _supervisorNameCtrl,
                               focusNode: _supervisorNameNode,
                               textInputAction: TextInputAction.next,
-                              onSubmitted: (_) => _supervisorPhoneNode.requestFocus(),
+                              onSubmitted: (_) =>
+                                  _supervisorPhoneNode.requestFocus(),
                               hint: 'اسم المشرف',
-                              onChanged: (val) =>
-                                  controller.updateDraft((d) => d.copyWith(supervisorName: val)),
+                              onChanged: (val) => controller.updateDraft(
+                                  (d) => d.copyWith(supervisorName: val)),
                             ),
                           ],
                         ),
@@ -748,8 +826,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                               onSubmitted: (_) => _latNode.requestFocus(),
                               hint: '0xxxxxxxxx',
                               keyboardType: TextInputType.phone,
-                              onChanged: (val) =>
-                                  controller.updateDraft((d) => d.copyWith(supervisorPhone: val)),
+                              onChanged: (val) => controller.updateDraft(
+                                  (d) => d.copyWith(supervisorPhone: val)),
                             ),
                           ],
                         ),
@@ -772,10 +850,13 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                               textInputAction: TextInputAction.next,
                               onSubmitted: (_) => _lngNode.requestFocus(),
                               hint: '0.0',
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
                               onChanged: (val) {
                                 final parsed = double.tryParse(val);
-                                controller.updateDraft((d) => d.copyWith(latitude: parsed));
+                                controller.updateDraft(
+                                    (d) => d.copyWith(latitude: parsed));
                               },
                             ),
                           ],
@@ -793,10 +874,13 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                               textInputAction: TextInputAction.next,
                               onSubmitted: (_) => _floorNode.requestFocus(),
                               hint: '0.0',
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
                               onChanged: (val) {
                                 final parsed = double.tryParse(val);
-                                controller.updateDraft((d) => d.copyWith(longitude: parsed));
+                                controller.updateDraft(
+                                    (d) => d.copyWith(longitude: parsed));
                               },
                             ),
                           ],
@@ -808,15 +892,20 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                   SizedBox(
                     height: 44,
                     child: OutlinedButton.icon(
-                      onPressed: _isFetchingLocation ? null : _getCurrentLocation,
+                      onPressed:
+                          _isFetchingLocation ? null : _getCurrentLocation,
                       icon: _isFetchingLocation
-                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.location_on_outlined, size: 18),
                       label: const Text('تحديد الموقع تلقائياً'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.brand800,
                         side: const BorderSide(color: AppColors.brand800),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10)),
                       ),
                     ),
                   ),
@@ -837,12 +926,14 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                                   .map((s) => DropdownMenuItem(
                                         value: s,
                                         child: Text(s.arabicLabel,
-                                            style: const TextStyle(fontSize: 14)),
+                                            style:
+                                                const TextStyle(fontSize: 14)),
                                       ))
                                   .toList(),
                               onChanged: (val) {
                                 if (val != null) {
-                                  controller.updateDraft((d) => d.copyWith(slabType: val));
+                                  controller.updateDraft(
+                                      (d) => d.copyWith(slabType: val));
                                 }
                               },
                             ),
@@ -880,7 +971,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
 
                   // هل تحتاج مضخة؟ (Pump Switch Container)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
                       color: AppColors.surfaceSunken,
                       borderRadius: BorderRadius.circular(14),
@@ -888,7 +980,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.local_shipping_outlined, color: AppColors.brand800, size: 22),
+                        const Icon(Icons.local_shipping_outlined,
+                            color: AppColors.brand800, size: 22),
                         const SizedBox(width: 10),
                         const Expanded(
                           child: Text(
@@ -903,8 +996,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                         Switch(
                           value: draft.needPump,
                           activeThumbColor: AppColors.brand500,
-                          onChanged: (val) =>
-                              controller.updateDraft((d) => d.copyWith(needPump: val)),
+                          onChanged: (val) => controller
+                              .updateDraft((d) => d.copyWith(needPump: val)),
                         ),
                       ],
                     ),
@@ -917,7 +1010,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                     onTap: _pickDate,
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
                         color: AppColors.surfaceSubtle,
                         borderRadius: BorderRadius.circular(12),
@@ -953,7 +1047,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                     textInputAction: TextInputAction.done,
                     hint: 'اكتب أي تعليمات خاصة هنا...',
                     maxLines: 3,
-                    onChanged: (val) => controller.updateDraft((d) => d.copyWith(notes: val)),
+                    onChanged: (val) =>
+                        controller.updateDraft((d) => d.copyWith(notes: val)),
                   ),
                   const SizedBox(height: 22),
                 ],
@@ -1051,7 +1146,8 @@ class _PriceSummaryCard extends StatelessWidget {
         children: [
           const Row(
             children: [
-              Icon(Icons.receipt_long_rounded, size: 18, color: AppColors.brand800),
+              Icon(Icons.receipt_long_rounded,
+                  size: 18, color: AppColors.brand800),
               SizedBox(width: 8),
               Text(
                 'تقدير التكلفة',
@@ -1104,7 +1200,8 @@ class _PriceSummaryCard extends StatelessWidget {
           const SizedBox(height: 8),
           const Text(
             'تقدير مبني على سعر المصنع المعلن. يعتمد المصنع السعر النهائي بعد مراجعة الطلب.',
-            style: TextStyle(fontSize: 12, color: AppColors.ink500, height: 1.5),
+            style:
+                TextStyle(fontSize: 12, color: AppColors.ink500, height: 1.5),
           ),
         ],
       ),
@@ -1197,7 +1294,8 @@ class _CustomTextField extends StatelessWidget {
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: const TextStyle(fontSize: 12, color: AppColors.ink200),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
@@ -1232,9 +1330,11 @@ class _CustomDropdown<T> extends StatelessWidget {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
           value: value,
-          hint: Text(hint, style: const TextStyle(fontSize: 12, color: AppColors.ink200)),
+          hint: Text(hint,
+              style: const TextStyle(fontSize: 12, color: AppColors.ink200)),
           isExpanded: true,
-          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.ink300),
+          icon: const Icon(Icons.keyboard_arrow_down_rounded,
+              color: AppColors.ink300),
           items: items,
           onChanged: onChanged,
         ),
@@ -1266,12 +1366,16 @@ class _OrderConfirmationSheet extends StatelessWidget {
           const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.assignment_turned_in_outlined, color: AppColors.brand800, size: 24),
+              Icon(Icons.assignment_turned_in_outlined,
+                  color: AppColors.brand800, size: 24),
               SizedBox(width: 8),
               Text(
                 'مراجعة وتأكيد طلب التوريد',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.ink900),
+                style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.ink900),
               ),
             ],
           ),
@@ -1287,12 +1391,22 @@ class _OrderConfirmationSheet extends StatelessWidget {
                   _infoRow('نوع الإسمنت', draft.cementType.arabicLabel),
                   _infoRow('مقاس الكري', draft.aggregateSize.arabicLabel),
                   _infoRow('الإضافات الكيميائية', draft.admixture.arabicLabel),
-                  _infoRow('الكمية المطلوبة', draft.quantity != null ? AppFormat.cubicMetres(draft.quantity!) : '-'),
+                  _infoRow(
+                      'الكمية المطلوبة',
+                      draft.quantity != null
+                          ? AppFormat.cubicMetres(draft.quantity!)
+                          : '-'),
                   _infoRow('نوع الصبة', draft.slabType.arabicLabel),
-                  _infoRow('المضخة', draft.needPump ? (draft.floorNumber != null ? 'نعم (الدور )' : 'نعم') : 'صب مباشر / بدون مضخة'),
-                  if (draft.supervisorName != null && draft.supervisorName!.isNotEmpty)
+                  _infoRow(
+                      'المضخة',
+                      draft.needPump
+                          ? (draft.floorNumber != null ? 'نعم (الدور )' : 'نعم')
+                          : 'صب مباشر / بدون مضخة'),
+                  if (draft.supervisorName != null &&
+                      draft.supervisorName!.isNotEmpty)
                     _infoRow('مشرف الموقع', draft.supervisorName!),
-                  if (draft.supervisorPhone != null && draft.supervisorPhone!.isNotEmpty)
+                  if (draft.supervisorPhone != null &&
+                      draft.supervisorPhone!.isNotEmpty)
                     _infoRow('هاتف المشرف', draft.supervisorPhone!),
                   if (draft.pouringDate != null)
                     _infoRow('تاريخ الصب', AppFormat.date(draft.pouringDate!)),
@@ -1316,27 +1430,32 @@ class _OrderConfirmationSheet extends StatelessWidget {
               backgroundColor: AppColors.brand800,
               foregroundColor: AppColors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
             ),
-            child: const Text('تأكيد وإرسال الطلب', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            child: const Text('تأكيد وإرسال الطلب',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ),
           const SizedBox(height: 8),
           TextButton(
             onPressed: () => context.pop(false),
-            child: const Text('متابعة التعديل', style: TextStyle(color: AppColors.ink500)),
+            child: const Text('متابعة التعديل',
+                style: TextStyle(color: AppColors.ink500)),
           ),
         ],
       ),
     );
   }
 
-  Widget _infoRow(String label, String value, {bool isBold = false, Color? color}) {
+  Widget _infoRow(String label, String value,
+      {bool isBold = false, Color? color}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: AppColors.ink700, fontSize: 13)),
+          Text(label,
+              style: const TextStyle(color: AppColors.ink700, fontSize: 13)),
           Flexible(
             child: Text(
               value,

@@ -1,4 +1,3 @@
-
 class CreateTripDto {
   final double quantity;
   final int? driverId;

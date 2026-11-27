@@ -18,10 +18,12 @@ class ErrorStateView extends StatelessWidget {
           children: [
             const Icon(Icons.error_outline, size: 56, color: AppColors.error),
             const SizedBox(height: AppSpacing.md),
-            Text(message, style: AppTextStyles.bodyLarge, textAlign: TextAlign.center),
+            Text(message,
+                style: AppTextStyles.bodyLarge, textAlign: TextAlign.center),
             if (onRetry != null) ...[
               const SizedBox(height: AppSpacing.md),
-              ElevatedButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
+              ElevatedButton(
+                  onPressed: onRetry, child: const Text('إعادة المحاولة')),
             ],
           ],
         ),

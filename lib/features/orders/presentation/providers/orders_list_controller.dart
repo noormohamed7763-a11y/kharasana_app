@@ -120,7 +120,8 @@ class OrdersListController extends StateNotifier<OrdersListState> {
   Future<void> refresh() => loadFirstPage();
 }
 
-final ordersListControllerProvider = 
-    StateNotifierProvider.autoDispose<OrdersListController, OrdersListState>((ref) {
+final ordersListControllerProvider =
+    StateNotifierProvider.autoDispose<OrdersListController, OrdersListState>(
+        (ref) {
   return OrdersListController(ref.watch(ordersRepositoryProvider));
 });

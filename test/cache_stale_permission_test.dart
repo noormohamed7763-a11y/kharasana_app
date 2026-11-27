@@ -195,7 +195,8 @@ void main() {
     );
   }
 
-  test('لا يُعرض Cache أبداً عند خطأ 401 Unauthorized ويرجع Error(UnauthorizedFailure)',
+  test(
+      'لا يُعرض Cache أبداً عند خطأ 401 Unauthorized ويرجع Error(UnauthorizedFailure)',
       () async {
     remote.errorToThrow = createDioException(
       statusCode: 401,
@@ -234,7 +235,8 @@ void main() {
     expect((result as Error).failure, isA<NotFoundFailure>());
   });
 
-  test('يُعرض Cache فقط عند انقطاع الشبكة (Connection Error) موسوماً بـ isStale=true',
+  test(
+      'يُعرض Cache فقط عند انقطاع الشبكة (Connection Error) موسوماً بـ isStale=true',
       () async {
     remote.errorToThrow = DioException(
       requestOptions: RequestOptions(path: '/orders'),
@@ -255,7 +257,8 @@ void main() {
     expect(details.isStale, isTrue);
   });
 
-  test('إبطال الـ Cache المحلي بعد العمليات: createOrder, addPayment, deliverOrder',
+  test(
+      'إبطال الـ Cache المحلي بعد العمليات: createOrder, addPayment, deliverOrder',
       () async {
     // 1. بعد إنشاء طلب
     await repository.createOrder(

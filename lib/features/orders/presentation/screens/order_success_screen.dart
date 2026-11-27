@@ -111,7 +111,8 @@ class OrderSuccessScreen extends StatelessWidget {
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
                             color: AppColors.brand50,
                             borderRadius: BorderRadius.circular(10),
@@ -141,13 +142,25 @@ class OrderSuccessScreen extends StatelessWidget {
                     // وصيغة لا وجود لها في الخادم — فالرقم الذي يقرأه العميل
                     // هنا ويسجّله لا يطابق `orderNumber` الظاهر في قائمة
                     // الطلبات وتفاصيله ولا يعرفه المصنع إن راجعه به.
-                    _DetailRow(icon: Icons.tag_rounded, label: 'رقم الطلب', value: '$orderId'),
+                    _DetailRow(
+                        icon: Icons.tag_rounded,
+                        label: 'رقم الطلب',
+                        value: '$orderId'),
                     const SizedBox(height: 10),
-                    _DetailRow(icon: Icons.factory_outlined, label: 'اسم المصنع', value: factoryName),
+                    _DetailRow(
+                        icon: Icons.factory_outlined,
+                        label: 'اسم المصنع',
+                        value: factoryName),
                     const SizedBox(height: 10),
-                    _DetailRow(icon: Icons.calendar_month_outlined, label: 'تاريخ الصب', value: dateStr),
+                    _DetailRow(
+                        icon: Icons.calendar_month_outlined,
+                        label: 'تاريخ الصب',
+                        value: dateStr),
                     const SizedBox(height: 10),
-                    _DetailRow(icon: Icons.layers_outlined, label: 'نوع الخرسانة', value: concreteTypeName),
+                    _DetailRow(
+                        icon: Icons.layers_outlined,
+                        label: 'نوع الخرسانة',
+                        value: concreteTypeName),
                   ],
                 ),
               ),
@@ -223,7 +236,8 @@ class OrderSuccessScreen extends StatelessWidget {
                 height: 52,
                 child: OutlinedButton.icon(
                   onPressed: () => context.push(
-                    AppRoutes.clientOrderDetails.replaceFirst(':id', '$orderId'),
+                    AppRoutes.clientOrderDetails
+                        .replaceFirst(':id', '$orderId'),
                   ),
                   icon: const Icon(Icons.receipt_long_outlined, size: 20),
                   label: const Text(

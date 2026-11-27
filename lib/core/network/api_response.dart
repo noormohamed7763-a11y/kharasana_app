@@ -4,7 +4,8 @@ class ApiResponse<T> {
   final bool success;
   final String message;
   final T? data;
-  final dynamic rawData; // الجسم الكامل للاستجابة للاستفادة من errorCode/isRetryable عند الفشل
+  final dynamic
+      rawData; // الجسم الكامل للاستجابة للاستفادة من errorCode/isRetryable عند الفشل
 
   ApiResponse({
     required this.success,
@@ -22,7 +23,8 @@ class ApiResponse<T> {
       success: json['success'] as bool? ?? false,
       message: json['message'] as String? ?? '',
       data: rawData != null ? fromJsonT(rawData) : null,
-      rawData: json, // نحتفظ بالجسم الكامل (يتضمن errorCode, isRetryable عند الفشل)
+      rawData:
+          json, // نحتفظ بالجسم الكامل (يتضمن errorCode, isRetryable عند الفشل)
     );
   }
 }

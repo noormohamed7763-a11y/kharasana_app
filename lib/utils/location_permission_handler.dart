@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 
 /// كلاس مساعد لإدارة صلاحيات الموقع بشكل آمن ونظيف.
 class LocationPermissionHandler {
-
   /// تطلب صلاحية الوصول للموقع وتُرجع 'true' إذا تم الحصول عليها، و 'false' خلاف ذلك.
   static Future<bool> requestLocationPermission(BuildContext context) async {
     // 1. التحقق من الحالة الحالية
@@ -48,9 +47,8 @@ class LocationPermissionHandler {
       builder: (context) => AlertDialog(
         title: const Text('صلاحية الموقع مطلوبة'),
         content: const Text(
-          'نحتاج للوصول إلى موقعك لتفعيل ميزة التتبع اللحظي للطلبات. '
-          'يرجى تفعيل صلاحية الموقع من إعدادات التطبيق.'
-        ),
+            'نحتاج للوصول إلى موقعك لتفعيل ميزة التتبع اللحظي للطلبات. '
+            'يرجى تفعيل صلاحية الموقع من إعدادات التطبيق.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),

@@ -46,7 +46,8 @@ class TripsRemoteDataSource {
     return apiResponse.data!;
   }
 
-  Future<List<TripDto>> createBatch(int orderId, CreateTripsBatchDto dto) async {
+  Future<List<TripDto>> createBatch(
+      int orderId, CreateTripsBatchDto dto) async {
     final response = await _dio.post(
       ApiEndpoints.createTripsBatch(orderId),
       data: dto.toJson(),

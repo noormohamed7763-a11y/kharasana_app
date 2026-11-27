@@ -96,7 +96,8 @@ class _FactoryBody extends StatelessWidget {
   }
 
   /// يحوّل رقماً قد يأتي بصيغة «+967 …» إلى أرقام فقط لـ wa.me.
-  static String _digitsOnly(String value) => value.replaceAll(RegExp(r'\D'), '');
+  static String _digitsOnly(String value) =>
+      value.replaceAll(RegExp(r'\D'), '');
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +132,9 @@ class _FactoryBody extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
-                color: factory.isActive ? AppColors.successBg : AppColors.surfaceAlt,
+                color: factory.isActive
+                    ? AppColors.successBg
+                    : AppColors.surfaceAlt,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
@@ -139,7 +142,8 @@ class _FactoryBody extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: factory.isActive ? AppColors.success : AppColors.ink500,
+                  color:
+                      factory.isActive ? AppColors.success : AppColors.ink500,
                 ),
               ),
             ),

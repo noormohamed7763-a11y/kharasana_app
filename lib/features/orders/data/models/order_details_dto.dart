@@ -37,7 +37,8 @@ class OrderPaymentDto {
       paymentMethodDisplay: json['paymentMethodDisplay'] as String? ?? '',
       referenceNo: json['referenceNo'] as String?,
       notes: json['notes'] as String?,
-      verificationStatus: _normalizeVerificationStatus(json['verificationStatus']),
+      verificationStatus:
+          _normalizeVerificationStatus(json['verificationStatus']),
       verificationNotes: json['verificationNotes'] as String?,
       verifiedAt: json['verifiedAt'] != null
           ? DateTime.tryParse(json['verifiedAt'] as String)
@@ -296,8 +297,7 @@ class OrderDetailsDto {
       pouringDate: json['pouringDate'] != null
           ? DateTime.tryParse(json['pouringDate'] as String)
           : null,
-      transportMethod:
-          TransportMethod.fromApiValue(json['transportMethod']),
+      transportMethod: TransportMethod.fromApiValue(json['transportMethod']),
       driverId: json['driverId'] as int?,
       driverName: json['driverName'] as String?,
       driverPhone: json['driverPhone'] as String?,

@@ -30,8 +30,7 @@ Future<String?> resolveAuthRedirect(
   if (matchedLocation == AppRoutes.splash) return null;
 
   final hasSession = await secureStorage.hasActiveSession();
-  final isAuthRoute =
-      matchedLocation == AppRoutes.login ||
+  final isAuthRoute = matchedLocation == AppRoutes.login ||
       matchedLocation == AppRoutes.register;
 
   if (!hasSession && !isAuthRoute) {
@@ -108,9 +107,8 @@ GoRouter buildRouter(SecureStorageService secureStorage) {
       GoRoute(
         path: AppRoutes.clientFactoryDetails,
         builder: (context, state) {
-          final factory = state.extra is FactoryDto
-              ? state.extra as FactoryDto
-              : null;
+          final factory =
+              state.extra is FactoryDto ? state.extra as FactoryDto : null;
           if (factory != null) {
             return FactoryDetailsScreen(factory: factory);
           }
@@ -129,9 +127,8 @@ GoRouter buildRouter(SecureStorageService secureStorage) {
         builder: (context, state) {
           final factoryIdParam = state.uri.queryParameters['factoryId'];
           return CreateOrderScreen(
-            initialFactoryId: factoryIdParam != null
-                ? int.tryParse(factoryIdParam)
-                : null,
+            initialFactoryId:
+                factoryIdParam != null ? int.tryParse(factoryIdParam) : null,
           );
         },
       ),

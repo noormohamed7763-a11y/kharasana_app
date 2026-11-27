@@ -89,7 +89,8 @@ class _FakeLocal extends OrdersLocalDataSource {
   }
 
   @override
-  Future<CacheMetadata<List<OrderSummaryDto>>?> getCachedOrders(int userId) async {
+  Future<CacheMetadata<List<OrderSummaryDto>>?> getCachedOrders(
+      int userId) async {
     final list = cachedOrdersByUser[userId];
     if (list == null) return null;
     return CacheMetadata(userId: userId, fetchedAt: DateTime.now(), data: list);
@@ -127,7 +128,8 @@ class _FakeLocal extends OrdersLocalDataSource {
   @override
   Future<void> clearCache(int userId) async {
     cachedOrdersByUser.remove(userId);
-    cachedDetailsByUserAndOrder.removeWhere((k, _) => k.startsWith('${userId}_'));
+    cachedDetailsByUserAndOrder
+        .removeWhere((k, _) => k.startsWith('${userId}_'));
   }
 }
 
@@ -141,39 +143,39 @@ class _FakeStorage extends SecureStorageService {
 }
 
 OrderSummaryDto _cachedOrder(int id) => OrderSummaryDto(
-  orderId: id,
-  orderNumber: 'ORD-$id',
-  clientName: 'عميل $id',
-  factoryName: 'مصنع',
-  concreteTypeName: 'C25',
-  quantity: 10,
-  transportMethod: TransportMethod.factoryTransport,
-  status: OrderStatus.newOrder,
-  createdAt: DateTime.utc(2026),
-);
+      orderId: id,
+      orderNumber: 'ORD-$id',
+      clientName: 'عميل $id',
+      factoryName: 'مصنع',
+      concreteTypeName: 'C25',
+      quantity: 10,
+      transportMethod: TransportMethod.factoryTransport,
+      status: OrderStatus.newOrder,
+      createdAt: DateTime.utc(2026),
+    );
 
 OrderDetailsDto _cachedOrderDetails(int id) => OrderDetailsDto(
-  orderId: id,
-  orderNumber: 'ORD-$id',
-  clientId: 1,
-  clientName: 'عميل',
-  clientPhone: null,
-  factoryId: 1,
-  factoryName: 'مصنع',
-  concreteTypeId: 1,
-  concreteTypeName: 'C25',
-  slabType: SlabType.foundation,
-  quantity: 10,
-  needPump: false,
-  transportMethod: TransportMethod.factoryTransport,
-  status: OrderStatus.newOrder,
-  notes: null,
-);
+      orderId: id,
+      orderNumber: 'ORD-$id',
+      clientId: 1,
+      clientName: 'عميل',
+      clientPhone: null,
+      factoryId: 1,
+      factoryName: 'مصنع',
+      concreteTypeId: 1,
+      concreteTypeName: 'C25',
+      slabType: SlabType.foundation,
+      quantity: 10,
+      needPump: false,
+      transportMethod: TransportMethod.factoryTransport,
+      status: OrderStatus.newOrder,
+      notes: null,
+    );
 
 DioException _networkError() => DioException(
-  requestOptions: RequestOptions(path: '/Orders'),
-  type: DioExceptionType.connectionError,
-);
+      requestOptions: RequestOptions(path: '/Orders'),
+      type: DioExceptionType.connectionError,
+    );
 
 void main() {
   group('OrdersRepositoryImpl — مسارات النجاح', () {

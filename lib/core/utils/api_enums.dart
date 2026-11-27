@@ -96,7 +96,9 @@ enum TransportMethod {
     }
     if (value is String) {
       final asInt = int.tryParse(value);
-      if (asInt != null && asInt >= 0 && asInt < TransportMethod.values.length) {
+      if (asInt != null &&
+          asInt >= 0 &&
+          asInt < TransportMethod.values.length) {
         return TransportMethod.values[asInt];
       }
       return switch (value.trim().toLowerCase()) {
@@ -106,6 +108,7 @@ enum TransportMethod {
     }
     return TransportMethod.factoryTransport;
   }
+
   int toApiValue() => index;
 
   String get arabicLabel => switch (this) {
@@ -434,14 +437,14 @@ enum TripStatus {
   int toApiValue() => index;
 
   String get arabicLabel => switch (this) {
-    TripStatus.scheduled => 'مجدولة',
-    TripStatus.departed => 'مغادرة',
-    TripStatus.onTheWay => 'في الطريق',
-    TripStatus.atSite => 'في الموقع',
-    TripStatus.unloaded => 'تم التفريغ',
-    TripStatus.completed => 'مكتملة',
-    TripStatus.cancelled => 'ملغية',
-  };
+        TripStatus.scheduled => 'مجدولة',
+        TripStatus.departed => 'مغادرة',
+        TripStatus.onTheWay => 'في الطريق',
+        TripStatus.atSite => 'في الموقع',
+        TripStatus.unloaded => 'تم التفريغ',
+        TripStatus.completed => 'مكتملة',
+        TripStatus.cancelled => 'ملغية',
+      };
 }
 
 // ---------------- Admixture ----------------
@@ -476,4 +479,3 @@ enum Admixture {
         retarder => 'مؤخر شك',
       };
 }
-

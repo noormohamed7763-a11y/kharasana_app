@@ -30,7 +30,8 @@ Widget _createTestHost({
 
 void main() {
   group('اختبارات الواجهة وتجربة المستخدم (UI & Accessibility Hardening)', () {
-    testWidgets('ErrorStateView يعرض رسالة الخطأ وزر إعادة المحاولة مع دعم RTL وتكبير الخط 1.5',
+    testWidgets(
+        'ErrorStateView يعرض رسالة الخطأ وزر إعادة المحاولة مع دعم RTL وتكبير الخط 1.5',
         (tester) async {
       var retryClicked = false;
 
@@ -44,14 +45,16 @@ void main() {
         ),
       );
 
-      expect(find.text('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً'), findsOneWidget);
+      expect(find.text('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً'),
+          findsOneWidget);
       expect(find.text('إعادة المحاولة'), findsOneWidget);
 
       await tester.tap(find.text('إعادة المحاولة'));
       expect(retryClicked, isTrue);
     });
 
-    testWidgets('EmptyState يعرض الأيقونة والعنوان والزر دون أي تجاوز في شاشة ضيقة (320dp)',
+    testWidgets(
+        'EmptyState يعرض الأيقونة والعنوان والزر دون أي تجاوز في شاشة ضيقة (320dp)',
         (tester) async {
       var actionClicked = false;
 
@@ -97,7 +100,8 @@ void main() {
       expect(clickCount, 0); // لم يُنفذ لأن الزر في حالة Loading
     });
 
-    testWidgets('AddPaymentScreen تتجاوب عبر شاشات 320dp و 412dp مع تكبير نص 1.4',
+    testWidgets(
+        'AddPaymentScreen تتجاوب عبر شاشات 320dp و 412dp مع تكبير نص 1.4',
         (tester) async {
       for (final width in [320.0, 360.0, 412.0]) {
         await tester.pumpWidget(

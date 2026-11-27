@@ -38,7 +38,8 @@ class ClientStatementScreen extends ConsumerWidget {
       ),
       body: sessionAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => const ErrorStateView(message: 'تعذر جلب بيانات الجلسة'),
+        error: (_, __) =>
+            const ErrorStateView(message: 'تعذر جلب بيانات الجلسة'),
         data: (user) {
           final statementAsync =
               ref.watch(clientStatementProvider(user.userId!));
@@ -159,9 +160,12 @@ class ClientStatementScreen extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildSummaryItem('إجمالي الطلبات', AppFormat.money(statement.totalAmount)),
-              _buildSummaryItem('إجمالي المسدد', AppFormat.money(statement.totalPaid)),
-              _buildSummaryItem('الطلبات المنجزة', '${statement.totalOrders} طلب'),
+              _buildSummaryItem(
+                  'إجمالي الطلبات', AppFormat.money(statement.totalAmount)),
+              _buildSummaryItem(
+                  'إجمالي المسدد', AppFormat.money(statement.totalPaid)),
+              _buildSummaryItem(
+                  'الطلبات المنجزة', '${statement.totalOrders} طلب'),
             ],
           ),
         ],
@@ -194,7 +198,8 @@ class ClientStatementScreen extends ConsumerWidget {
     buffer.writeln('📊 ملخص كشف الحساب المالي');
     buffer.writeln('👤 العميل: ${statement.clientName}');
     buffer.writeln('💰 الرصيد الحالي: ${AppFormat.money(statement.balance)}');
-    buffer.writeln('📦 إجمالي الطلبات: ${AppFormat.money(statement.totalAmount)}');
+    buffer.writeln(
+        '📦 إجمالي الطلبات: ${AppFormat.money(statement.totalAmount)}');
     buffer.writeln('💳 إجمالي المسدد: ${AppFormat.money(statement.totalPaid)}');
     buffer.writeln('🔢 عدد الطلبات: ${statement.totalOrders}');
     buffer.writeln('📅 التاريخ: ${AppFormat.date(statement.statementDate)}');

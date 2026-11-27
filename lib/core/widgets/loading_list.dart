@@ -109,12 +109,21 @@ class SkeletonOrderCard extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SkeletonBox(width: 110, height: 16, borderRadius: BorderRadius.circular(6)),
+                  SkeletonBox(
+                      width: 110,
+                      height: 16,
+                      borderRadius: BorderRadius.circular(6)),
                   const SizedBox(height: 6),
-                  SkeletonBox(width: 80, height: 12, borderRadius: BorderRadius.circular(6)),
+                  SkeletonBox(
+                      width: 80,
+                      height: 12,
+                      borderRadius: BorderRadius.circular(6)),
                 ],
               ),
-              SkeletonBox(width: 70, height: 26, borderRadius: BorderRadius.circular(14)),
+              SkeletonBox(
+                  width: 70,
+                  height: 26,
+                  borderRadius: BorderRadius.circular(14)),
             ],
           ),
           const SizedBox(height: 14),
@@ -122,11 +131,20 @@ class SkeletonOrderCard extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              SkeletonBox(width: 90, height: 20, borderRadius: BorderRadius.circular(8)),
+              SkeletonBox(
+                  width: 90,
+                  height: 20,
+                  borderRadius: BorderRadius.circular(8)),
               const SizedBox(width: 10),
-              SkeletonBox(width: 60, height: 20, borderRadius: BorderRadius.circular(8)),
+              SkeletonBox(
+                  width: 60,
+                  height: 20,
+                  borderRadius: BorderRadius.circular(8)),
               const SizedBox(width: 10),
-              SkeletonBox(width: 70, height: 20, borderRadius: BorderRadius.circular(8)),
+              SkeletonBox(
+                  width: 70,
+                  height: 20,
+                  borderRadius: BorderRadius.circular(8)),
             ],
           ),
           const SizedBox(height: 16),
@@ -169,17 +187,23 @@ class OrderDetailsSkeleton extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SkeletonBox(height: 55, borderRadius: BorderRadius.circular(AppRadius.md)),
+            SkeletonBox(
+                height: 55, borderRadius: BorderRadius.circular(AppRadius.md)),
             const SizedBox(height: AppSpacing.md),
-            SkeletonBox(height: 80, borderRadius: BorderRadius.circular(AppRadius.md)),
+            SkeletonBox(
+                height: 80, borderRadius: BorderRadius.circular(AppRadius.md)),
             const SizedBox(height: AppSpacing.lg),
-            SkeletonBox(width: 140, height: 18, borderRadius: BorderRadius.circular(6)),
+            SkeletonBox(
+                width: 140, height: 18, borderRadius: BorderRadius.circular(6)),
             const SizedBox(height: AppSpacing.sm),
-            SkeletonBox(height: 120, borderRadius: BorderRadius.circular(AppRadius.md)),
+            SkeletonBox(
+                height: 120, borderRadius: BorderRadius.circular(AppRadius.md)),
             const SizedBox(height: AppSpacing.md),
-            SkeletonBox(width: 120, height: 18, borderRadius: BorderRadius.circular(6)),
+            SkeletonBox(
+                width: 120, height: 18, borderRadius: BorderRadius.circular(6)),
             const SizedBox(height: AppSpacing.sm),
-            SkeletonBox(height: 140, borderRadius: BorderRadius.circular(AppRadius.md)),
+            SkeletonBox(
+                height: 140, borderRadius: BorderRadius.circular(AppRadius.md)),
           ],
         ),
       ),
