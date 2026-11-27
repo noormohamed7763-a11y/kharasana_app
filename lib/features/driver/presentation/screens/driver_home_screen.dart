@@ -88,7 +88,96 @@ class DriverHomeScreen extends ConsumerWidget {
             // driverStatusControllerProvider، فلا تُغلَّف بـ sessionAsync.when
             // لأن ذلك كان يهدمها من الشجرة بعد كل تحديث ناجح.
             const DriverStatusSelector(),
-            const SizedBox(height: 22),
+            const SizedBox(height: 16),
+
+            // 2.5. بطاقة المهمة النشطة الآن — وصول فوري بيد واحدة للشحنة الجارية
+            ordersAsync.maybeWhen(
+              data: (orders) {
+                final activeOrders = orders
+                    .where((o) => o.status == OrderStatus.onTheWay)
+                    .toList();
+                if (activeOrders.isEmpty) {
+                  return const SizedBox.shrink();
+                }
+                final active = activeOrders.first;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 18),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.local_shipping_rounded,
+                              color: AppColors.textOnPrimary,
+                              size: 22,
+                            ),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'مهمة توصيل نشطة الآن',
+                                style: TextStyle(
+                                  color: AppColors.textOnPrimary,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              active.orderNumber,
+                              style: const TextStyle(
+                                color: AppColors.textOnPrimary,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '${active.clientName} • ${active.concreteTypeName} (${AppFormat.cubicMetres(active.quantity)})',
+                          style: const TextStyle(
+                            color: AppColors.textOnPrimary,
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 48,
+                          child: ElevatedButton.icon(
+                            onPressed: () => context.push(
+                              AppRoutes.driverOrderDetails.replaceFirst(
+                                ':id',
+                                active.orderId.toString(),
+                              ),
+                            ),
+                            icon: const Icon(Icons.arrow_back_rounded),
+                            label: const Text(
+                              'متابعة التسليم وتحديث الرحلة',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.white,
+                              foregroundColor: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+              orElse: () => const SizedBox.shrink(),
+            ),
+            const SizedBox(height: 6),
 
             // 3. Driver Capabilities / Powers Overview
             const Text(

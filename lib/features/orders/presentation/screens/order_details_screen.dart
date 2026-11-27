@@ -559,6 +559,21 @@ class OrderDetailsScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
+                    const SizedBox(height: AppSpacing.xs),
+                    SizedBox(
+                      width: double.infinity,
+                      child: TextButton.icon(
+                        onPressed: () => context.push(
+                          '${AppRoutes.clientOrderCreate}?factoryId=${order.factoryId}&concreteTypeId=${order.concreteTypeId}',
+                        ),
+                        icon: const Icon(Icons.replay_rounded, size: 18),
+                        label: const Text('إعادة الطلب من نفس المصنع'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.brand700,
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                      ),
+                    ),
                   ],
 
                   const SizedBox(height: AppSpacing.md),
