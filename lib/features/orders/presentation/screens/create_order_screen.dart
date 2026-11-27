@@ -127,8 +127,9 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
     } on LocationCaptureException catch (e) {
       if (mounted) _showActionableError(e.messageAr);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         _showActionableError('حدث خطأ غير متوقع أثناء تحديد الموقع.');
+      }
     } finally {
       if (mounted) setState(() => _isFetchingLocation = false);
     }
@@ -523,9 +524,10 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                                       ))
                                   .toList(),
                               onChanged: (val) {
-                                if (val != null)
+                                if (val != null) {
                                   controller.updateDraft(
                                       (d) => d.copyWith(cementType: val));
+                                }
                               },
                             ),
                           ],
@@ -549,9 +551,10 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                                       ))
                                   .toList(),
                               onChanged: (val) {
-                                if (val != null)
+                                if (val != null) {
                                   controller.updateDraft(
                                       (d) => d.copyWith(aggregateSize: val));
+                                }
                               },
                             ),
                           ],
@@ -572,9 +575,10 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                             ))
                         .toList(),
                     onChanged: (val) {
-                      if (val != null)
+                      if (val != null) {
                         controller
                             .updateDraft((d) => d.copyWith(admixture: val));
+                      }
                     },
                   ),
                   const SizedBox(height: 14),

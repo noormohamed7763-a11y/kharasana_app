@@ -32,16 +32,20 @@ class OfficialBondDialog extends StatelessWidget {
     buffer.writeln('');
     buffer.writeln('1️⃣ *بيانات العميل والموقع:*');
     buffer.writeln('• العميل: ${order.projectOwnerName ?? order.clientName}');
-    if (order.clientPhone != null)
+    if (order.clientPhone != null) {
       buffer.writeln('• هاتف: ${order.clientPhone}');
-    if (order.projectName != null)
+    }
+    if (order.projectName != null) {
       buffer.writeln('• المشروع: ${order.projectName}');
+    }
     if (order.siteArea != null) buffer.writeln('• العنوان: ${order.siteArea}');
-    if (order.siteDescription != null)
+    if (order.siteDescription != null) {
       buffer.writeln('• وصف الموقع: ${order.siteDescription}');
-    if (order.supervisorName != null)
+    }
+    if (order.supervisorName != null) {
       buffer.writeln(
           '• المشرف: ${order.supervisorName} (${order.supervisorPhone ?? ""})');
+    }
     buffer.writeln('');
     buffer.writeln('2️⃣ *المواصفات الفنية للخلطة:*');
     buffer.writeln(
@@ -59,10 +63,12 @@ class OfficialBondDialog extends StatelessWidget {
     buffer.writeln('• وسيلة النقل: ${order.transportMethod.arabicLabel}');
     buffer.writeln('');
     buffer.writeln('4️⃣ *الحساب المالي:*');
-    if (order.unitPrice != null)
+    if (order.unitPrice != null) {
       buffer.writeln('• سعر المتر: ${AppFormat.money(order.unitPrice!)}');
-    if (order.netAmount != null)
+    }
+    if (order.netAmount != null) {
       buffer.writeln('• الإجمالي: ${AppFormat.money(order.netAmount!)}');
+    }
     buffer.writeln('• المدفوع: ${AppFormat.money(order.paidAmount)}');
     buffer.writeln('• المتبقي: ${AppFormat.money(order.remainingAmount)}');
     buffer.writeln('');
