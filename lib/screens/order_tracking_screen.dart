@@ -31,6 +31,12 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
   }
 
   Future<void> _connect() async {
+    if (mounted) {
+      setState(() {
+        _connectionError = null;
+        _isConnecting = true;
+      });
+    }
     try {
       final notifier = ref.read(clientTrackingServiceProvider.notifier);
       await notifier.connect(widget.hubUrl ?? AppConstants.trackingHubUrl);
@@ -49,6 +55,8 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
 
   @override
   void dispose() {
+    _mapController?.dispose();
+    _mapController = null;
     // قطع الاتصال عند مغادرة الصفحة للحفاظ على الموارد
     unawaited(ref.read(clientTrackingServiceProvider.notifier).disconnect());
     super.dispose();

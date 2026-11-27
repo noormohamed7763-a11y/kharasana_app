@@ -23,8 +23,10 @@ class ClientStatementScreen extends ConsumerWidget {
         actions: [
           sessionAsync.maybeWhen(
             data: (user) {
+              final userId = user.userId;
+              if (userId == null) return const SizedBox.shrink();
               final statement =
-                  ref.watch(clientStatementProvider(user.userId!)).valueOrNull;
+                  ref.watch(clientStatementProvider(userId)).valueOrNull;
               if (statement == null) return const SizedBox.shrink();
               return IconButton(
                 icon: const Icon(Icons.share_outlined),
@@ -41,15 +43,18 @@ class ClientStatementScreen extends ConsumerWidget {
         error: (_, __) =>
             const ErrorStateView(message: 'تعذر جلب بيانات الجلسة'),
         data: (user) {
-          final statementAsync =
-              ref.watch(clientStatementProvider(user.userId!));
+          final userId = user.userId;
+          if (userId == null) {
+            return const ErrorStateView(
+                message: 'تعذر التحقق من هوية المستخدم');
+          }
+          final statementAsync = ref.watch(clientStatementProvider(userId));
 
           return statementAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (err, __) => ErrorStateView(
               message: 'تعذر جلب كشف الحساب',
-              onRetry: () =>
-                  ref.invalidate(clientStatementProvider(user.userId!)),
+              onRetry: () => ref.invalidate(clientStatementProvider(userId)),
             ),
             data: (statement) => SingleChildScrollView(
               padding: const EdgeInsets.all(AppSpacing.md),

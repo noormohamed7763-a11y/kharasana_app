@@ -14,6 +14,8 @@ class AddPaymentController extends StateNotifier<AsyncValue<void>> {
   final OrdersRepository _repository;
   final Ref _ref;
   String? _idempotencyKey;
+  String? _uploadedReceiptPath;
+  String? _uploadedReceiptUrl;
 
   /// مفتاح فريد لعملية الدفع يظل ثابتاً أثناء إعادة المحاولة ويُعاد توليده عند نجاح العملية
   String get currentIdempotencyKey {
@@ -32,16 +34,23 @@ class AddPaymentController extends StateNotifier<AsyncValue<void>> {
 
     var payload = dto;
     if (receiptFilePath != null && receiptFilePath.isNotEmpty) {
-      final uploadResult = await _repository.uploadPaymentReceipt(
-        orderId,
-        receiptFilePath,
-      );
-      switch (uploadResult) {
-        case Success(:final data):
-          payload = dto.copyWith(receiptImageUrl: data);
-        case Error(:final failure):
-          state = AsyncValue.error(failure, StackTrace.current);
-          return false;
+      if (receiptFilePath == _uploadedReceiptPath &&
+          _uploadedReceiptUrl != null) {
+        payload = dto.copyWith(receiptImageUrl: _uploadedReceiptUrl);
+      } else {
+        final uploadResult = await _repository.uploadPaymentReceipt(
+          orderId,
+          receiptFilePath,
+        );
+        switch (uploadResult) {
+          case Success(:final data):
+            _uploadedReceiptPath = receiptFilePath;
+            _uploadedReceiptUrl = data;
+            payload = dto.copyWith(receiptImageUrl: data);
+          case Error(:final failure):
+            state = AsyncValue.error(failure, StackTrace.current);
+            return false;
+        }
       }
     }
 
@@ -54,6 +63,8 @@ class AddPaymentController extends StateNotifier<AsyncValue<void>> {
     switch (result) {
       case Success():
         _idempotencyKey = null; // إعادة تعيين المفتاح بعد نجاح الدفع
+        _uploadedReceiptPath = null;
+        _uploadedReceiptUrl = null;
         // إبطال المزودات لتحديث واجهة تفاصيل الطلب وقائمة الطلبات فوراً
         if (_ref.exists(orderDetailsProvider(orderId))) {
           _ref.invalidate(orderDetailsProvider(orderId));
@@ -64,6 +75,9 @@ class AddPaymentController extends StateNotifier<AsyncValue<void>> {
         state = const AsyncValue.data(null);
         return true;
       case Error(:final failure):
+        if (!failure.isRetryable) {
+          _idempotencyKey = null;
+        }
         state = AsyncValue.error(failure, StackTrace.current);
         return false;
     }

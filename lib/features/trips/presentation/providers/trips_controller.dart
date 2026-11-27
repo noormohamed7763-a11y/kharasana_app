@@ -58,10 +58,11 @@ class TripsController extends StateNotifier<TripsState> {
         await fetchByOrder(orderId);
         return true;
       case Error(failure: final failure):
-        state = state.copyWith(isLoading: false, error: failure.messageAr);
+        if (mounted) {
+          state = state.copyWith(isLoading: false, error: failure.messageAr);
+        }
+        return false;
     }
-    state = state.copyWith(isLoading: false);
-    return false;
   }
 
   Future<bool> updateStatus(
@@ -75,10 +76,11 @@ class TripsController extends StateNotifier<TripsState> {
         await fetchByOrder(orderId);
         return true;
       case Error(failure: final failure):
-        state = state.copyWith(isLoading: false, error: failure.messageAr);
+        if (mounted) {
+          state = state.copyWith(isLoading: false, error: failure.messageAr);
+        }
+        return false;
     }
-    state = state.copyWith(isLoading: false);
-    return false;
   }
 }
 

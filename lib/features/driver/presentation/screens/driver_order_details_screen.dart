@@ -121,6 +121,23 @@ class _DriverOrderDetailsScreenState
     );
     final notesController = TextEditingController();
 
+    String normalizeDigits(String input) {
+      const arabic = '٠١٢٣٤٥٦٧٨٩';
+      const persian = '۰۱۲۳۴۵۶۷۸۹';
+      final buf = StringBuffer();
+      for (final ch in input.split('')) {
+        final aIdx = arabic.indexOf(ch);
+        if (aIdx >= 0) {
+          buf.write(aIdx);
+        } else {
+          final pIdx = persian.indexOf(ch);
+          buf.write(pIdx >= 0 ? pIdx : ch);
+        }
+      }
+      return buf.toString().replaceAll(',', '.').trim();
+    }
+
+    String? qtyError;
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -128,75 +145,98 @@ class _DriverOrderDetailsScreenState
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetCtx) {
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 20,
-            bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 20,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'توثيق وتأكيد التسليم بالموقع',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.ink900,
-                ),
-                textAlign: TextAlign.center,
+        return StatefulBuilder(
+          builder: (sheetCtx, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 20,
+                bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 20,
               ),
-              const SizedBox(height: 6),
-              Text(
-                'الكمية المطلوبة: ${AppFormat.cubicMetres(order.quantity)}. أي فرق يُسجَّل للتوثيق ومراجعة المحاسب فقط.',
-                style: const TextStyle(fontSize: 12, color: AppColors.ink500),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: qtyController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                  labelText: 'الكمية الفعلية المسلمة (م³)',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: notesController,
-                maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'ملاحظات التسليم (اختياري)',
-                  hintText: 'مثال: تم التفريغ بالكامل بحضور المهندس المشرف',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                height: 48,
-                child: ElevatedButton.icon(
-                  onPressed: () => Navigator.of(sheetCtx).pop(true),
-                  icon: const Icon(Icons.check_circle_outline_rounded),
-                  label: const Text(
-                    'تأكيد إتمام التسليم',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'توثيق وتأكيد التسليم بالموقع',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.ink900,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.success,
-                    foregroundColor: AppColors.white,
+                  const SizedBox(height: 6),
+                  Text(
+                    'الكمية المطلوبة: ${AppFormat.cubicMetres(order.quantity)}. أي فرق يُسجَّل للتوثيق ومراجعة المحاسب فقط.',
+                    style:
+                        const TextStyle(fontSize: 12, color: AppColors.ink500),
+                    textAlign: TextAlign.center,
                   ),
-                ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: qtyController,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (_) {
+                      if (qtyError != null) {
+                        setSheetState(() => qtyError = null);
+                      }
+                    },
+                    decoration: InputDecoration(
+                      labelText: 'الكمية الفعلية المسلمة (م³)',
+                      errorText: qtyError,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: notesController,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      labelText: 'ملاحظات التسليم (اختياري)',
+                      hintText: 'مثال: تم التفريغ بالكامل بحضور المهندس المشرف',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        final parsed = double.tryParse(
+                          normalizeDigits(qtyController.text),
+                        );
+                        if (parsed == null || parsed <= 0) {
+                          setSheetState(
+                            () => qtyError =
+                                'يرجى إدخال كمية فعلية صحيحة أكبر من صفر',
+                          );
+                          return;
+                        }
+                        Navigator.of(sheetCtx).pop(true);
+                      },
+                      icon: const Icon(Icons.check_circle_outline_rounded),
+                      label: const Text(
+                        'تأكيد إتمام التسليم',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.success,
+                        foregroundColor: AppColors.white,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
 
-    final actualQty = double.tryParse(qtyController.text.trim());
+    final actualQty = double.tryParse(normalizeDigits(qtyController.text));
     final deliveryNotes = notesController.text.trim();
     qtyController.dispose();
     notesController.dispose();
@@ -613,7 +653,8 @@ class _DriverOrderDetailsScreenState
                       ),
                     ),
                   ],
-                  if ((order.siteArea != null && order.siteArea!.isNotEmpty) ||
+                  if ((order.latitude != null && order.longitude != null) ||
+                      (order.siteArea != null && order.siteArea!.isNotEmpty) ||
                       (order.landmarks != null &&
                           order.landmarks!.isNotEmpty)) ...[
                     const SizedBox(height: 12),

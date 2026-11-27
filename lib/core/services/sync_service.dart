@@ -107,7 +107,15 @@ class SyncService {
               result = await _repository.startDelivery(orderId);
             case 'deliver_order':
               final orderId = action.payload['orderId'] as int;
-              result = await _repository.deliverOrder(orderId);
+              final actualQty =
+                  (action.payload['actualDeliveredQuantity'] as num?)
+                      ?.toDouble();
+              final deliveryNotes = action.payload['deliveryNotes'] as String?;
+              result = await _repository.deliverOrder(
+                orderId,
+                actualDeliveredQuantity: actualQty,
+                deliveryNotes: deliveryNotes,
+              );
             case 'update_trip_status':
               final tripsRepo = _tripsRepository;
               if (tripsRepo == null) {

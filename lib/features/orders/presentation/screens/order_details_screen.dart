@@ -420,6 +420,27 @@ class OrderDetailsScreen extends ConsumerWidget {
                         isBold: order.remainingAmount > 0,
                       ),
                     ],
+                    if (order.isCreditSale) ...[
+                      _InfoRow(
+                        'نوع السداد',
+                        order.creditDueDate != null
+                            ? 'بيع بالآجل (يستحق ${AppFormat.date(order.creditDueDate!)})'
+                            : 'بيع بالآجل',
+                        textColor: AppColors.warning,
+                        isBold: true,
+                      ),
+                    ],
+                    if (order.actualDeliveredQuantity != null) ...[
+                      _InfoRow(
+                        'الكمية الفعلية المسلمة',
+                        AppFormat.cubicMetres(order.actualDeliveredQuantity!),
+                        textColor:
+                            order.actualDeliveredQuantity != order.quantity
+                                ? AppColors.warning
+                                : AppColors.success,
+                        isBold: true,
+                      ),
+                    ],
                   ]),
 
                   // سجل الدفعات التفصيلية
@@ -428,12 +449,15 @@ class OrderDetailsScreen extends ConsumerWidget {
                     ...order.payments.map((p) {
                       final statusLower =
                           p.verificationStatus?.toLowerCase() ?? 'pending';
-                      final isVerified = statusLower == 'verified';
+                      final isVerified = statusLower == 'verified' ||
+                          statusLower == 'notapplicable';
                       final isRejected = statusLower == 'rejected';
 
-                      final statusText = isVerified
-                          ? 'معتمدة'
-                          : (isRejected ? 'مرفوضة' : 'قيد المراجعة');
+                      final statusText = statusLower == 'notapplicable'
+                          ? 'مسجّلة (نقدي)'
+                          : (isVerified
+                              ? 'معتمدة'
+                              : (isRejected ? 'مرفوضة' : 'قيد المراجعة'));
                       final statusColor = isVerified
                           ? AppColors.success
                           : (isRejected ? AppColors.error : AppColors.warning);

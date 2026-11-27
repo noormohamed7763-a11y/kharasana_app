@@ -220,9 +220,9 @@ class DioClient {
   }
 
   Future<void> _handleSessionExpired() async {
-    await _secureStorage.clearSession();
     if (onSessionExpired != null) {
       try {
+        // دع SessionCoordinator يقرأ userId أولاً لمسح كاش Hive ثم يمسح الجلسة
         await onSessionExpired!();
       } catch (e, st) {
         AppLogger.error(
@@ -233,6 +233,8 @@ class DioClient {
         );
       }
     }
+    // ضمان مسح الجلسة الآمنة في جميع الأحوال (idempotent)
+    await _secureStorage.clearSession();
   }
 }
 
