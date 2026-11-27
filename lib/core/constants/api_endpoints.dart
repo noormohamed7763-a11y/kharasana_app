@@ -12,6 +12,10 @@ class ApiEndpoints {
   static const String factories = '/Factories';
   static String factoryById(int id) => '/Factories/$id';
 
+  // ---- Favorites ----
+  static const String favoriteFactories = '/Favorites/factories';
+  static String favoriteFactoryById(int id) => '/Favorites/factories/$id';
+
   // ---- ConcreteTypes ----
   static const String concreteTypes = '/ConcreteTypes';
 

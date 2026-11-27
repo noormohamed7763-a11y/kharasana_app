@@ -10,10 +10,22 @@ class OrderCard extends StatelessWidget {
   final OrderSummaryDto order;
   final VoidCallback onTap;
 
+  static const _arabicWeekdays = <int, String>{
+    DateTime.saturday: 'السبت',
+    DateTime.sunday: 'الأحد',
+    DateTime.monday: 'الإثنين',
+    DateTime.tuesday: 'الثلاثاء',
+    DateTime.wednesday: 'الأربعاء',
+    DateTime.thursday: 'الخميس',
+    DateTime.friday: 'الجمعة',
+  };
+
   @override
   Widget build(BuildContext context) {
-    final dateStr =
-        order.createdAt != null ? AppFormat.date(order.createdAt!) : 'مؤخراً';
+    final dt = order.pouringDate ?? order.createdAt;
+    final dateStr = dt != null
+        ? '${_arabicWeekdays[dt.weekday] ?? ''} ${AppFormat.date(dt)}'.trim()
+        : 'مؤخراً';
 
     return Container(
       decoration: BoxDecoration(
@@ -91,6 +103,13 @@ class OrderCard extends StatelessWidget {
                 iconColor: AppColors.ink300,
                 textColor: AppColors.ink500,
               ),
+              if (order.totalPrice != null && order.totalPrice! > 0)
+                _Spec(
+                  icon: Icons.payments_outlined,
+                  text: AppFormat.money(order.totalPrice!),
+                  iconColor: AppColors.success,
+                  textColor: AppColors.success,
+                ),
             ],
           ),
 

@@ -10,6 +10,7 @@ import '../../../../core/providers/core_providers.dart';
 import '../../../../core/utils/api_enums.dart';
 import '../providers/order_creation_controller.dart';
 import '../providers/order_draft.dart';
+import '../../../factories/presentation/providers/favorite_factories_provider.dart';
 import 'order_success_screen.dart';
 
 class CreateOrderScreen extends ConsumerStatefulWidget {
@@ -100,6 +101,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
         );
       },
     );
+    if (!mounted) return;
     if (picked != null) {
       setState(() => _selectedDate = picked);
       ref
@@ -116,6 +118,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
     try {
       final position =
           await ref.read(locationServiceProvider).getCurrentPosition();
+      if (!mounted) return;
       _latCtrl.text = position.latitude.toStringAsFixed(6);
       _lngCtrl.text = position.longitude.toStringAsFixed(6);
       final controller = ref.read(
@@ -258,6 +261,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
   @override
   Widget build(BuildContext context) {
     final factoriesAsync = ref.watch(factoriesListProvider);
+    final favoriteFactoryIds = ref.watch(favoriteFactoriesProvider);
+    final sessionUser = ref.watch(sessionUserProvider).valueOrNull;
     final draft =
         ref.watch(orderCreationControllerProvider(widget.initialFactoryId));
     final controller = ref.read(
@@ -409,26 +414,43 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                   SizedBox(
                     height: 56,
                     child: factoriesAsync.when(
-                      data: (factories) => _CustomDropdown<int>(
-                        hint: 'اختر المصنع...',
-                        value: draft.factoryId,
-                        items: factories
-                            .map((f) => DropdownMenuItem(
-                                  value: f.factoryId,
-                                  child: Text(f.factoryName,
-                                      style: const TextStyle(fontSize: 14)),
-                                ))
-                            .toList(),
-                        onChanged: (val) {
-                          if (val == null) return;
-                          final selectedFactory =
-                              factories.firstWhere((f) => f.factoryId == val);
-                          controller.selectFactory(
-                            factoryId: val,
-                            factoryName: selectedFactory.factoryName,
-                          );
-                        },
-                      ),
+                      data: (factories) {
+                        final sortedFactories = [...factories]..sort((a, b) {
+                            final aFav =
+                                favoriteFactoryIds.contains(a.factoryId)
+                                    ? 0
+                                    : 1;
+                            final bFav =
+                                favoriteFactoryIds.contains(b.factoryId)
+                                    ? 0
+                                    : 1;
+                            return aFav.compareTo(bFav);
+                          });
+                        return _CustomDropdown<int>(
+                          hint: 'اختر المصنع...',
+                          value: draft.factoryId,
+                          items: sortedFactories
+                              .map((f) => DropdownMenuItem(
+                                    value: f.factoryId,
+                                    child: Text(
+                                      favoriteFactoryIds.contains(f.factoryId)
+                                          ? '★ ${f.factoryName}'
+                                          : f.factoryName,
+                                      style: const TextStyle(fontSize: 14),
+                                    ),
+                                  ))
+                              .toList(),
+                          onChanged: (val) {
+                            if (val == null) return;
+                            final selectedFactory = sortedFactories
+                                .firstWhere((f) => f.factoryId == val);
+                            controller.selectFactory(
+                              factoryId: val,
+                              factoryName: selectedFactory.factoryName,
+                            );
+                          },
+                        );
+                      },
                       loading: () =>
                           const Center(child: LinearProgressIndicator()),
                       error: (error, __) => _ErrorRetryButton(
@@ -503,6 +525,75 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                               },
                             ),
                   ),
+
+                  const SizedBox(height: 14),
+
+                  // قوالب الصب اليمنية السريعة بنقرة واحدة
+                  const _FormLabel('نماذج صب سريعة (تعبئة المواصفات بنقرة)'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ActionChip(
+                        avatar: const Icon(Icons.roofing_rounded, size: 16),
+                        label: const Text('سقف / هوردي (مضخة)',
+                            style: TextStyle(fontSize: 12)),
+                        onPressed: () {
+                          controller.updateDraft((d) => d.copyWith(
+                                slabType: SlabType.roof,
+                                cementType: CementType.ordinary,
+                                aggregateSize: AggregateSize.size20mm,
+                                admixture: Admixture.plasticizer,
+                                needPump: true,
+                              ));
+                        },
+                      ),
+                      ActionChip(
+                        avatar: const Icon(Icons.foundation_rounded, size: 16),
+                        label: const Text('قواعد مقاومة (SRC)',
+                            style: TextStyle(fontSize: 12)),
+                        onPressed: () {
+                          controller.updateDraft((d) => d.copyWith(
+                                slabType: SlabType.foundation,
+                                cementType: CementType.sulphateResistant,
+                                aggregateSize: AggregateSize.size20mm,
+                                admixture: Admixture.plasticizer,
+                              ));
+                        },
+                      ),
+                      ActionChip(
+                        avatar: const Icon(Icons.view_column_rounded, size: 16),
+                        label: const Text('أعمدة (كري 12 ملم)',
+                            style: TextStyle(fontSize: 12)),
+                        onPressed: () {
+                          controller.updateDraft((d) => d.copyWith(
+                                slabType: SlabType.columns,
+                                cementType: CementType.ordinary,
+                                aggregateSize: AggregateSize.size12mm,
+                                admixture: Admixture.plasticizer,
+                                needPump: true,
+                              ));
+                        },
+                      ),
+                      ActionChip(
+                        avatar:
+                            const Icon(Icons.layers_clear_rounded, size: 16),
+                        label: const Text('نظافة / أرضيات',
+                            style: TextStyle(fontSize: 12)),
+                        onPressed: () {
+                          controller.updateDraft((d) => d.copyWith(
+                                slabType: SlabType.other,
+                                cementType: CementType.ordinary,
+                                aggregateSize: AggregateSize.size20mm,
+                                admixture: Admixture.none,
+                                needPump: false,
+                                clearFloorNumber: true,
+                              ));
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
 
                   // المواصفات الفنية
                   Row(
@@ -766,8 +857,63 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                       quantity: draft.quantity,
                       total: draft.estimatedTotal,
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 10),
                   ],
+
+                  // تنبيهات هندسية ذكية للبيئة اليمنية («ماذا لو؟»)
+                  if (draft.quantity != null && draft.quantity! > 9) ...[
+                    _InlineNotice(
+                      icon: Icons.local_shipping_outlined,
+                      text:
+                          'سيتم توريد الكمية على نحو ${(draft.quantity! / 9).ceil()} رحلات خلاطة متتابعة (بمعدل 8–9 م³ للرحلة).',
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  if (draft.slabType == SlabType.foundation &&
+                      draft.cementType == CementType.ordinary) ...[
+                    const _InlineNotice(
+                      icon: Icons.tips_and_updates_outlined,
+                      text:
+                          'نصيحة هندسية: للقواعد والأساسات يُنصح غالباً بالإسمنت المقاوم للأملاح (SRC).',
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  if (draft.needPump &&
+                      draft.floorNumber != null &&
+                      draft.floorNumber! >= 4) ...[
+                    const _InlineNotice(
+                      icon: Icons.height_rounded,
+                      text:
+                          'الطابق مرتفع (الدور 4 فأعلى) — تأكد من توفر مساحة كافية لذراع المضخة بالموقع.',
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+
+                  // خيار البيع بالآجل
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(
+                      'طلب بيع بالآجل',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.ink900,
+                      ),
+                    ),
+                    subtitle: const Text(
+                      'يخضع للسقف الائتماني المعتمد لديك في المصنع (الافتراضي 30 يوماً).',
+                      style: TextStyle(fontSize: 12, color: AppColors.ink500),
+                    ),
+                    value: draft.isCreditSale,
+                    activeTrackColor: AppColors.primary,
+                    onChanged: (val) => controller.updateDraft(
+                      (d) => d.copyWith(
+                        isCreditSale: val,
+                        clearCreditDueDate: !val,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
 
                   // وصف الموقع
                   const _FormLabel('وصف الموقع'),
@@ -796,7 +942,30 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // بيانات المشرف
+                  // بيانات المشرف + زر تعبئة سريعة «أنا المشرف»
+                  if (sessionUser != null &&
+                      sessionUser.fullName != null &&
+                      sessionUser.fullName!.isNotEmpty)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton.icon(
+                        onPressed: () {
+                          final name = sessionUser.fullName!;
+                          _supervisorNameCtrl.text = name;
+                          controller.updateDraft(
+                            (d) => d.copyWith(supervisorName: name),
+                          );
+                        },
+                        icon: const Icon(Icons.person_pin_rounded, size: 18),
+                        label: const Text(
+                          'أنا المشرف بالموقع (تعبئة الاسم)',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
                   Row(
                     children: [
                       Expanded(

@@ -26,6 +26,8 @@ class OrderDraft {
   final double? latitude;
   final double? longitude;
   final String? notes;
+  final bool isCreditSale;
+  final DateTime? creditDueDate;
 
   const OrderDraft({
     this.factoryId,
@@ -52,6 +54,8 @@ class OrderDraft {
     this.latitude,
     this.longitude,
     this.notes,
+    this.isCreditSale = false,
+    this.creditDueDate,
   });
 
   double? get estimatedTotal => (quantity != null && concreteUnitPrice != null)
@@ -86,6 +90,9 @@ class OrderDraft {
     double? latitude,
     double? longitude,
     String? notes,
+    bool? isCreditSale,
+    DateTime? creditDueDate,
+    bool clearCreditDueDate = false,
   }) {
     return OrderDraft(
       factoryId: factoryId ?? this.factoryId,
@@ -117,6 +124,9 @@ class OrderDraft {
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
       notes: notes ?? this.notes,
+      isCreditSale: isCreditSale ?? this.isCreditSale,
+      creditDueDate:
+          clearCreditDueDate ? null : (creditDueDate ?? this.creditDueDate),
     );
   }
 
@@ -150,6 +160,8 @@ class OrderDraft {
         'latitude': latitude,
         'longitude': longitude,
         'notes': notes,
+        'isCreditSale': isCreditSale,
+        'creditDueDate': creditDueDate?.toIso8601String(),
       };
 
   factory OrderDraft.fromJson(Map<String, dynamic> json) => OrderDraft(
@@ -179,5 +191,9 @@ class OrderDraft {
         latitude: json['latitude']?.toDouble(),
         longitude: json['longitude']?.toDouble(),
         notes: json['notes'],
+        isCreditSale: json['isCreditSale'] ?? false,
+        creditDueDate: json['creditDueDate'] != null
+            ? DateTime.tryParse(json['creditDueDate'] as String)
+            : null,
       );
 }

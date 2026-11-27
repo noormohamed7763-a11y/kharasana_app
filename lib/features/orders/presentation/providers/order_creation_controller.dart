@@ -142,6 +142,8 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
       latitude: state.latitude,
       longitude: state.longitude,
       notes: state.notes,
+      isCreditSale: state.isCreditSale,
+      creditDueDate: state.isCreditSale ? state.creditDueDate : null,
     );
 
     // ✅ توليد مفتاح Idempotency مرة واحدة واستخدامه في كلا الحالتين

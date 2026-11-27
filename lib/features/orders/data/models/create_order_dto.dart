@@ -23,6 +23,8 @@ class CreateOrderDto {
   final String? notes;
   final double? latitude;
   final double? longitude;
+  final bool isCreditSale;
+  final DateTime? creditDueDate;
 
   CreateOrderDto({
     required this.clientId,
@@ -47,6 +49,8 @@ class CreateOrderDto {
     this.notes,
     this.latitude,
     this.longitude,
+    this.isCreditSale = false,
+    this.creditDueDate,
   });
 
   factory CreateOrderDto.fromJson(Map<String, dynamic> json) {
@@ -75,6 +79,10 @@ class CreateOrderDto {
       notes: json['notes'] as String?,
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),
+      isCreditSale: json['isCreditSale'] as bool? ?? false,
+      creditDueDate: json['creditDueDate'] != null
+          ? DateTime.tryParse(json['creditDueDate'] as String)
+          : null,
     );
   }
 
@@ -102,6 +110,9 @@ class CreateOrderDto {
       'notes': notes,
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
+      'isCreditSale': isCreditSale,
+      if (creditDueDate != null)
+        'creditDueDate': creditDueDate!.toIso8601String(),
     };
   }
 }

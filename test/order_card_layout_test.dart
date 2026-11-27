@@ -112,7 +112,7 @@ void main() {
       expect(find.text('خرسانة مسلحة C30'), findsOneWidget);
       // الكمية والتاريخ بأرقام لاتينية عبر `AppFormat`، لا هندية.
       expect(find.text('19.75 م³'), findsOneWidget);
-      expect(find.text('15 يناير 2026'), findsOneWidget);
+      expect(find.textContaining('15 يناير 2026'), findsOneWidget);
     });
   });
 }

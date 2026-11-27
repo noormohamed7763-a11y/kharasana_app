@@ -4,10 +4,20 @@ import '../../../factories/data/models/factory_dto.dart';
 import '../../../../core/theme/app_colors.dart';
 
 class FactoryCard extends StatelessWidget {
-  const FactoryCard({super.key, required this.factory, this.onTap});
+  const FactoryCard({
+    super.key,
+    required this.factory,
+    this.onTap,
+    this.isFavorite = false,
+    this.onToggleFavorite,
+    this.onQuickOrder,
+  });
 
   final FactoryDto factory;
   final VoidCallback? onTap;
+  final bool isFavorite;
+  final VoidCallback? onToggleFavorite;
+  final VoidCallback? onQuickOrder;
 
   @override
   Widget build(BuildContext context) {
@@ -86,8 +96,30 @@ class FactoryCard extends StatelessWidget {
 
               const SizedBox(width: 12),
 
-              // Factory Logo / Icon Container
-              _logoBadge(),
+              // Factory Logo / Icon Container + Favorite Star
+              Column(
+                children: [
+                  _logoBadge(),
+                  if (onToggleFavorite != null) ...[
+                    const SizedBox(height: 6),
+                    InkWell(
+                      onTap: onToggleFavorite,
+                      borderRadius: BorderRadius.circular(20),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(
+                          isFavorite
+                              ? Icons.star_rounded
+                              : Icons.star_outline_rounded,
+                          color:
+                              isFavorite ? AppColors.warning : AppColors.ink300,
+                          size: 24,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
 
@@ -131,34 +163,67 @@ class FactoryCard extends StatelessWidget {
 
           const SizedBox(height: 14),
 
-          // Full width orange button "عرض التفاصيل >"
-          SizedBox(
-            height: 44,
-            child: ElevatedButton(
-              onPressed: onTap,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'عرض التفاصيل',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
+          // Action buttons: "اطلب الآن" + "عرض التفاصيل"
+          Row(
+            children: [
+              if (onQuickOrder != null && factory.isActive) ...[
+                Expanded(
+                  child: SizedBox(
+                    height: 44,
+                    child: OutlinedButton.icon(
+                      onPressed: onQuickOrder,
+                      icon:
+                          const Icon(Icons.add_shopping_cart_rounded, size: 18),
+                      label: const Text(
+                        'اطلب الآن',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.brand800,
+                        side: const BorderSide(color: AppColors.brand800),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
                     ),
                   ),
-                  SizedBox(width: 6),
-                  Icon(Icons.chevron_left_rounded, size: 20),
-                ],
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: SizedBox(
+                  height: 44,
+                  child: ElevatedButton(
+                    onPressed: onTap,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'عرض التفاصيل',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        SizedBox(width: 4),
+                        Icon(Icons.chevron_left_rounded, size: 18),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ],
       ),
