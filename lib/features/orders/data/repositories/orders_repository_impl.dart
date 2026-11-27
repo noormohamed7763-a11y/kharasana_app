@@ -214,6 +214,31 @@ class OrdersRepositoryImpl implements OrdersRepository {
   }
 
   @override
+  Future<Result<void>> cancelOrder(int orderId) async {
+    final userId = await _readCacheUserId();
+    try {
+      await _remote.cancelOrder(orderId);
+      if (userId != null) {
+        await _local.invalidateOrderDetails(userId, orderId);
+        await _local.invalidateOrders(userId);
+      }
+      return const Success(null);
+    } on DioException catch (e) {
+      return Error(mapDioError(e));
+    } on Failure catch (f) {
+      return Error(f);
+    } catch (e, st) {
+      AppLogger.error(
+        'OrdersRepository',
+        e,
+        st,
+        'فشل غير متوقع أثناء إلغاء الطلب #$orderId',
+      );
+      return const Error(UnknownFailure());
+    }
+  }
+
+  @override
   Future<Result<String>> uploadPaymentReceipt(
     int orderId,
     String filePath,

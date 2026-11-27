@@ -125,6 +125,20 @@ class OrdersRemoteDataSource {
     }
   }
 
+  Future<void> cancelOrder(int orderId) async {
+    final path = ApiEndpoints.cancelOrder(orderId);
+    final response = await _dio.put(path);
+    if (response.data is Map<String, dynamic>) {
+      final apiResponse = ApiResponse<dynamic>.fromJson(
+        response.data as Map<String, dynamic>,
+        (json) => json,
+      );
+      if (!apiResponse.success) {
+        throw apiFailure(apiResponse, path);
+      }
+    }
+  }
+
   Future<String> uploadPaymentReceipt(int orderId, String filePath) async {
     final path = ApiEndpoints.paymentReceipt(orderId);
     final fileName = filePath.split(RegExp(r'[/\\]')).last;

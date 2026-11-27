@@ -84,6 +84,9 @@ class _FakeOrdersRepository implements OrdersRepository {
       throw UnimplementedError();
 
   @override
+  Future<Result<void>> cancelOrder(int orderId) => throw UnimplementedError();
+
+  @override
   Future<Result<ClientStatementDto>> getClientStatement(int userId) =>
       throw UnimplementedError();
 

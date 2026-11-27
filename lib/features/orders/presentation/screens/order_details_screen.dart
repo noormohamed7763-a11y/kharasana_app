@@ -15,6 +15,7 @@ import '../providers/order_details_provider.dart';
 import '../../data/models/order_details_dto.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/utils/app_format.dart';
+import '../../../../core/utils/result.dart';
 import '../../../../core/utils/api_enums.dart';
 import '../../../../core/router/app_routes.dart';
 import '../widgets/official_bond_dialog.dart';
@@ -59,8 +60,10 @@ class OrderDetailsScreen extends ConsumerWidget {
                   hasCoordinates;
 
           return RefreshIndicator(
-            onRefresh: () async =>
-                ref.invalidate(orderDetailsProvider(orderId)),
+            onRefresh: () async {
+              ref.invalidate(tripsByOrderProvider(orderId));
+              final _ = await ref.refresh(orderDetailsProvider(orderId).future);
+            },
             color: AppColors.primary,
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -559,30 +562,101 @@ class OrderDetailsScreen extends ConsumerWidget {
                     }),
                   ],
 
-                  // زر إضافة دفعة مالية (متاح للعميل فقط)
+                  // أزرار العميل: تسجيل دفعة (للطلبات النشطة غير المسددة) + إلغاء (قيد الانتظار) + إعادة الطلب
                   if (sessionUser?.role == UserRole.client.name) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () => context.push(
-                          AppRoutes.clientOrderAddPayment.replaceFirst(
-                            ':id',
-                            order.orderId.toString(),
+                    if (order.status != OrderStatus.cancelled &&
+                        order.status != OrderStatus.rejected &&
+                        order.remainingAmount > 0) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () => context.push(
+                            AppRoutes.clientOrderAddPayment.replaceFirst(
+                              ':id',
+                              order.orderId.toString(),
+                            ),
                           ),
-                        ),
-                        icon: const Icon(Icons.add_card_rounded, size: 18),
-                        label: const Text('تسجيل دفعة مالية'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primary,
-                          side: const BorderSide(color: AppColors.primary),
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                          icon: const Icon(Icons.add_card_rounded, size: 18),
+                          label: const Text('تسجيل دفعة مالية'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.primary,
+                            side: const BorderSide(color: AppColors.primary),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
+                    if (order.status == OrderStatus.newOrder ||
+                        order.status == OrderStatus.pending) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final confirmed = await showDialog<bool>(
+                              context: context,
+                              builder: (dlgCtx) => AlertDialog(
+                                title: const Text('إلغاء الطلب'),
+                                content: const Text(
+                                  'هل أنت متأكد من إلغاء هذا الطلب قبل اعتماده من المصنع؟',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(dlgCtx).pop(false),
+                                    child: const Text('تراجع'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(dlgCtx).pop(true),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: AppColors.error,
+                                    ),
+                                    child: const Text('تأكيد الإلغاء'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirmed != true || !context.mounted) return;
+                            final res = await ref
+                                .read(ordersRepositoryProvider)
+                                .cancelOrder(order.orderId);
+                            if (!context.mounted) return;
+                            switch (res) {
+                              case Success():
+                                ref.invalidate(orderDetailsProvider(orderId));
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('تم إلغاء الطلب بنجاح'),
+                                    backgroundColor: AppColors.success,
+                                  ),
+                                );
+                              case Error(:final failure):
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(failure.messageAr),
+                                    backgroundColor: AppColors.error,
+                                  ),
+                                );
+                            }
+                          },
+                          icon: const Icon(Icons.cancel_outlined, size: 18),
+                          label: const Text('إلغاء الطلب'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.error,
+                            side: const BorderSide(color: AppColors.error),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.xs),
                     SizedBox(
                       width: double.infinity,
@@ -596,6 +670,24 @@ class OrderDetailsScreen extends ConsumerWidget {
                           foregroundColor: AppColors.brand700,
                           padding: const EdgeInsets.symmetric(vertical: 10),
                         ),
+                      ),
+                    ),
+                  ],
+
+                  if (order.deliveryNotes != null &&
+                      order.deliveryNotes!.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    const _SectionTitle('ملاحظات التسليم بالموقع'),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceMuted,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      child: Text(
+                        order.deliveryNotes!,
+                        style: AppTextStyles.bodyMedium,
                       ),
                     ),
                   ],

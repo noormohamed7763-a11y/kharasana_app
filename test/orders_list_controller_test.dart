@@ -90,6 +90,8 @@ class _FakeRepo implements OrdersRepository {
   Future<Result<String>> uploadPaymentReceipt(int orderId, String filePath) =>
       throw UnimplementedError();
   @override
+  Future<Result<void>> cancelOrder(int orderId) async => const Success(null);
+  @override
   Future<Result<ClientStatementDto>> getClientStatement(int userId) =>
       throw UnimplementedError();
   @override

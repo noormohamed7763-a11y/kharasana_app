@@ -67,6 +67,10 @@ class _MockPaymentRepo implements OrdersRepository {
       throw UnimplementedError();
 
   @override
+  Future<Result<void>> cancelOrder(int orderId) async =>
+      throw UnimplementedError();
+
+  @override
   Future<Result<ClientStatementDto>> getClientStatement(int userId) async =>
       throw UnimplementedError();
 }

@@ -65,6 +65,9 @@ class _FakeDriverOrdersRepo implements OrdersRepository {
       throw UnimplementedError();
 
   @override
+  Future<Result<void>> cancelOrder(int orderId) => throw UnimplementedError();
+
+  @override
   Future<Result<int>> createOrder(CreateOrderDto dto,
           {String? idempotencyKey}) =>
       throw UnimplementedError();

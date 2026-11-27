@@ -28,6 +28,9 @@ abstract class OrdersRepository {
     String? deliveryNotes,
   });
 
+  /// العميل يُلغي طلباً ما زال قيد الانتظار قبل اعتماده من المصنع
+  Future<Result<void>> cancelOrder(int orderId);
+
   /// يسترجع كشف حساب العميل
   Future<Result<ClientStatementDto>> getClientStatement(int userId);
 
