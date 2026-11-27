@@ -48,7 +48,18 @@ class _MockRepo implements OrdersRepository {
       throw UnimplementedError();
 
   @override
-  Future<Result<void>> deliverOrder(int orderId) async =>
+  Future<Result<void>> deliverOrder(
+    int orderId, {
+    double? actualDeliveredQuantity,
+    String? deliveryNotes,
+  }) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<String>> uploadPaymentReceipt(
+    int orderId,
+    String filePath,
+  ) async =>
       throw UnimplementedError();
 
   @override

@@ -69,7 +69,11 @@ class _ThrowingRemote extends OrdersRemoteDataSource {
   }
 
   @override
-  Future<void> deliverOrder(int orderId) async {
+  Future<void> deliverOrder(
+    int orderId, {
+    double? actualDeliveredQuantity,
+    String? deliveryNotes,
+  }) async {
     if (toThrow != null) throw toThrow!;
   }
 }

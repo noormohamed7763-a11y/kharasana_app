@@ -9,6 +9,7 @@ class OrderPaymentDto {
   final String paymentMethodDisplay;
   final String? referenceNo;
   final String? notes;
+  final String? receiptImageUrl;
   final String? verificationStatus;
   final String? verificationNotes;
   final DateTime? verifiedAt;
@@ -22,6 +23,7 @@ class OrderPaymentDto {
     required this.paymentMethodDisplay,
     this.referenceNo,
     this.notes,
+    this.receiptImageUrl,
     this.verificationStatus,
     this.verificationNotes,
     this.verifiedAt,
@@ -37,6 +39,7 @@ class OrderPaymentDto {
       paymentMethodDisplay: json['paymentMethodDisplay'] as String? ?? '',
       referenceNo: json['referenceNo'] as String?,
       notes: json['notes'] as String?,
+      receiptImageUrl: json['receiptImageUrl'] as String?,
       verificationStatus:
           _normalizeVerificationStatus(json['verificationStatus']),
       verificationNotes: json['verificationNotes'] as String?,
@@ -82,6 +85,7 @@ class OrderPaymentDto {
       'paymentMethodDisplay': paymentMethodDisplay,
       'referenceNo': referenceNo,
       'notes': notes,
+      if (receiptImageUrl != null) 'receiptImageUrl': receiptImageUrl,
       'verificationStatus': verificationStatus,
       'verificationNotes': verificationNotes,
       'verifiedAt': verifiedAt?.toIso8601String(),
@@ -114,6 +118,10 @@ class OrderDetailsDto {
   final Admixture admixture;
   final SlabType slabType;
   final double quantity;
+  final double? actualDeliveredQuantity;
+  final String? deliveryNotes;
+  final bool isCreditSale;
+  final DateTime? creditDueDate;
   final bool needPump;
   final int? floorNumber;
   final double? unitPrice;
@@ -163,6 +171,10 @@ class OrderDetailsDto {
     this.admixture = Admixture.plasticizer,
     required this.slabType,
     required this.quantity,
+    this.actualDeliveredQuantity,
+    this.deliveryNotes,
+    this.isCreditSale = false,
+    this.creditDueDate,
     required this.needPump,
     this.floorNumber,
     this.unitPrice,
@@ -230,6 +242,10 @@ class OrderDetailsDto {
       admixture: admixture,
       slabType: slabType,
       quantity: quantity,
+      actualDeliveredQuantity: actualDeliveredQuantity,
+      deliveryNotes: deliveryNotes,
+      isCreditSale: isCreditSale,
+      creditDueDate: creditDueDate,
       needPump: needPump,
       floorNumber: floorNumber,
       unitPrice: unitPrice,
@@ -287,6 +303,13 @@ class OrderDetailsDto {
       admixture: Admixture.fromApiValue(json['admixture']),
       slabType: SlabType.fromApiValue(json['slabType']),
       quantity: (json['quantity'] as num).toDouble(),
+      actualDeliveredQuantity:
+          (json['actualDeliveredQuantity'] as num?)?.toDouble(),
+      deliveryNotes: json['deliveryNotes'] as String?,
+      isCreditSale: json['isCreditSale'] as bool? ?? false,
+      creditDueDate: json['creditDueDate'] != null
+          ? DateTime.tryParse(json['creditDueDate'] as String)
+          : null,
       needPump: json['needPump'] as bool,
       floorNumber: json['floorNumber'] as int?,
       unitPrice: (json['unitPrice'] as num?)?.toDouble(),
@@ -348,6 +371,12 @@ class OrderDetailsDto {
       'admixture': admixture.toApiValue(),
       'slabType': slabType.toApiValue(),
       'quantity': quantity,
+      if (actualDeliveredQuantity != null)
+        'actualDeliveredQuantity': actualDeliveredQuantity,
+      if (deliveryNotes != null) 'deliveryNotes': deliveryNotes,
+      'isCreditSale': isCreditSale,
+      if (creditDueDate != null)
+        'creditDueDate': creditDueDate!.toIso8601String(),
       'needPump': needPump,
       'floorNumber': floorNumber,
       'unitPrice': unitPrice,

@@ -51,10 +51,18 @@ class _FakeDriverOrdersRepo implements OrdersRepository {
   }
 
   @override
-  Future<Result<void>> deliverOrder(int orderId) async {
+  Future<Result<void>> deliverOrder(
+    int orderId, {
+    double? actualDeliveredQuantity,
+    String? deliveryNotes,
+  }) async {
     deliveredOrders.add(orderId);
     return deliverResult;
   }
+
+  @override
+  Future<Result<String>> uploadPaymentReceipt(int orderId, String filePath) =>
+      throw UnimplementedError();
 
   @override
   Future<Result<int>> createOrder(CreateOrderDto dto,

@@ -181,10 +181,18 @@ class OrdersRepositoryImpl implements OrdersRepository {
   }
 
   @override
-  Future<Result<void>> deliverOrder(int orderId) async {
+  Future<Result<void>> deliverOrder(
+    int orderId, {
+    double? actualDeliveredQuantity,
+    String? deliveryNotes,
+  }) async {
     final userId = await _readCacheUserId();
     try {
-      await _remote.deliverOrder(orderId);
+      await _remote.deliverOrder(
+        orderId,
+        actualDeliveredQuantity: actualDeliveredQuantity,
+        deliveryNotes: deliveryNotes,
+      );
       if (userId != null) {
         await _local.invalidateOrderDetails(userId, orderId);
         await _local.invalidateOrders(userId);
@@ -200,6 +208,29 @@ class OrdersRepositoryImpl implements OrdersRepository {
         e,
         st,
         'فشل غير متوقع أثناء تأكيد التسليم #$orderId',
+      );
+      return const Error(UnknownFailure());
+    }
+  }
+
+  @override
+  Future<Result<String>> uploadPaymentReceipt(
+    int orderId,
+    String filePath,
+  ) async {
+    try {
+      final url = await _remote.uploadPaymentReceipt(orderId, filePath);
+      return Success(url);
+    } on DioException catch (e) {
+      return Error(mapDioError(e));
+    } on Failure catch (f) {
+      return Error(f);
+    } catch (e, st) {
+      AppLogger.error(
+        'OrdersRepository',
+        e,
+        st,
+        'فشل غير متوقع أثناء رفع صورة إيصال الطلب #$orderId',
       );
       return const Error(UnknownFailure());
     }

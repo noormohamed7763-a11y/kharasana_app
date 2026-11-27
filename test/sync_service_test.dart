@@ -72,7 +72,16 @@ class _FakeOrdersRepository implements OrdersRepository {
   Future<Result<void>> startDelivery(int orderId) => throw UnimplementedError();
 
   @override
-  Future<Result<void>> deliverOrder(int orderId) => throw UnimplementedError();
+  Future<Result<void>> deliverOrder(
+    int orderId, {
+    double? actualDeliveredQuantity,
+    String? deliveryNotes,
+  }) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<String>> uploadPaymentReceipt(int orderId, String filePath) =>
+      throw UnimplementedError();
 
   @override
   Future<Result<ClientStatementDto>> getClientStatement(int userId) =>

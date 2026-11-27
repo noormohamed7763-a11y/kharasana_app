@@ -80,7 +80,15 @@ class _FakeRepo implements OrdersRepository {
   @override
   Future<Result<void>> startDelivery(int orderId) async => const Success(null);
   @override
-  Future<Result<void>> deliverOrder(int orderId) async => const Success(null);
+  Future<Result<void>> deliverOrder(
+    int orderId, {
+    double? actualDeliveredQuantity,
+    String? deliveryNotes,
+  }) async =>
+      const Success(null);
+  @override
+  Future<Result<String>> uploadPaymentReceipt(int orderId, String filePath) =>
+      throw UnimplementedError();
   @override
   Future<Result<ClientStatementDto>> getClientStatement(int userId) =>
       throw UnimplementedError();

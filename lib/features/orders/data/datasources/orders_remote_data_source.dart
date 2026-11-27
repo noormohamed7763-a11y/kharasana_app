@@ -96,8 +96,24 @@ class OrdersRemoteDataSource {
     }
   }
 
-  Future<void> deliverOrder(int orderId) async {
-    final response = await _dio.put(ApiEndpoints.deliverOrder(orderId));
+  Future<void> deliverOrder(
+    int orderId, {
+    double? actualDeliveredQuantity,
+    String? deliveryNotes,
+  }) async {
+    final hasBody = actualDeliveredQuantity != null ||
+        (deliveryNotes != null && deliveryNotes.trim().isNotEmpty);
+    final response = await _dio.put(
+      ApiEndpoints.deliverOrder(orderId),
+      data: hasBody
+          ? {
+              if (actualDeliveredQuantity != null)
+                'actualDeliveredQuantity': actualDeliveredQuantity,
+              if (deliveryNotes != null && deliveryNotes.trim().isNotEmpty)
+                'deliveryNotes': deliveryNotes.trim(),
+            }
+          : null,
+    );
     if (response.data is Map<String, dynamic>) {
       final apiResponse = ApiResponse<dynamic>.fromJson(
         response.data as Map<String, dynamic>,
@@ -107,6 +123,29 @@ class OrdersRemoteDataSource {
         throw apiFailure(apiResponse, ApiEndpoints.deliverOrder(orderId));
       }
     }
+  }
+
+  Future<String> uploadPaymentReceipt(int orderId, String filePath) async {
+    final path = ApiEndpoints.paymentReceipt(orderId);
+    final fileName = filePath.split(RegExp(r'[/\\]')).last;
+    final formData = FormData.fromMap({
+      'file': await MultipartFile.fromFile(filePath, filename: fileName),
+    });
+    final response = await _dio.post(path, data: formData);
+    if (response.data is Map<String, dynamic>) {
+      final apiResponse = ApiResponse<Map<String, dynamic>>.fromJson(
+        response.data as Map<String, dynamic>,
+        (json) => Map<String, dynamic>.from(json as Map),
+      );
+      if (!apiResponse.success) {
+        throw apiFailure(apiResponse, path);
+      }
+      final url = apiResponse.data?['url'] as String?;
+      if (url != null && url.isNotEmpty) {
+        return url;
+      }
+    }
+    throw const ParseFailure('تعذر قراءة رابط صورة الإيصال من الخادم.');
   }
 
   Future<ApiResponse<ClientStatementDto>> getClientStatement(int userId) async {

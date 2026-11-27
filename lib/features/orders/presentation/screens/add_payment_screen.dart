@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_multi_formatter/flutter_multi_formatter.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
@@ -26,7 +28,32 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
   final _amountController = TextEditingController();
   final _refNumberController = TextEditingController();
   final _notesController = TextEditingController();
+  final _imagePicker = ImagePicker();
   PaymentMethod _selectedMethod = PaymentMethod.kareemiTransfer;
+  XFile? _selectedReceiptFile;
+
+  Future<void> _pickReceiptImage(ImageSource source) async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: source,
+        imageQuality: 70,
+        maxWidth: 1280,
+      );
+      if (picked != null && mounted) {
+        setState(() => _selectedReceiptFile = picked);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content:
+                Text('تعذر الوصول إلى الصورة. يمكنك المتابعة بدون إرفاقها.'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -182,6 +209,94 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
                 label: 'ملاحظات إضافية (اختياري)',
                 maxLines: 2,
               ),
+              const SizedBox(height: AppSpacing.md),
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceMuted,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(color: AppColors.divider),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'صورة إيصال الحوالة (اختياري)',
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        if (_selectedReceiptFile != null)
+                          TextButton.icon(
+                            onPressed: isLoading
+                                ? null
+                                : () => setState(
+                                      () => _selectedReceiptFile = null,
+                                    ),
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              size: 18,
+                              color: AppColors.error,
+                            ),
+                            label: const Text(
+                              'إزالة',
+                              style: TextStyle(color: AppColors.error),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'إرفاق صورة الإيصال يسرّع مطابقة الحوالة لدى المحاسب.',
+                      style: AppTextStyles.bodySmall
+                          .copyWith(color: AppColors.textSecondary),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    if (_selectedReceiptFile != null) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                        child: Image.file(
+                          File(_selectedReceiptFile!.path),
+                          height: 160,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                    ],
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: isLoading
+                                ? null
+                                : () => _pickReceiptImage(ImageSource.camera),
+                            icon:
+                                const Icon(Icons.camera_alt_outlined, size: 18),
+                            label: const Text('تصوير الإيصال'),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: isLoading
+                                ? null
+                                : () => _pickReceiptImage(ImageSource.gallery),
+                            icon: const Icon(
+                              Icons.photo_library_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('من المعرض'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: AppSpacing.xl),
               PrimaryButton(
                 label:
@@ -217,7 +332,11 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
 
                         await ref
                             .read(addPaymentControllerProvider.notifier)
-                            .addPayment(widget.orderId, dto);
+                            .addPayment(
+                              widget.orderId,
+                              dto,
+                              receiptFilePath: _selectedReceiptFile?.path,
+                            );
                       },
               ),
             ],

@@ -113,16 +113,112 @@ class _DriverOrderDetailsScreenState
     );
   }
 
-  void _confirmDelivery() => _runAction(
-        () => ref.read(ordersRepositoryProvider).deliverOrder(widget.orderId),
-        'تم تسليم الطلب بنجاح',
-        onSuccess: () async {
-          stopBackgroundTracking();
-          await ref
-              .read(trackingServiceProvider)
-              .stopTracking(orderId: widget.orderId);
-        },
-      );
+  Future<void> _confirmDelivery(OrderDetailsDto order) async {
+    final qtyController = TextEditingController(
+      text: order.quantity.toStringAsFixed(
+        order.quantity.truncateToDouble() == order.quantity ? 0 : 2,
+      ),
+    );
+    final notesController = TextEditingController();
+
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'توثيق وتأكيد التسليم بالموقع',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.ink900,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'الكمية المطلوبة: ${AppFormat.cubicMetres(order.quantity)}. أي فرق يُسجَّل للتوثيق ومراجعة المحاسب فقط.',
+                style: const TextStyle(fontSize: 12, color: AppColors.ink500),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: qtyController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  labelText: 'الكمية الفعلية المسلمة (م³)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: notesController,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'ملاحظات التسليم (اختياري)',
+                  hintText: 'مثال: تم التفريغ بالكامل بحضور المهندس المشرف',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 48,
+                child: ElevatedButton.icon(
+                  onPressed: () => Navigator.of(sheetCtx).pop(true),
+                  icon: const Icon(Icons.check_circle_outline_rounded),
+                  label: const Text(
+                    'تأكيد إتمام التسليم',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.success,
+                    foregroundColor: AppColors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    final actualQty = double.tryParse(qtyController.text.trim());
+    final deliveryNotes = notesController.text.trim();
+    qtyController.dispose();
+    notesController.dispose();
+
+    if (confirmed != true || !mounted) return;
+
+    await _runAction(
+      () => ref.read(ordersRepositoryProvider).deliverOrder(
+            widget.orderId,
+            actualDeliveredQuantity:
+                (actualQty != null && actualQty > 0) ? actualQty : null,
+            deliveryNotes: deliveryNotes.isEmpty ? null : deliveryNotes,
+          ),
+      'تم تسليم الطلب وتوثيق الكمية بنجاح',
+      onSuccess: () async {
+        stopBackgroundTracking();
+        await ref
+            .read(trackingServiceProvider)
+            .stopTracking(orderId: widget.orderId);
+      },
+    );
+  }
 
   TripStatus? _nextTripStatus(TripStatus current) => switch (current) {
         TripStatus.scheduled => TripStatus.departed,
@@ -786,7 +882,7 @@ class _DriverOrderDetailsScreenState
                 status: order.status,
                 isLoading: _isActionInProgress,
                 onStartDelivery: _startDelivery,
-                onDeliver: _confirmDelivery,
+                onDeliver: () => _confirmDelivery(order),
               ),
               const SizedBox(height: 20),
             ],

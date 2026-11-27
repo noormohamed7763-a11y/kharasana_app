@@ -20,6 +20,8 @@ class ApiEndpoints {
   static String orderById(int id) => '/Orders/$id';
   static String startDelivery(int id) => '/Orders/$id/start-delivery';
   static String deliverOrder(int id) => '/Orders/$id/deliver';
+  static String paymentReceipt(int orderId) =>
+      '/Orders/$orderId/payments/receipt';
 
   // ---- Users ----
   static String userById(int id) => '/Users/$id';

@@ -20,15 +20,34 @@ class AddPaymentController extends StateNotifier<AsyncValue<void>> {
     return _idempotencyKey ??= const Uuid().v4();
   }
 
-  Future<bool> addPayment(int orderId, AddPaymentDto dto) async {
+  Future<bool> addPayment(
+    int orderId,
+    AddPaymentDto dto, {
+    String? receiptFilePath,
+  }) async {
     if (state.isLoading) return false;
 
     state = const AsyncValue.loading();
     final key = currentIdempotencyKey;
 
+    var payload = dto;
+    if (receiptFilePath != null && receiptFilePath.isNotEmpty) {
+      final uploadResult = await _repository.uploadPaymentReceipt(
+        orderId,
+        receiptFilePath,
+      );
+      switch (uploadResult) {
+        case Success(:final data):
+          payload = dto.copyWith(receiptImageUrl: data);
+        case Error(:final failure):
+          state = AsyncValue.error(failure, StackTrace.current);
+          return false;
+      }
+    }
+
     final result = await _repository.addPayment(
       orderId,
-      dto,
+      payload,
       idempotencyKey: key,
     );
 
