@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../../factories/data/models/factory_dto.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/yemeni_contact_helper.dart';
 
 class FactoryCard extends StatelessWidget {
   const FactoryCard({
@@ -69,15 +70,81 @@ class FactoryCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      factory.factoryName,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.ink900,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            factory.factoryName,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.ink900,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (factory.whatsApp != null &&
+                            factory.whatsApp!.trim().isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          Tooltip(
+                            message: 'تواصل عبر واتساب',
+                            child: InkWell(
+                              onTap: () {
+                                final uri =
+                                    YemeniContactHelper.buildWhatsAppUri(
+                                  factory.whatsApp!,
+                                  message:
+                                      'السلام عليكم ${factory.factoryName}، أود الاستفسار عن طلب خرسانة جاهزة عبر تطبيق خرسانة.',
+                                );
+                                if (uri != null) {
+                                  YemeniContactHelper.launchExternalUri(
+                                    context,
+                                    uri,
+                                    errorMessage:
+                                        'تعذر فتح واتساب على هذا الجهاز.',
+                                  );
+                                }
+                              },
+                              borderRadius: BorderRadius.circular(18),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF25D366)
+                                      .withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: const Color(0xFF25D366)
+                                        .withValues(alpha: 0.45),
+                                  ),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.chat_rounded,
+                                      size: 14,
+                                      color: Color(0xFF128C7E),
+                                    ),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'واتساب',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF128C7E),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     if (factory.ownerName != null &&
                         factory.ownerName!.isNotEmpty) ...[
@@ -144,17 +211,35 @@ class FactoryCard extends StatelessWidget {
                   ),
                 ),
               ],
-              if (factory.phone != null) ...[
+              if (factory.phone != null && factory.phone!.isNotEmpty) ...[
                 const SizedBox(width: 12),
-                const Icon(Icons.phone_outlined,
-                    size: 16, color: AppColors.ink300),
-                const SizedBox(width: 4),
-                Text(
-                  factory.phone!,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.ink500,
+                InkWell(
+                  onTap: () {
+                    final uri = YemeniContactHelper.buildTelUri(factory.phone!);
+                    if (uri != null) {
+                      YemeniContactHelper.launchExternalUri(context, uri);
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.phone_outlined,
+                            size: 16, color: AppColors.primary),
+                        const SizedBox(width: 4),
+                        Text(
+                          factory.phone!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.ink700,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
