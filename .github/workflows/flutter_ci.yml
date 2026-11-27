@@ -101,7 +101,8 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          flutter build apk --release \
+          flutter build apk --release --split-per-abi \
+            --dart-define=APP_ENV=prod \
             --dart-define=API_BASE_URL="${{ secrets.API_BASE_URL || 'https://kharasana-api.runasp.net/api/v1' }}"
 
       - name: Build Android AppBundle (Release)
@@ -118,5 +119,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-*-release.apk
           if-no-files-found: ignore

@@ -19,7 +19,9 @@ void main() {
       expect(ApiEndpoints.myFcmToken, '/Users/me/fcm-token');
     });
 
-    test('OrderDetailsDto parses real Backend JSON with integer enums, trips, and payments', () {
+    test(
+        'OrderDetailsDto parses real Backend JSON with integer enums, trips, and payments',
+        () {
       const backendPayload = '''
       {
         "success": true,
@@ -110,7 +112,8 @@ void main() {
       }
       ''';
 
-      final trip = TripDto.fromJson(jsonDecode(tripPayload) as Map<String, dynamic>);
+      final trip =
+          TripDto.fromJson(jsonDecode(tripPayload) as Map<String, dynamic>);
       expect(trip.tripId, 91);
       expect(trip.orderId, 412);
       expect(trip.quantity, 10.0);
@@ -118,7 +121,8 @@ void main() {
       expect(trip.driverName, 'أحمد السائق');
     });
 
-    test('PagedResult<OrderSummaryDto> matches Backend pagination contract', () {
+    test('PagedResult<OrderSummaryDto> matches Backend pagination contract',
+        () {
       const pagedPayload = '''
       {
         "items": [

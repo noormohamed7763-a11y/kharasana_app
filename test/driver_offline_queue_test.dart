@@ -57,21 +57,26 @@ class _FakeDriverOrdersRepo implements OrdersRepository {
   }
 
   @override
-  Future<Result<int>> createOrder(CreateOrderDto dto, {String? idempotencyKey}) =>
+  Future<Result<int>> createOrder(CreateOrderDto dto,
+          {String? idempotencyKey}) =>
       throw UnimplementedError();
 
   @override
-  Future<Result<PagedResult<OrderSummaryDto>>> getOrders({required int pageNumber, String? search}) =>
+  Future<Result<PagedResult<OrderSummaryDto>>> getOrders(
+          {required int pageNumber, String? search}) =>
       throw UnimplementedError();
 
   @override
-  Future<Result<OrderDetailsDto>> getOrderById(int id) => throw UnimplementedError();
+  Future<Result<OrderDetailsDto>> getOrderById(int id) =>
+      throw UnimplementedError();
 
   @override
-  Future<Result<ClientStatementDto>> getClientStatement(int userId) => throw UnimplementedError();
+  Future<Result<ClientStatementDto>> getClientStatement(int userId) =>
+      throw UnimplementedError();
 
   @override
-  Future<Result<void>> addPayment(int orderId, AddPaymentDto dto, {String? idempotencyKey}) =>
+  Future<Result<void>> addPayment(int orderId, AddPaymentDto dto,
+          {String? idempotencyKey}) =>
       throw UnimplementedError();
 }
 
@@ -86,14 +91,17 @@ class _FakeTripsRepo implements TripsRepository {
   }
 
   @override
-  Future<Result<TripDto>> create(int orderId, CreateTripDto dto) => throw UnimplementedError();
-
-  @override
-  Future<Result<List<TripDto>>> createBatch(int orderId, CreateTripsBatchDto dto) =>
+  Future<Result<TripDto>> create(int orderId, CreateTripDto dto) =>
       throw UnimplementedError();
 
   @override
-  Future<Result<List<TripDto>>> getByOrder(int orderId) => throw UnimplementedError();
+  Future<Result<List<TripDto>>> createBatch(
+          int orderId, CreateTripsBatchDto dto) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<List<TripDto>>> getByOrder(int orderId) =>
+      throw UnimplementedError();
 
   @override
   Future<Result<void>> softDelete(int tripId) => throw UnimplementedError();
@@ -103,7 +111,9 @@ void main() {
   const wifi = [ConnectivityResult.wifi];
 
   group('Driver Offline Queue Sync', () {
-    test('syncs start_delivery, update_trip_status, and deliver_order in order and clears queue', () async {
+    test(
+        'syncs start_delivery, update_trip_status, and deliver_order in order and clears queue',
+        () async {
       final pending = _MemPendingActions([
         PendingActionDto(
           id: 'drv-1',
@@ -150,7 +160,8 @@ void main() {
       expect(pending.actions, isEmpty);
     });
 
-    test('keeps driver action queued and unblocked on transient NetworkFailure', () async {
+    test('keeps driver action queued and unblocked on transient NetworkFailure',
+        () async {
       final pending = _MemPendingActions([
         PendingActionDto(
           id: 'drv-net',
@@ -190,7 +201,8 @@ void main() {
       ]);
 
       final tripsRepo = _FakeTripsRepo()
-        ..updateResult = const Error(ValidationFailure('انتقال غير صالح للرحلة'));
+        ..updateResult =
+            const Error(ValidationFailure('انتقال غير صالح للرحلة'));
 
       final service = SyncService(
         _FakeDriverOrdersRepo(),

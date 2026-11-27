@@ -42,8 +42,7 @@ class DioClient {
           }
 
           // Add Idempotency-Key header if present in extras
-          final idempotencyKey =
-              options.extra['idempotencyKey'] ??
+          final idempotencyKey = options.extra['idempotencyKey'] ??
               options.headers['Idempotency-Key'];
           if (idempotencyKey != null && idempotencyKey.toString().isNotEmpty) {
             options.headers['Idempotency-Key'] = idempotencyKey.toString();
@@ -79,8 +78,7 @@ class DioClient {
               error.requestOptions.extra['isRetry'] == true;
 
           // Determine if the request is to an auth endpoint
-          final isAuthEndpoint =
-              path.contains(ApiEndpoints.login) ||
+          final isAuthEndpoint = path.contains(ApiEndpoints.login) ||
               path.contains(ApiEndpoints.register) ||
               path.contains(ApiEndpoints.refreshToken) ||
               path.contains(ApiEndpoints.revokeToken);
@@ -110,12 +108,11 @@ class DioClient {
 
           // إعادة محاولة تلقائية بتأخير تصاعدي (Exponential Backoff) لطلبات GET الآمنة
           // عند انقطاع الشبكة العابر أو انتهاء المهلة على شبكات 2G/3G في اليمن
-          final isSafeGet =
-              error.requestOptions.method.toUpperCase() == 'GET';
+          final isSafeGet = error.requestOptions.method.toUpperCase() == 'GET';
           final isTransientNetwork =
               error.type == DioExceptionType.connectionTimeout ||
-              error.type == DioExceptionType.receiveTimeout ||
-              error.type == DioExceptionType.connectionError;
+                  error.type == DioExceptionType.receiveTimeout ||
+                  error.type == DioExceptionType.connectionError;
           final currentAttempt =
               (error.requestOptions.extra['retryAttempt'] as int?) ?? 0;
 
@@ -207,7 +204,8 @@ class DioClient {
       return null;
     } on DioException catch (e) {
       final status = e.response?.statusCode;
-      AppLogger.warning('DioClient', 'فشل تجديد توكن الجلسة تلقائياً (status=$status): $e');
+      AppLogger.warning(
+          'DioClient', 'فشل تجديد توكن الجلسة تلقائياً (status=$status): $e');
       // لا تُسقِط جلسة المستخدم عند انقطاع الإنترنت المؤقت في اليمن؛
       // تُنهى الجلسة فقط إذا رفض الخادم رمز التجديد صراحةً (400/401/403).
       if (status == 400 || status == 401 || status == 403) {
@@ -215,7 +213,8 @@ class DioClient {
       }
       return null;
     } catch (e) {
-      AppLogger.warning('DioClient', 'فشل غير متوقع أثناء تجديد توكن الجلسة: $e');
+      AppLogger.warning(
+          'DioClient', 'فشل غير متوقع أثناء تجديد توكن الجلسة: $e');
       return null;
     }
   }
@@ -258,7 +257,8 @@ Failure mapDioError(DioException e) {
             final fieldErrors = _extractFieldErrors(dataMap);
             if (fieldErrors != null && fieldErrors.isNotEmpty) {
               final errorsList = fieldErrors.values.expand((e) => e).join('\n');
-              return ValidationFailure(errorsList, fieldErrors: fieldErrors, errorCode: errorCode);
+              return ValidationFailure(errorsList,
+                  fieldErrors: fieldErrors, errorCode: errorCode);
             }
             if (message != null && message.isNotEmpty) {
               return ValidationFailure(message, errorCode: errorCode);
@@ -279,7 +279,9 @@ Failure mapDioError(DioException e) {
               return ValidationFailure(message, errorCode: errorCode);
             }
           }
-          return ValidationFailure('البريد الإلكتروني أو رقم الهاتف مسجل بالفعل.', errorCode: errorCode);
+          return ValidationFailure(
+              'البريد الإلكتروني أو رقم الهاتف مسجل بالفعل.',
+              errorCode: errorCode);
         case 500:
         default:
           final String? errorCode = dataMap?['errorCode']?.toString();
@@ -308,7 +310,8 @@ String? _extractMessage(dynamic data) {
 Map<String, List<String>>? _extractFieldErrors(dynamic data) {
   if (data is Map<String, dynamic> && data['errors'] is Map) {
     final raw = data['errors'] as Map;
-    return raw.map((key, value) => MapEntry(key.toString(), (value as List).map((e) => e.toString()).toList()));
+    return raw.map((key, value) => MapEntry(
+        key.toString(), (value as List).map((e) => e.toString()).toList()));
   }
   return null;
 }

@@ -47,7 +47,9 @@ class _FlakyAdapter implements HttpClientAdapter {
 }
 
 void main() {
-  test('DioClient retries safe GET requests with exponential backoff on 2G/3G timeouts', () async {
+  test(
+      'DioClient retries safe GET requests with exponential backoff on 2G/3G timeouts',
+      () async {
     final dio = Dio(BaseOptions(baseUrl: 'http://test.local/api/v1'));
     final adapter = _FlakyAdapter(2); // يفشل مرتين ثم ينجح في الثالثة
     dio.httpClientAdapter = adapter;
@@ -63,7 +65,9 @@ void main() {
     expect(adapter.attempts, 3);
   });
 
-  test('DioClient does NOT blindly retry non-idempotent POST requests on timeout', () async {
+  test(
+      'DioClient does NOT blindly retry non-idempotent POST requests on timeout',
+      () async {
     final dio = Dio(BaseOptions(baseUrl: 'http://test.local/api/v1'));
     final adapter = _FlakyAdapter(2);
     dio.httpClientAdapter = adapter;
