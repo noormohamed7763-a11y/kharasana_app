@@ -13,14 +13,18 @@ class DioClient {
     this.onSessionExpired,
     Dio? dio,
     Dio? refreshDio,
-  }) {
+    Duration? retryBaseDelay,
+  }) : _retryBaseDelay = retryBaseDelay ?? const Duration(milliseconds: 500) {
     _dio = dio ??
         Dio(
           BaseOptions(
             baseUrl: AppConstants.apiBaseUrl,
             connectTimeout: const Duration(seconds: 15),
-            receiveTimeout: const Duration(seconds: 15),
-            headers: {'Content-Type': 'application/json'},
+            receiveTimeout: const Duration(seconds: 20),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept-Encoding': 'gzip',
+            },
           ),
         );
 
@@ -104,6 +108,32 @@ class DioClient {
             }
           }
 
+          // إعادة محاولة تلقائية بتأخير تصاعدي (Exponential Backoff) لطلبات GET الآمنة
+          // عند انقطاع الشبكة العابر أو انتهاء المهلة على شبكات 2G/3G في اليمن
+          final isSafeGet =
+              error.requestOptions.method.toUpperCase() == 'GET';
+          final isTransientNetwork =
+              error.type == DioExceptionType.connectionTimeout ||
+              error.type == DioExceptionType.receiveTimeout ||
+              error.type == DioExceptionType.connectionError;
+          final currentAttempt =
+              (error.requestOptions.extra['retryAttempt'] as int?) ?? 0;
+
+          if (isSafeGet && isTransientNetwork && currentAttempt < 2) {
+            final nextAttempt = currentAttempt + 1;
+            final delay = _retryBaseDelay * (1 << currentAttempt);
+            await Future<void>.delayed(delay);
+
+            final retryOptions = error.requestOptions.copyWith();
+            retryOptions.extra['retryAttempt'] = nextAttempt;
+            try {
+              final response = await _dio.fetch(retryOptions);
+              return handler.resolve(response);
+            } on DioException catch (retryError) {
+              return handler.next(retryError);
+            }
+          }
+
           handler.next(error);
         },
       ),
@@ -114,6 +144,7 @@ class DioClient {
   Dio? _refreshDio;
   final SecureStorageService _secureStorage;
   final FutureOr<void> Function()? onSessionExpired;
+  final Duration _retryBaseDelay;
 
   Dio get dio => _dio;
 
