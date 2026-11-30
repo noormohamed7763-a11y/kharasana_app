@@ -133,7 +133,10 @@ enum SlabType {
   columns,
   beams,
   roof,
-  other;
+  other,
+  hordiRoof,
+  groundTank,
+  blinding;
 
   static SlabType fromApiValue(dynamic value) {
     if (value is int) {
@@ -155,6 +158,9 @@ enum SlabType {
       'beams' => SlabType.beams,
       'roof' => SlabType.roof,
       'other' => SlabType.other,
+      'hordiroof' => SlabType.hordiRoof,
+      'groundtank' => SlabType.groundTank,
+      'blinding' => SlabType.blinding,
       _ => throw ArgumentError('Unknown SlabType: $value'),
     };
   }
@@ -162,11 +168,14 @@ enum SlabType {
   int toApiValue() => index;
 
   String get arabicLabel => switch (this) {
-        SlabType.foundation => 'أساسات',
-        SlabType.columns => 'أعمدة',
-        SlabType.beams => 'كمرات',
-        SlabType.roof => 'سقف',
+        SlabType.foundation => 'قواعد وأساسات',
+        SlabType.columns => 'أعمدة ورقاب',
+        SlabType.beams => 'ميدات وجسور',
+        SlabType.roof => 'سقف عادي / فلات',
         SlabType.other => 'أخرى',
+        SlabType.hordiRoof => 'سقف هوردي',
+        SlabType.groundTank => 'خزان أرضي (صندقة)',
+        SlabType.blinding => 'صبة نظافة / أرضيات',
       };
 }
 
@@ -451,7 +460,9 @@ enum TripStatus {
 enum Admixture {
   none,
   plasticizer,
-  retarder;
+  retarder,
+  waterproof,
+  winterAccelerator;
 
   static Admixture fromApiValue(dynamic value) {
     if (value is int && value >= 0 && value < values.length) {
@@ -465,6 +476,8 @@ enum Admixture {
       return switch (value.toLowerCase()) {
         'plasticizer' => plasticizer,
         'retarder' => retarder,
+        'waterproof' => waterproof,
+        'winteraccelerator' => winterAccelerator,
         _ => none,
       };
     }
@@ -476,6 +489,8 @@ enum Admixture {
   String get arabicLabel => switch (this) {
         none => 'بدون إضافات',
         plasticizer => 'لدانة (تسهيل الضخ)',
-        retarder => 'مؤخر شك',
+        retarder => 'مؤخر شك (للمسافات والزحام)',
+        waterproof => 'عازل مائي للخزانات',
+        winterAccelerator => 'مسرّع شك شتوي (برد صنعاء)',
       };
 }

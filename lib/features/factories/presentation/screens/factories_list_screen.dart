@@ -90,7 +90,9 @@ class _FactoriesListScreenState extends ConsumerState<FactoriesListScreen> {
             ..sort((a, b) {
               final aFav = favoriteIds.contains(a.factoryId) ? 0 : 1;
               final bFav = favoriteIds.contains(b.factoryId) ? 0 : 1;
-              return aFav.compareTo(bFav);
+              final favCmp = aFav.compareTo(bFav);
+              if (favCmp != 0) return favCmp;
+              return a.factoryName.compareTo(b.factoryName);
             });
 
           return RefreshIndicator(
