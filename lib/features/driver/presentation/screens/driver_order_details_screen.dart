@@ -200,6 +200,32 @@ class _DriverOrderDetailsScreenState
                       border: OutlineInputBorder(),
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      'تم التفريغ بالكامل بحضور المشرف',
+                      'اكتمل صب العنصر بالموقع',
+                      'فائض رجيع للمصنع',
+                      'توقف الصب بطلب المشرف',
+                    ]
+                        .map(
+                          (reason) => ActionChip(
+                            label: Text(
+                              reason,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () {
+                              setSheetState(() {
+                                notesController.text = reason;
+                              });
+                            },
+                          ),
+                        )
+                        .toList(),
+                  ),
                   const SizedBox(height: 16),
                   SizedBox(
                     height: 48,

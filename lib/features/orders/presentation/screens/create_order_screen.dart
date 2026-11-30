@@ -896,6 +896,69 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                     ],
                   ),
                   const SizedBox(height: 10),
+                  if ((draft.slabType == SlabType.hordiRoof ||
+                          draft.slabType == SlabType.roof) &&
+                      double.tryParse(_siteAreaCtrl.text.trim()) != null &&
+                      double.parse(_siteAreaCtrl.text.trim()) > 0) ...[
+                    Builder(
+                      builder: (context) {
+                        final areaSqm =
+                            double.parse(_siteAreaCtrl.text.trim());
+                        final estVol =
+                            SanaaConcreteGuide.calculateHordiVolume(
+                          areaSqm,
+                          includeWaste5Percent: true,
+                        );
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () {
+                              _quantityCtrl.text = estVol.toString();
+                              controller.updateDraft(
+                                (d) => d.copyWith(quantity: estVol),
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color:
+                                    AppColors.primary.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: AppColors.primary
+                                      .withValues(alpha: 0.35),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.calculate_outlined,
+                                    size: 18,
+                                    color: AppColors.primary,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'حاسبة السقف (${areaSqm.toStringAsFixed(0)} م² × 0.20 + 5% هالك): اضغط لاعتماد $estVol م³',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.brand700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                   // اختيارات سريعة للكميات الشائعة
                   Wrap(
                     spacing: 8,
