@@ -75,6 +75,8 @@ backup_*
 env/*.json
 !env/*.json.example
 android/key.properties
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
 *.jks
 *.keystore
 .env
