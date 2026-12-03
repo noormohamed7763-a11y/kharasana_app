@@ -31,7 +31,7 @@ class DioClient {
     _refreshDio = refreshDio;
 
     _dio.interceptors.add(
-      QueuedInterceptorsWrapper(
+      InterceptorsWrapper(
         onRequest: (options, handler) async {
           // Add token if not already present
           if (!options.headers.containsKey('Authorization')) {

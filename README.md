@@ -85,9 +85,6 @@ Copy-Item env/prod.json.example env/prod.json
 ```powershell
 flutter analyze
 flutter test
-
-# تشغيل التطبيق
-flutter run -d android --dart-define=API_BASE_URL=http://YOUR_API_URL:5000/api/v1
 ```
 تغطي الاختبارات (**152 اختباراً**): وحدة القواعد الهندسية لسوق صنعاء (`sanaa_concrete_guide_test`)، تطبيع أرقام الهواتف والواتساب اليمنية (`yemeni_contact_helper_test`)، عزل الأدوار في التوجيه (`auth_redirect_test`)، تزامن تجديد التوكن (`auth_refresh_concurrency_test`)، طابور عدم الاتصال للعميل والسائق (`sync_service_test`، `driver_offline_queue_test`)، إعادة المحاولة لشبكات 2G/3G (`dio_retry_backoff_test`)، اختبارات العقد مع الـ API (`api_contract_test`)، وحساب الدفعات والتجاوب على `320dp` (`ui_hardening_test`).
 

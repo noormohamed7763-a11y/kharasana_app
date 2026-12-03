@@ -8,10 +8,6 @@ import '../models/order_summary_dto.dart';
 import '../../../../features/orders/data/models/add_payment_dto.dart';
 import '../../../client/data/models/client_statement_dto.dart';
 
-import '../../../../features/orders/data/models/add_payment_dto.dart';
-import '../../../client/data/models/client_statement_dto.dart';
-
-
 class OrdersRemoteDataSource {
   OrdersRemoteDataSource(this._dio);
   final Dio _dio;
@@ -208,32 +204,5 @@ class OrdersRemoteDataSource {
         throw apiFailure(apiResponse, path);
       }
     }
-  }
-
-  Future<ApiResponse<ClientStatementDto>> getClientStatement(int userId) async {
-    final response = await _dio.get(
-      '${ApiEndpoints.orders}/customers/$userId/statement',
-    );
-    final apiResponse = ApiResponse<ClientStatementDto>.fromJson(
-      response.data as Map<String, dynamic>,
-      (json) => ClientStatementDto.fromJson(json as Map<String, dynamic>),
-    );
-    if (!apiResponse.success) {
-      throw apiFailure(apiResponse, ApiEndpoints.userById(userId));
-    }
-    if (apiResponse.data == null) {
-      throw Exception('تعذر قراءة كشف الحساب من الخادم.');
-    }
-    return apiResponse;
-  }
-
-  Future<void> addPayment(int orderId, AddPaymentDto dto, {String? idempotencyKey}) async {
-    await _dio.post(
-      '${ApiEndpoints.orderById(orderId)}/payments',
-      data: dto.toJson(),
-      options: idempotencyKey != null
-          ? Options(extra: {'idempotencyKey': idempotencyKey})
-          : null,
-    );
   }
 }

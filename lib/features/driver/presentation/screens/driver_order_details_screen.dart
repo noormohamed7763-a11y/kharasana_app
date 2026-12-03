@@ -1052,68 +1052,10 @@ class _DeliveryAction extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
                 ),
-          style: ElevatedButton.styleFrom(
-            // primary لا brand500: الأخير مع أبيض 3.79:1، دون حدّ AA.
-            backgroundColor: AppColors.primary,
-            foregroundColor: AppColors.textOnPrimary,
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-        ),
-      ),
-      OrderStatus.onTheWay => SizedBox(
-        height: 52,
-        child: ElevatedButton.icon(
-          onPressed: isLoading ? null : onDeliver,
-          icon: const Icon(Icons.check_circle_rounded, size: 20),
-          label: isLoading
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(
-                    color: AppColors.textOnPrimary,
-                    strokeWidth: 2,
-                  ),
-                )
-              : const Text(
-                  'تأكيد التسليم بنجاح',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.success,
-            foregroundColor: AppColors.textOnPrimary,
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-        ),
-      ),
-      OrderStatus.delivered || OrderStatus.closed => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.successBg,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.successBorder),
-        ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.check_circle, color: AppColors.success, size: 22),
-            SizedBox(width: 8),
-            Text(
-              'تم إكمال وتفريغ هذا التوصيل بنجاح',
-              style: TextStyle(
-                color: AppColors.success,
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       _ => const SizedBox.shrink(),
     };
   }

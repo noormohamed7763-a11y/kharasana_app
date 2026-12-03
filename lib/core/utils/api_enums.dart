@@ -182,7 +182,6 @@ enum SlabType {
 // ---------------- OrderStatus ----------------
 enum OrderStatus {
   newOrder,
-  scheduled,
   pending,
   approved,
   rejected,

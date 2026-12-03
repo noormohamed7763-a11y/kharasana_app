@@ -531,58 +531,6 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                                     );
                                   },
                                 );
-                              }
-                              final selectedId =
-                                  types.any((t) => t.concreteTypeId == draft.concreteTypeId)
-                                      ? draft.concreteTypeId
-                                      : null;
-
-                              return _CustomDropdown<int>(
-                                hint: 'اختر النوع...',
-                                value: selectedId,
-                                items: types
-                                    .map((t) => DropdownMenuItem(
-                                          value: t.concreteTypeId,
-                                          child: Text(
-                                            '${t.name} · قوة ${t.strength}',
-                                            style: const TextStyle(fontSize: 14),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ))
-                                    .toList(),
-                                onChanged: (val) {
-                                  if (val == null) return;
-                                  final selectedType =
-                                      types.firstWhere((t) => t.concreteTypeId == val);
-                                  controller.selectConcreteType(
-                                    concreteTypeId: selectedType.concreteTypeId,
-                                    name: selectedType.name,
-                                    unitPrice: selectedType.unitPrice,
-                                  );
-                                },
-                              );
-                            },
-                          ),
-                  ),
-
-                  // المواصفات الفنية
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const _FormLabel('نوع الإسمنت'),
-                            _CustomDropdown<CementType>(
-                              hint: 'نوع الإسمنت',
-                              value: draft.cementType,
-                              items: CementType.values.map((s) => DropdownMenuItem(
-                                value: s,
-                                child: Text(s.arabicLabel, style: const TextStyle(fontSize: 14)),
-                              )).toList(),
-                              onChanged: (val) {
-                                if (val != null) controller.updateDraft((d) => d.copyWith(cementType: val));
                               },
                             ),
                   ),
