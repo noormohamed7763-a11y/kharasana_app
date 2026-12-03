@@ -28,6 +28,13 @@ class PrimaryButton extends StatelessWidget {
     }
   }
 
+  void _handlePress() {
+    if (onPressed != null) {
+      HapticFeedback.lightImpact();
+      onPressed!();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final button = ElevatedButton(

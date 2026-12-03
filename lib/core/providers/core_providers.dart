@@ -82,8 +82,8 @@ final factoriesRemoteDataSourceProvider = Provider<FactoriesRemoteDataSource>((
 // ============================================================
 final concreteTypesRemoteDataSourceProvider =
     Provider<ConcreteTypesRemoteDataSource>((ref) {
-  return ConcreteTypesRemoteDataSource(ref.watch(dioClientProvider));
-});
+      return ConcreteTypesRemoteDataSource(ref.watch(dioClientProvider));
+    });
 
 // ============================================================
 // 📦 Orders Providers
@@ -122,6 +122,33 @@ final tripsByOrderProvider =
     Error(failure: final failure) => throw failure,
   };
 });
+
+final ordersRepositoryProvider = Provider<OrdersRepository>((ref) {
+  return OrdersRepositoryImpl(
+    ref.watch(ordersRemoteDataSourceProvider),
+    ref.watch(ordersLocalDataSourceProvider),
+    ref.watch(secureStorageProvider),
+  );
+});
+
+// 🚛 Trips Providers
+final tripsRemoteDataSourceProvider = Provider<TripsRemoteDataSource>((ref) {
+  return TripsRemoteDataSource(ref.watch(dioClientProvider));
+});
+
+final tripsRepositoryProvider = Provider<TripsRepository>((ref) {
+  return TripsRepositoryImpl(ref.watch(tripsRemoteDataSourceProvider));
+});
+
+final tripsByOrderProvider = FutureProvider.autoDispose
+    .family<List<TripDto>, int>((ref, orderId) async {
+      final repository = ref.watch(tripsRepositoryProvider);
+      final result = await repository.getByOrder(orderId);
+      return switch (result) {
+        Success(data: final data) => data,
+        Error(failure: final failure) => throw Exception(failure.messageAr),
+      };
+    });
 
 // ============================================================
 // 👤 Users / Profile Providers

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../providers/core_providers.dart';
 import '../router/app_routes.dart';
 import '../theme/app_colors.dart';
 import 'session_coordinator.dart';

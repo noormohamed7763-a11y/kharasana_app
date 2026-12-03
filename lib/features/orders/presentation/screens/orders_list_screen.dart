@@ -211,6 +211,9 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                       if (_selectedFilter == 'جديد') {
                         return order.status == OrderStatus.newOrder;
                       }
+                      if (_selectedFilter == 'مجدول') {
+                        return order.status == OrderStatus.scheduled;
+                      }
                       if (_selectedFilter == 'قيد المراجعة') {
                         return order.status == OrderStatus.pending ||
                             order.status == OrderStatus.approved;
