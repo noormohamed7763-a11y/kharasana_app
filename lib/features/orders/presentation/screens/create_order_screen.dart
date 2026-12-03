@@ -892,10 +892,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                       double.parse(_siteAreaCtrl.text.trim()) > 0) ...[
                     Builder(
                       builder: (context) {
-                        final areaSqm =
-                            double.parse(_siteAreaCtrl.text.trim());
-                        final estVol =
-                            SanaaConcreteGuide.calculateHordiVolume(
+                        final areaSqm = double.parse(_siteAreaCtrl.text.trim());
+                        final estVol = SanaaConcreteGuide.calculateHordiVolume(
                           areaSqm,
                           includeWaste5Percent: true,
                         );
@@ -919,8 +917,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                                     AppColors.primary.withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: AppColors.primary
-                                      .withValues(alpha: 0.35),
+                                  color:
+                                      AppColors.primary.withValues(alpha: 0.35),
                                 ),
                               ),
                               child: Row(
@@ -1365,7 +1363,9 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                                         _landmarksCtrl.text,
                                         _supervisorNameCtrl.text,
                                         _supervisorPhoneCtrl.text,
-                                      ].where((s) => s.trim().isNotEmpty).length;
+                                      ]
+                                          .where((s) => s.trim().isNotEmpty)
+                                          .length;
                                       return filled > 0
                                           ? 'تمت تعبئة $filled من 5 حقول إضافية'
                                           : 'المالك، وصف الموقع، المعالم البارزة، والمشرف';
@@ -1429,7 +1429,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                             textInputAction: TextInputAction.next,
                             onSubmitted: (_) =>
                                 _supervisorNameNode.requestFocus(),
-                            hint: 'مثال: بجانب مسجد التقوى، خلف خزان الماء الأزرق',
+                            hint:
+                                'مثال: بجانب مسجد التقوى، خلف خزان الماء الأزرق',
                             maxLines: 2,
                             onChanged: (val) => controller
                                 .updateDraft((d) => d.copyWith(landmarks: val)),
