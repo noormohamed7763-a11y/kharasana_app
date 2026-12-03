@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/errors/failure.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/utils/result.dart';
 import '../../domain/repositories/orders_repository.dart';
@@ -66,12 +65,8 @@ class OrdersListController extends StateNotifier<OrdersListState> {
   Future<void> loadFirstPage() async {
     state = const OrdersListLoading();
 
-    final result = await _repository.getOrders(pageNumber: 1).timeout(
-          const Duration(seconds: 10),
-          // مهلة نوعها معروف بدل `throw Exception`: الرسالة التي يراها
-          // المستخدم تصير «استغرق الطلب وقتاً طويلاً» لا «حدث خطأ» المبهمة.
-          onTimeout: () => const Error(TimeoutFailure()),
-        );
+    // الاعتماد على مهلة Dio وآلية الـ Cache الاحتياطي في OrdersRepositoryImpl لشبكات 2G/3G اليمنية
+    final result = await _repository.getOrders(pageNumber: 1);
 
     // المزوّد `autoDispose`: الخروج من الشاشة قبل وصول الرد يتلف الـnotifier،
     // والكتابة على `state` بعدها ترمي
@@ -120,7 +115,8 @@ class OrdersListController extends StateNotifier<OrdersListState> {
   Future<void> refresh() => loadFirstPage();
 }
 
-final ordersListControllerProvider = 
-    StateNotifierProvider.autoDispose<OrdersListController, OrdersListState>((ref) {
+final ordersListControllerProvider =
+    StateNotifierProvider.autoDispose<OrdersListController, OrdersListState>(
+        (ref) {
   return OrdersListController(ref.watch(ordersRepositoryProvider));
 });

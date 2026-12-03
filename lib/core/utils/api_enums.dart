@@ -4,6 +4,7 @@ import '../theme/app_colors.dart';
 // ---------------- UserRole ----------------
 enum UserRole {
   admin,
+  factoryAdmin,
   factoryEmployee,
   driver,
   client;
@@ -11,6 +12,7 @@ enum UserRole {
   static UserRole fromApiString(String value) {
     return switch (value) {
       'Admin' => UserRole.admin,
+      'FactoryAdmin' => UserRole.factoryAdmin,
       'FactoryEmployee' => UserRole.factoryEmployee,
       'Driver' => UserRole.driver,
       'Client' => UserRole.client,
@@ -20,6 +22,7 @@ enum UserRole {
 
   String get arabicLabel => switch (this) {
         UserRole.admin => 'مدير النظام',
+        UserRole.factoryAdmin => 'مدير مصنع',
         UserRole.factoryEmployee => 'موظف مصنع',
         UserRole.driver => 'سائق',
         UserRole.client => 'عميل',
@@ -87,8 +90,25 @@ enum TransportMethod {
   factoryTransport,
   clientOwnTransport;
 
-  static TransportMethod fromApiValue(int value) =>
-      TransportMethod.values[value];
+  static TransportMethod fromApiValue(dynamic value) {
+    if (value is int && value >= 0 && value < TransportMethod.values.length) {
+      return TransportMethod.values[value];
+    }
+    if (value is String) {
+      final asInt = int.tryParse(value);
+      if (asInt != null &&
+          asInt >= 0 &&
+          asInt < TransportMethod.values.length) {
+        return TransportMethod.values[asInt];
+      }
+      return switch (value.trim().toLowerCase()) {
+        'clientowntransport' => TransportMethod.clientOwnTransport,
+        _ => TransportMethod.factoryTransport,
+      };
+    }
+    return TransportMethod.factoryTransport;
+  }
+
   int toApiValue() => index;
 
   String get arabicLabel => switch (this) {
@@ -113,7 +133,10 @@ enum SlabType {
   columns,
   beams,
   roof,
-  other;
+  other,
+  hordiRoof,
+  groundTank,
+  blinding;
 
   static SlabType fromApiValue(dynamic value) {
     if (value is int) {
@@ -135,6 +158,9 @@ enum SlabType {
       'beams' => SlabType.beams,
       'roof' => SlabType.roof,
       'other' => SlabType.other,
+      'hordiroof' => SlabType.hordiRoof,
+      'groundtank' => SlabType.groundTank,
+      'blinding' => SlabType.blinding,
       _ => throw ArgumentError('Unknown SlabType: $value'),
     };
   }
@@ -142,25 +168,28 @@ enum SlabType {
   int toApiValue() => index;
 
   String get arabicLabel => switch (this) {
-        SlabType.foundation => 'أساسات',
-        SlabType.columns => 'أعمدة',
-        SlabType.beams => 'كمرات',
-        SlabType.roof => 'سقف',
+        SlabType.foundation => 'قواعد وأساسات',
+        SlabType.columns => 'أعمدة ورقاب',
+        SlabType.beams => 'ميدات وجسور',
+        SlabType.roof => 'سقف عادي / فلات',
         SlabType.other => 'أخرى',
+        SlabType.hordiRoof => 'سقف هوردي',
+        SlabType.groundTank => 'خزان أرضي (صندقة)',
+        SlabType.blinding => 'صبة نظافة / أرضيات',
       };
 }
 
 // ---------------- OrderStatus ----------------
 enum OrderStatus {
   newOrder,
-  scheduled,
   pending,
   approved,
   rejected,
   cancelled,
   onTheWay,
   delivered,
-  closed;
+  closed,
+  scheduled;
 
   static OrderStatus fromApiValue(dynamic value) {
     if (value is int) {
@@ -417,21 +446,23 @@ enum TripStatus {
   int toApiValue() => index;
 
   String get arabicLabel => switch (this) {
-    TripStatus.scheduled => 'مجدولة',
-    TripStatus.departed => 'مغادرة',
-    TripStatus.onTheWay => 'في الطريق',
-    TripStatus.atSite => 'في الموقع',
-    TripStatus.unloaded => 'تم التفريغ',
-    TripStatus.completed => 'مكتملة',
-    TripStatus.cancelled => 'ملغية',
-  };
+        TripStatus.scheduled => 'مجدولة',
+        TripStatus.departed => 'مغادرة',
+        TripStatus.onTheWay => 'في الطريق',
+        TripStatus.atSite => 'في الموقع',
+        TripStatus.unloaded => 'تم التفريغ',
+        TripStatus.completed => 'مكتملة',
+        TripStatus.cancelled => 'ملغية',
+      };
 }
 
 // ---------------- Admixture ----------------
 enum Admixture {
   none,
   plasticizer,
-  retarder;
+  retarder,
+  waterproof,
+  winterAccelerator;
 
   static Admixture fromApiValue(dynamic value) {
     if (value is int && value >= 0 && value < values.length) {
@@ -445,10 +476,12 @@ enum Admixture {
       return switch (value.toLowerCase()) {
         'plasticizer' => plasticizer,
         'retarder' => retarder,
+        'waterproof' => waterproof,
+        'winteraccelerator' => winterAccelerator,
         _ => none,
       };
     }
-    return plasticizer;
+    return none;
   }
 
   int toApiValue() => index;
@@ -456,7 +489,8 @@ enum Admixture {
   String get arabicLabel => switch (this) {
         none => 'بدون إضافات',
         plasticizer => 'لدانة (تسهيل الضخ)',
-        retarder => 'مؤخر شك',
+        retarder => 'مؤخر شك (للمسافات والزحام)',
+        waterproof => 'عازل مائي للخزانات',
+        winterAccelerator => 'مسرّع شك شتوي (برد صنعاء)',
       };
 }
-

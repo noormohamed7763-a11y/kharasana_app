@@ -41,7 +41,9 @@ class DriverProfileScreen extends ConsumerWidget {
         ),
         data: (user) {
           final factoryName = ordersAsync.maybeWhen(
-            data: (orders) => orders.isNotEmpty ? orders.first.factoryName : 'مصنع الخرسانة الجاهزة',
+            data: (orders) => orders.isNotEmpty
+                ? orders.first.factoryName
+                : 'مصنع الخرسانة الجاهزة',
             orElse: () => 'مصنع الخرسانة الجاهزة',
           );
 
@@ -62,7 +64,8 @@ class DriverProfileScreen extends ConsumerWidget {
                         decoration: BoxDecoration(
                           color: AppColors.surfaceSunken,
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.brand500, width: 2.5),
+                          border:
+                              Border.all(color: AppColors.brand500, width: 2.5),
                         ),
                         child: const Center(
                           child: Icon(
@@ -83,7 +86,8 @@ class DriverProfileScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 4),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 4),
                         decoration: BoxDecoration(
                           color: AppColors.successBg,
                           borderRadius: BorderRadius.circular(12),
@@ -122,7 +126,8 @@ class DriverProfileScreen extends ConsumerWidget {
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.factory_rounded, color: AppColors.brand800, size: 20),
+                          Icon(Icons.factory_rounded,
+                              color: AppColors.brand800, size: 20),
                           SizedBox(width: 8),
                           Text(
                             'المصنع وبيانات العمل',
@@ -137,13 +142,17 @@ class DriverProfileScreen extends ConsumerWidget {
                       const SizedBox(height: 10),
                       const Divider(height: 1, color: AppColors.border),
                       const SizedBox(height: 10),
-                      _ProfileRow(label: 'المصنع التابع له', value: factoryName),
+                      _ProfileRow(
+                          label: 'المصنع التابع له', value: factoryName),
                       if (user.userId != null) ...[
                         const SizedBox(height: 8),
-                        _ProfileRow(label: 'رقم السائق التعريفي', value: '#DRV-${user.userId}'),
+                        _ProfileRow(
+                            label: 'رقم السائق التعريفي',
+                            value: '#DRV-${user.userId}'),
                       ],
                       const SizedBox(height: 8),
-                      const _ProfileRow(label: 'نوع العمل', value: 'نقل وتفريغ خرسانة جاهزة'),
+                      const _ProfileRow(
+                          label: 'نوع العمل', value: 'نقل وتفريغ خرسانة جاهزة'),
                     ],
                   ),
                 ),
@@ -169,7 +178,8 @@ class DriverProfileScreen extends ConsumerWidget {
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.task_alt_rounded, color: AppColors.brand800, size: 20),
+                          Icon(Icons.task_alt_rounded,
+                              color: AppColors.brand800, size: 20),
                           SizedBox(width: 8),
                           Text(
                             'صلاحيات ومهام السائق في المنصة',
@@ -186,7 +196,8 @@ class DriverProfileScreen extends ConsumerWidget {
                       SizedBox(height: 12),
                       _CapabilityItem(
                         icon: Icons.check_circle_outline_rounded,
-                        text: 'استلام الشحنات والطلبات المسندة من إدارة المصنع.',
+                        text:
+                            'استلام الشحنات والطلبات المسندة من إدارة المصنع.',
                       ),
                       SizedBox(height: 8),
                       _CapabilityItem(
@@ -196,7 +207,8 @@ class DriverProfileScreen extends ConsumerWidget {
                       SizedBox(height: 8),
                       _CapabilityItem(
                         icon: Icons.check_circle_outline_rounded,
-                        text: 'التواصل والاتصال المباشر بالعميل لتنسيق موقع الصب.',
+                        text:
+                            'التواصل والاتصال المباشر بالعميل لتنسيق موقع الصب.',
                       ),
                       SizedBox(height: 8),
                       _CapabilityItem(
@@ -213,7 +225,8 @@ class DriverProfileScreen extends ConsumerWidget {
                   height: 50,
                   child: OutlinedButton.icon(
                     onPressed: () => confirmAndLogout(context, ref),
-                    icon: const Icon(Icons.logout_rounded, color: AppColors.error),
+                    icon: const Icon(Icons.logout_rounded,
+                        color: AppColors.error),
                     label: const Text(
                       'تسجيل الخروج',
                       style: TextStyle(
@@ -289,7 +302,8 @@ class _CapabilityItem extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(fontSize: 12, color: AppColors.ink700, height: 1.35),
+            style: const TextStyle(
+                fontSize: 12, color: AppColors.ink700, height: 1.35),
           ),
         ),
       ],

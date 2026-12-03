@@ -44,13 +44,15 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
     this._secureStorage,
     this._pendingActions, {
     int? initialFactoryId,
-  }) : super(OrderDraft(factoryId: initialFactoryId)) {
+  })  : _initialFactoryId = initialFactoryId,
+        super(OrderDraft(factoryId: initialFactoryId)) {
     _draftLoadFuture = _loadDraft();
   }
 
   final OrdersRepository _repository;
   final SecureStorageService _secureStorage;
   final PendingActionsDataSource _pendingActions;
+  final int? _initialFactoryId;
   late final Future<int?> _userIdFuture = _secureStorage.readUserId();
   late final Future<void> _draftLoadFuture;
   Timer? _debounce;
@@ -60,14 +62,24 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
 
   Future<void> _loadDraft() async {
     final userId = await _userIdFuture;
-    if (userId == null) return;
+    if (userId == null || !mounted) return;
 
     _draftKey = 'order_draft_$userId';
     // The old unscoped key could expose one user's draft to another account.
     await _box.delete('order_draft');
     final saved = _box.get(_draftKey);
-    if (saved != null && !_hasLocalEdits) {
-      state = OrderDraft.fromJson(Map<String, dynamic>.from(saved));
+    if (saved != null && !_hasLocalEdits && mounted) {
+      final restored = OrderDraft.fromJson(Map<String, dynamic>.from(saved));
+      // الحفاظ على المصنع المختار من «اطلب الآن» أو «إعادة الطلب» وعدم استبداله بمسوّدة قديمة
+      if (_initialFactoryId != null &&
+          restored.factoryId != _initialFactoryId) {
+        state = restored.copyWith(
+          factoryId: _initialFactoryId,
+          clearConcreteType: true,
+        );
+      } else {
+        state = restored;
+      }
     }
   }
 
@@ -79,6 +91,7 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), () async {
       await _draftLoadFuture;
+      if (!mounted) return;
       final key = _draftKey;
       if (key != null) await _box.put(key, state.toJson());
     });
@@ -115,7 +128,8 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
 
     final clientId = await _secureStorage.readUserId();
     if (clientId == null) {
-      return const SubmissionFailed('تعذر التحقق من هويتك، يرجى تسجيل الدخول مرة أخرى.');
+      return const SubmissionFailed(
+          'تعذر التحقق من هويتك، يرجى تسجيل الدخول مرة أخرى.');
     }
 
     final dto = CreateOrderDto(
@@ -141,6 +155,8 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
       latitude: state.latitude,
       longitude: state.longitude,
       notes: state.notes,
+      isCreditSale: state.isCreditSale,
+      creditDueDate: state.isCreditSale ? state.creditDueDate : null,
     );
 
     // ✅ توليد مفتاح Idempotency مرة واحدة واستخدامه في كلا الحالتين
@@ -152,7 +168,8 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
       return const SubmissionQueued();
     }
 
-    final result = await _repository.createOrder(dto, idempotencyKey: idempotencyKey);
+    final result =
+        await _repository.createOrder(dto, idempotencyKey: idempotencyKey);
     if (result is Success) {
       final draftKey = _draftKey;
       if (draftKey != null) await _box.delete(draftKey);
@@ -188,7 +205,8 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
   }
 }
 
-final pendingActionsDataSourceProvider = Provider((ref) => PendingActionsDataSource());
+final pendingActionsDataSourceProvider =
+    Provider((ref) => PendingActionsDataSource());
 
 final orderCreationControllerProvider = StateNotifierProvider.autoDispose
     .family<OrderCreationController, OrderDraft, int?>((ref, initialFactoryId) {

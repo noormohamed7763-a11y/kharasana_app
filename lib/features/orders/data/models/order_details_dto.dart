@@ -9,6 +9,7 @@ class OrderPaymentDto {
   final String paymentMethodDisplay;
   final String? referenceNo;
   final String? notes;
+  final String? receiptImageUrl;
   final String? verificationStatus;
   final String? verificationNotes;
   final DateTime? verifiedAt;
@@ -22,6 +23,7 @@ class OrderPaymentDto {
     required this.paymentMethodDisplay,
     this.referenceNo,
     this.notes,
+    this.receiptImageUrl,
     this.verificationStatus,
     this.verificationNotes,
     this.verifiedAt,
@@ -33,17 +35,45 @@ class OrderPaymentDto {
       orderId: json['orderId'] as int,
       paymentDate: DateTime.parse(json['paymentDate'] as String),
       amount: (json['amount'] as num).toDouble(),
-      paymentMethod: PaymentMethod.fromApiValue(json['paymentMethod'] as int),
+      paymentMethod: PaymentMethod.fromApiValue(json['paymentMethod']),
       paymentMethodDisplay: json['paymentMethodDisplay'] as String? ?? '',
       referenceNo: json['referenceNo'] as String?,
       notes: json['notes'] as String?,
-      verificationStatus: json['verificationStatus']?.toString(),
+      receiptImageUrl: json['receiptImageUrl'] as String?,
+      verificationStatus:
+          _normalizeVerificationStatus(json['verificationStatus']),
       verificationNotes: json['verificationNotes'] as String?,
       verifiedAt: json['verifiedAt'] != null
           ? DateTime.tryParse(json['verifiedAt'] as String)
           : null,
     );
   }
+
+  /// يُطبّع حالة التحقق سواء وردت كرقم من الباكند (0..3) أو نص
+  static String? _normalizeVerificationStatus(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is int) {
+      return switch (raw) {
+        0 => 'NotApplicable',
+        1 => 'PendingVerification',
+        2 => 'Verified',
+        3 => 'Rejected',
+        _ => raw.toString(),
+      };
+    }
+    final str = raw.toString().trim();
+    return switch (str) {
+      '0' => 'NotApplicable',
+      '1' => 'PendingVerification',
+      '2' => 'Verified',
+      '3' => 'Rejected',
+      _ => str,
+    };
+  }
+
+  bool get isRejected =>
+      verificationStatus?.toLowerCase() == 'rejected' ||
+      verificationStatus == '3';
 
   Map<String, dynamic> toJson() {
     return {
@@ -55,6 +85,7 @@ class OrderPaymentDto {
       'paymentMethodDisplay': paymentMethodDisplay,
       'referenceNo': referenceNo,
       'notes': notes,
+      if (receiptImageUrl != null) 'receiptImageUrl': receiptImageUrl,
       'verificationStatus': verificationStatus,
       'verificationNotes': verificationNotes,
       'verifiedAt': verifiedAt?.toIso8601String(),
@@ -71,6 +102,7 @@ class OrderDetailsDto {
   final int clientOrdersCount;
   final int factoryId;
   final String factoryName;
+  final String? factoryPhone;
   final int concreteTypeId;
   final String concreteTypeName;
   final int concreteStrength;
@@ -86,6 +118,10 @@ class OrderDetailsDto {
   final Admixture admixture;
   final SlabType slabType;
   final double quantity;
+  final double? actualDeliveredQuantity;
+  final String? deliveryNotes;
+  final bool isCreditSale;
+  final DateTime? creditDueDate;
   final bool needPump;
   final int? floorNumber;
   final double? unitPrice;
@@ -104,6 +140,11 @@ class OrderDetailsDto {
   final double? latitude;
   final double? longitude;
   final List<OrderPaymentDto> payments;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final DateTime? deliveredAt;
+  final DateTime? closedAt;
+  final bool isStale;
 
   OrderDetailsDto({
     required this.orderId,
@@ -114,6 +155,7 @@ class OrderDetailsDto {
     this.clientOrdersCount = 0,
     required this.factoryId,
     required this.factoryName,
+    this.factoryPhone,
     required this.concreteTypeId,
     required this.concreteTypeName,
     this.concreteStrength = 0,
@@ -129,6 +171,10 @@ class OrderDetailsDto {
     this.admixture = Admixture.plasticizer,
     required this.slabType,
     required this.quantity,
+    this.actualDeliveredQuantity,
+    this.deliveryNotes,
+    this.isCreditSale = false,
+    this.creditDueDate,
     required this.needPump,
     this.floorNumber,
     this.unitPrice,
@@ -147,16 +193,83 @@ class OrderDetailsDto {
     this.longitude,
     this.payments = const [],
     this.isManuallyPriced = false,
+    this.createdAt,
+    this.updatedAt,
+    this.deliveredAt,
+    this.closedAt,
+    this.isStale = false,
   });
 
   bool get isPriced => unitPrice != null;
   bool get hasDriverAssigned => driverId != null;
 
-  double get paidAmount => payments.fold(0.0, (sum, p) => sum + p.amount);
+  /// يُستبعد من إجمالي المدفوعات أي دفعة تم رفضها رسمياً (Rejected / 3)
+  double get paidAmount => payments
+      .where((p) => !p.isRejected)
+      .fold(0.0, (sum, p) => sum + p.amount);
+
   double get remainingAmount {
     final net = netAmount ?? totalPrice ?? 0.0;
     final rem = net - paidAmount;
     return rem > 0 ? rem : 0.0;
+  }
+
+  OrderDetailsDto copyWith({
+    bool? isStale,
+  }) {
+    return OrderDetailsDto(
+      orderId: orderId,
+      orderNumber: orderNumber,
+      clientId: clientId,
+      clientName: clientName,
+      clientPhone: clientPhone,
+      clientOrdersCount: clientOrdersCount,
+      factoryId: factoryId,
+      factoryName: factoryName,
+      factoryPhone: factoryPhone,
+      concreteTypeId: concreteTypeId,
+      concreteTypeName: concreteTypeName,
+      concreteStrength: concreteStrength,
+      projectName: projectName,
+      projectOwnerName: projectOwnerName,
+      siteArea: siteArea,
+      siteDescription: siteDescription,
+      landmarks: landmarks,
+      supervisorName: supervisorName,
+      supervisorPhone: supervisorPhone,
+      cementType: cementType,
+      aggregateSize: aggregateSize,
+      admixture: admixture,
+      slabType: slabType,
+      quantity: quantity,
+      actualDeliveredQuantity: actualDeliveredQuantity,
+      deliveryNotes: deliveryNotes,
+      isCreditSale: isCreditSale,
+      creditDueDate: creditDueDate,
+      needPump: needPump,
+      floorNumber: floorNumber,
+      unitPrice: unitPrice,
+      totalPrice: totalPrice,
+      totalDiscountAmount: totalDiscountAmount,
+      netAmount: netAmount,
+      pouringDate: pouringDate,
+      transportMethod: transportMethod,
+      driverId: driverId,
+      driverName: driverName,
+      driverPhone: driverPhone,
+      truckPlate: truckPlate,
+      status: status,
+      notes: notes,
+      latitude: latitude,
+      longitude: longitude,
+      payments: payments,
+      isManuallyPriced: isManuallyPriced,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      deliveredAt: deliveredAt,
+      closedAt: closedAt,
+      isStale: isStale ?? this.isStale,
+    );
   }
 
   factory OrderDetailsDto.fromJson(Map<String, dynamic> json) {
@@ -174,6 +287,7 @@ class OrderDetailsDto {
       clientOrdersCount: json['clientOrdersCount'] as int? ?? 0,
       factoryId: json['factoryId'] as int,
       factoryName: json['factoryName'] as String,
+      factoryPhone: json['factoryPhone'] as String?,
       concreteTypeId: json['concreteTypeId'] as int,
       concreteTypeName: json['concreteTypeName'] as String,
       concreteStrength: json['concreteStrength'] as int? ?? 0,
@@ -189,6 +303,13 @@ class OrderDetailsDto {
       admixture: Admixture.fromApiValue(json['admixture']),
       slabType: SlabType.fromApiValue(json['slabType']),
       quantity: (json['quantity'] as num).toDouble(),
+      actualDeliveredQuantity:
+          (json['actualDeliveredQuantity'] as num?)?.toDouble(),
+      deliveryNotes: json['deliveryNotes'] as String?,
+      isCreditSale: json['isCreditSale'] as bool? ?? false,
+      creditDueDate: json['creditDueDate'] != null
+          ? DateTime.tryParse(json['creditDueDate'] as String)
+          : null,
       needPump: json['needPump'] as bool,
       floorNumber: json['floorNumber'] as int?,
       unitPrice: (json['unitPrice'] as num?)?.toDouble(),
@@ -199,8 +320,7 @@ class OrderDetailsDto {
       pouringDate: json['pouringDate'] != null
           ? DateTime.tryParse(json['pouringDate'] as String)
           : null,
-      transportMethod:
-          TransportMethod.fromApiValue(json['transportMethod'] as int),
+      transportMethod: TransportMethod.fromApiValue(json['transportMethod']),
       driverId: json['driverId'] as int?,
       driverName: json['driverName'] as String?,
       driverPhone: json['driverPhone'] as String?,
@@ -210,6 +330,18 @@ class OrderDetailsDto {
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),
       payments: paymentsList,
+      createdAt: json['createdAt'] != null
+          ? DateTime.tryParse(json['createdAt'] as String)
+          : null,
+      updatedAt: json['updatedAt'] != null
+          ? DateTime.tryParse(json['updatedAt'] as String)
+          : null,
+      deliveredAt: json['deliveredAt'] != null
+          ? DateTime.tryParse(json['deliveredAt'] as String)
+          : null,
+      closedAt: json['closedAt'] != null
+          ? DateTime.tryParse(json['closedAt'] as String)
+          : null,
     );
   }
 
@@ -223,6 +355,7 @@ class OrderDetailsDto {
       'clientOrdersCount': clientOrdersCount,
       'factoryId': factoryId,
       'factoryName': factoryName,
+      if (factoryPhone != null) 'factoryPhone': factoryPhone,
       'concreteTypeId': concreteTypeId,
       'concreteTypeName': concreteTypeName,
       'concreteStrength': concreteStrength,
@@ -238,6 +371,12 @@ class OrderDetailsDto {
       'admixture': admixture.toApiValue(),
       'slabType': slabType.toApiValue(),
       'quantity': quantity,
+      if (actualDeliveredQuantity != null)
+        'actualDeliveredQuantity': actualDeliveredQuantity,
+      if (deliveryNotes != null) 'deliveryNotes': deliveryNotes,
+      'isCreditSale': isCreditSale,
+      if (creditDueDate != null)
+        'creditDueDate': creditDueDate!.toIso8601String(),
       'needPump': needPump,
       'floorNumber': floorNumber,
       'unitPrice': unitPrice,
@@ -256,6 +395,10 @@ class OrderDetailsDto {
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
       'payments': payments.map((p) => p.toJson()).toList(),
+      if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
+      if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
+      if (deliveredAt != null) 'deliveredAt': deliveredAt!.toIso8601String(),
+      if (closedAt != null) 'closedAt': closedAt!.toIso8601String(),
     };
   }
 }

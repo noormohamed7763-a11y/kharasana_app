@@ -12,6 +12,10 @@ class ApiEndpoints {
   static const String factories = '/Factories';
   static String factoryById(int id) => '/Factories/$id';
 
+  // ---- Favorites ----
+  static const String favoriteFactories = '/Favorites/factories';
+  static String favoriteFactoryById(int id) => '/Favorites/factories/$id';
+
   // ---- ConcreteTypes ----
   static const String concreteTypes = '/ConcreteTypes';
 
@@ -20,10 +24,14 @@ class ApiEndpoints {
   static String orderById(int id) => '/Orders/$id';
   static String startDelivery(int id) => '/Orders/$id/start-delivery';
   static String deliverOrder(int id) => '/Orders/$id/deliver';
+  static String cancelOrder(int id) => '/Orders/$id/cancel';
+  static String paymentReceipt(int orderId) =>
+      '/Orders/$orderId/payments/receipt';
 
   // ---- Users ----
   static String userById(int id) => '/Users/$id';
   static const String myProfile = '/Users/me';
+  static const String myFcmToken = '/Users/me/fcm-token';
   static String driverStatus(int id) => '/Users/$id/driver-status';
 
   // ---- Trips ----

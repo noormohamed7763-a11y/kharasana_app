@@ -69,7 +69,11 @@ class _ThrowingRemote extends OrdersRemoteDataSource {
   }
 
   @override
-  Future<void> deliverOrder(int orderId) async {
+  Future<void> deliverOrder(
+    int orderId, {
+    double? actualDeliveredQuantity,
+    String? deliveryNotes,
+  }) async {
     if (toThrow != null) throw toThrow!;
   }
 }
@@ -80,22 +84,57 @@ class _FakeLocal extends OrdersLocalDataSource {
   final Map<String, OrderDetailsDto> cachedDetailsByUserAndOrder = {};
 
   @override
-  Future<void> cacheOrders(int userId, List<OrderSummaryDto> orders) async {
+  Future<void> cacheOrders(
+    int userId,
+    List<OrderSummaryDto> orders, {
+    String? resourceVersion,
+  }) async {
     cachedOrdersByUser[userId] = orders;
   }
 
   @override
-  Future<List<OrderSummaryDto>?> getCachedOrders(int userId) async =>
-      cachedOrdersByUser[userId];
+  Future<CacheMetadata<List<OrderSummaryDto>>?> getCachedOrders(
+      int userId) async {
+    final list = cachedOrdersByUser[userId];
+    if (list == null) return null;
+    return CacheMetadata(userId: userId, fetchedAt: DateTime.now(), data: list);
+  }
 
   @override
-  Future<void> cacheOrderDetails(int userId, OrderDetailsDto order) async {
+  Future<void> cacheOrderDetails(
+    int userId,
+    OrderDetailsDto order, {
+    String? resourceVersion,
+  }) async {
     cachedDetailsByUserAndOrder['${userId}_${order.orderId}'] = order;
   }
 
   @override
-  Future<OrderDetailsDto?> getCachedOrderDetails(int userId, int id) async =>
-      cachedDetailsByUserAndOrder['${userId}_$id'];
+  Future<CacheMetadata<OrderDetailsDto>?> getCachedOrderDetails(
+    int userId,
+    int id,
+  ) async {
+    final item = cachedDetailsByUserAndOrder['${userId}_$id'];
+    if (item == null) return null;
+    return CacheMetadata(userId: userId, fetchedAt: DateTime.now(), data: item);
+  }
+
+  @override
+  Future<void> invalidateOrders(int userId) async {
+    cachedOrdersByUser.remove(userId);
+  }
+
+  @override
+  Future<void> invalidateOrderDetails(int userId, int orderId) async {
+    cachedDetailsByUserAndOrder.remove('${userId}_$orderId');
+  }
+
+  @override
+  Future<void> clearCache(int userId) async {
+    cachedOrdersByUser.remove(userId);
+    cachedDetailsByUserAndOrder
+        .removeWhere((k, _) => k.startsWith('${userId}_'));
+  }
 }
 
 class _FakeStorage extends SecureStorageService {
@@ -108,39 +147,39 @@ class _FakeStorage extends SecureStorageService {
 }
 
 OrderSummaryDto _cachedOrder(int id) => OrderSummaryDto(
-  orderId: id,
-  orderNumber: 'ORD-$id',
-  clientName: 'عميل $id',
-  factoryName: 'مصنع',
-  concreteTypeName: 'C25',
-  quantity: 10,
-  transportMethod: TransportMethod.factoryTransport,
-  status: OrderStatus.newOrder,
-  createdAt: DateTime.utc(2026),
-);
+      orderId: id,
+      orderNumber: 'ORD-$id',
+      clientName: 'عميل $id',
+      factoryName: 'مصنع',
+      concreteTypeName: 'C25',
+      quantity: 10,
+      transportMethod: TransportMethod.factoryTransport,
+      status: OrderStatus.newOrder,
+      createdAt: DateTime.utc(2026),
+    );
 
 OrderDetailsDto _cachedOrderDetails(int id) => OrderDetailsDto(
-  orderId: id,
-  orderNumber: 'ORD-$id',
-  clientId: 1,
-  clientName: 'عميل',
-  clientPhone: null,
-  factoryId: 1,
-  factoryName: 'مصنع',
-  concreteTypeId: 1,
-  concreteTypeName: 'C25',
-  slabType: SlabType.foundation,
-  quantity: 10,
-  needPump: false,
-  transportMethod: TransportMethod.factoryTransport,
-  status: OrderStatus.newOrder,
-  notes: null,
-);
+      orderId: id,
+      orderNumber: 'ORD-$id',
+      clientId: 1,
+      clientName: 'عميل',
+      clientPhone: null,
+      factoryId: 1,
+      factoryName: 'مصنع',
+      concreteTypeId: 1,
+      concreteTypeName: 'C25',
+      slabType: SlabType.foundation,
+      quantity: 10,
+      needPump: false,
+      transportMethod: TransportMethod.factoryTransport,
+      status: OrderStatus.newOrder,
+      notes: null,
+    );
 
 DioException _networkError() => DioException(
-  requestOptions: RequestOptions(path: '/Orders'),
-  type: DioExceptionType.connectionError,
-);
+      requestOptions: RequestOptions(path: '/Orders'),
+      type: DioExceptionType.connectionError,
+    );
 
 void main() {
   group('OrdersRepositoryImpl — مسارات النجاح', () {

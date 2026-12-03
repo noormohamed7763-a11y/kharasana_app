@@ -50,7 +50,9 @@ final _factories = {
 
 ProviderContainer _containerWith(_FakeFactoriesSource source) {
   final container = ProviderContainer(
-    overrides: [factoriesRemoteDataSourceProvider.overrideWith((ref) => source)],
+    overrides: [
+      factoriesRemoteDataSourceProvider.overrideWith((ref) => source)
+    ],
   );
   addTearDown(container.dispose);
   return container;

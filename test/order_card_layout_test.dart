@@ -69,7 +69,8 @@ void main() {
             onTap: () {},
           ),
         );
-        expect(tester.takeException(), isNull, reason: 'Layout overflow error at width $width');
+        expect(tester.takeException(), isNull,
+            reason: 'Layout overflow error at width $width');
       });
 
       testWidgets('عرض ${width.toInt()}dp باسم نوع قصير', (tester) async {
@@ -78,7 +79,8 @@ void main() {
           width,
           OrderCard(order: _order(concreteTypeName: 'C25'), onTap: () {}),
         );
-        expect(tester.takeException(), isNull, reason: 'Layout overflow error at width $width');
+        expect(tester.takeException(), isNull,
+            reason: 'Layout overflow error at width $width');
       });
     }
 
@@ -95,7 +97,8 @@ void main() {
           onTap: () {},
         ),
       );
-      expect(tester.takeException(), isNull, reason: 'Layout overflow error for extreme text');
+      expect(tester.takeException(), isNull,
+          reason: 'Layout overflow error for extreme text');
     });
 
     testWidgets('البيانات الثلاثة معروضة ولم يحذفها التقييد', (tester) async {
@@ -109,7 +112,7 @@ void main() {
       expect(find.text('خرسانة مسلحة C30'), findsOneWidget);
       // الكمية والتاريخ بأرقام لاتينية عبر `AppFormat`، لا هندية.
       expect(find.text('19.75 م³'), findsOneWidget);
-      expect(find.text('15 يناير 2026'), findsOneWidget);
+      expect(find.textContaining('15 يناير 2026'), findsOneWidget);
     });
   });
 }

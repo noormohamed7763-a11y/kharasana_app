@@ -15,6 +15,7 @@ import '../providers/order_details_provider.dart';
 import '../../data/models/order_details_dto.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/utils/app_format.dart';
+import '../../../../core/utils/result.dart';
 import '../../../../core/utils/api_enums.dart';
 import '../../../../core/router/app_routes.dart';
 import '../widgets/official_bond_dialog.dart';
@@ -26,6 +27,7 @@ class OrderDetailsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detailsAsync = ref.watch(orderDetailsProvider(orderId));
+    final sessionUser = ref.watch(sessionUserProvider).valueOrNull;
 
     return Scaffold(
       appBar: AppBar(
@@ -52,14 +54,16 @@ class OrderDetailsScreen extends ConsumerWidget {
               order.latitude != null && order.longitude != null;
           final hasSiteData =
               (order.siteArea != null && order.siteArea!.isNotEmpty) ||
-              (order.landmarks != null && order.landmarks!.isNotEmpty) ||
-              (order.siteDescription != null &&
-                  order.siteDescription!.isNotEmpty) ||
-              hasCoordinates;
+                  (order.landmarks != null && order.landmarks!.isNotEmpty) ||
+                  (order.siteDescription != null &&
+                      order.siteDescription!.isNotEmpty) ||
+                  hasCoordinates;
 
           return RefreshIndicator(
-            onRefresh: () async =>
-                ref.invalidate(orderDetailsProvider(orderId)),
+            onRefresh: () async {
+              ref.invalidate(tripsByOrderProvider(orderId));
+              final _ = await ref.refresh(orderDetailsProvider(orderId).future);
+            },
             color: AppColors.primary,
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -67,6 +71,41 @@ class OrderDetailsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (order.isStale) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
+                      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: AppColors.warning.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        border: Border.all(color: AppColors.warning),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.cloud_off_rounded,
+                            color: AppColors.warning,
+                            size: 20,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              'أنت تتصفح نسخة محفوظة محلياً (غير متصل بالإنترنت حالياً)',
+                              style: AppTextStyles.bodySmall.copyWith(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+
                   // رقم الطلب والحالة
                   Container(
                     width: double.infinity,
@@ -91,7 +130,8 @@ class OrderDetailsScreen extends ConsumerWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => OfficialBondDialog.show(context, order),
                       icon: const Icon(Icons.receipt_long_outlined, size: 20),
-                      label: const Text('سند طلب الخرسانة الرسمي (النموذج المعتمد)'),
+                      label: const Text(
+                          'سند طلب الخرسانة الرسمي (النموذج المعتمد)'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.primary,
                         side: const BorderSide(color: AppColors.primary),
@@ -274,9 +314,7 @@ class OrderDetailsScreen extends ConsumerWidget {
 
                   // قائمة الرحلات
                   const _SectionTitle('الرحلات المنفذة'),
-                  ref
-                      .watch(tripsByOrderProvider(order.orderId))
-                      .when(
+                  ref.watch(tripsByOrderProvider(order.orderId)).when(
                         loading: () => const Center(
                           child: Padding(
                             padding: EdgeInsets.all(AppSpacing.md),
@@ -312,8 +350,8 @@ class OrderDetailsScreen extends ConsumerWidget {
                                         isBold: true,
                                         textColor:
                                             trip.status == TripStatus.completed
-                                            ? AppColors.success
-                                            : AppColors.primary,
+                                                ? AppColors.success
+                                                : AppColors.primary,
                                       ),
                                       _InfoRow(
                                         'الكمية',
@@ -362,8 +400,8 @@ class OrderDetailsScreen extends ConsumerWidget {
                       order.netAmount != null
                           ? AppFormat.money(order.netAmount!)
                           : order.totalPrice != null
-                          ? AppFormat.money(order.totalPrice!)
-                          : 'قيد التحديد',
+                              ? AppFormat.money(order.totalPrice!)
+                              : 'قيد التحديد',
                       isBold: true,
                     ),
                     if (order.paidAmount > 0 || order.remainingAmount > 0) ...[
@@ -385,7 +423,274 @@ class OrderDetailsScreen extends ConsumerWidget {
                         isBold: order.remainingAmount > 0,
                       ),
                     ],
+                    if (order.isCreditSale) ...[
+                      _InfoRow(
+                        'نوع السداد',
+                        order.creditDueDate != null
+                            ? 'بيع بالآجل (يستحق ${AppFormat.date(order.creditDueDate!)})'
+                            : 'بيع بالآجل',
+                        textColor: AppColors.warning,
+                        isBold: true,
+                      ),
+                    ],
+                    if (order.actualDeliveredQuantity != null) ...[
+                      _InfoRow(
+                        'الكمية الفعلية المسلمة',
+                        AppFormat.cubicMetres(order.actualDeliveredQuantity!),
+                        textColor:
+                            order.actualDeliveredQuantity != order.quantity
+                                ? AppColors.warning
+                                : AppColors.success,
+                        isBold: true,
+                      ),
+                    ],
                   ]),
+
+                  // سجل الدفعات التفصيلية
+                  if (order.payments.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    ...order.payments.map((p) {
+                      final statusLower =
+                          p.verificationStatus?.toLowerCase() ?? 'pending';
+                      final isVerified = statusLower == 'verified' ||
+                          statusLower == 'notapplicable';
+                      final isRejected = statusLower == 'rejected';
+
+                      final statusText = statusLower == 'notapplicable'
+                          ? 'مسجّلة (نقدي)'
+                          : (isVerified
+                              ? 'معتمدة'
+                              : (isRejected ? 'مرفوضة' : 'قيد المراجعة'));
+                      final statusColor = isVerified
+                          ? AppColors.success
+                          : (isRejected ? AppColors.error : AppColors.warning);
+
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                        child: Container(
+                          padding: const EdgeInsets.all(AppSpacing.sm),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                            border: Border.all(
+                              color: isRejected
+                                  ? AppColors.error.withValues(alpha: 0.4)
+                                  : AppColors.divider,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    AppFormat.money(p.amount),
+                                    style: AppTextStyles.bodyMedium.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: isRejected
+                                          ? AppColors.textSecondary
+                                          : AppColors.textPrimary,
+                                      decoration: isRejected
+                                          ? TextDecoration.lineThrough
+                                          : null,
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          statusColor.withValues(alpha: 0.12),
+                                      borderRadius:
+                                          BorderRadius.circular(AppRadius.sm),
+                                      border: Border.all(color: statusColor),
+                                    ),
+                                    child: Text(
+                                      statusText,
+                                      style: TextStyle(
+                                        color: statusColor,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Text(
+                                    p.paymentMethodDisplay.isNotEmpty
+                                        ? p.paymentMethodDisplay
+                                        : p.paymentMethod.arabicLabel,
+                                    style: AppTextStyles.bodySmall.copyWith(
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                  if (p.referenceNo != null &&
+                                      p.referenceNo!.isNotEmpty) ...[
+                                    const Text(' • '),
+                                    Text(
+                                      'مرجع: ${p.referenceNo}',
+                                      style: AppTextStyles.bodySmall.copyWith(
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              if (isRejected &&
+                                  p.verificationNotes != null &&
+                                  p.verificationNotes!.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  'سبب الرفض: ${p.verificationNotes}',
+                                  style: AppTextStyles.bodySmall.copyWith(
+                                    color: AppColors.error,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+
+                  // أزرار العميل: تسجيل دفعة (للطلبات النشطة غير المسددة) + إلغاء (قيد الانتظار) + إعادة الطلب
+                  if (sessionUser?.role == UserRole.client.name) ...[
+                    if (order.status != OrderStatus.cancelled &&
+                        order.status != OrderStatus.rejected &&
+                        order.remainingAmount > 0) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () => context.push(
+                            AppRoutes.clientOrderAddPayment.replaceFirst(
+                              ':id',
+                              order.orderId.toString(),
+                            ),
+                          ),
+                          icon: const Icon(Icons.add_card_rounded, size: 18),
+                          label: const Text('تسجيل دفعة مالية'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.primary,
+                            side: const BorderSide(color: AppColors.primary),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (order.status == OrderStatus.newOrder ||
+                        order.status == OrderStatus.pending) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final confirmed = await showDialog<bool>(
+                              context: context,
+                              builder: (dlgCtx) => AlertDialog(
+                                title: const Text('إلغاء الطلب'),
+                                content: const Text(
+                                  'هل أنت متأكد من إلغاء هذا الطلب قبل اعتماده من المصنع؟',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(dlgCtx).pop(false),
+                                    child: const Text('تراجع'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(dlgCtx).pop(true),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: AppColors.error,
+                                    ),
+                                    child: const Text('تأكيد الإلغاء'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirmed != true || !context.mounted) return;
+                            final res = await ref
+                                .read(ordersRepositoryProvider)
+                                .cancelOrder(order.orderId);
+                            if (!context.mounted) return;
+                            switch (res) {
+                              case Success():
+                                ref.invalidate(orderDetailsProvider(orderId));
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('تم إلغاء الطلب بنجاح'),
+                                    backgroundColor: AppColors.success,
+                                  ),
+                                );
+                              case Error(:final failure):
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(failure.messageAr),
+                                    backgroundColor: AppColors.error,
+                                  ),
+                                );
+                            }
+                          },
+                          icon: const Icon(Icons.cancel_outlined, size: 18),
+                          label: const Text('إلغاء الطلب'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.error,
+                            side: const BorderSide(color: AppColors.error),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.xs),
+                    SizedBox(
+                      width: double.infinity,
+                      child: TextButton.icon(
+                        onPressed: () => context.push(
+                          '${AppRoutes.clientOrderCreate}?factoryId=${order.factoryId}&concreteTypeId=${order.concreteTypeId}',
+                        ),
+                        icon: const Icon(Icons.replay_rounded, size: 18),
+                        label: const Text('إعادة الطلب من نفس المصنع'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.brand700,
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                      ),
+                    ),
+                  ],
+
+                  if (order.deliveryNotes != null &&
+                      order.deliveryNotes!.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    const _SectionTitle('ملاحظات التسليم بالموقع'),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceMuted,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      child: Text(
+                        order.deliveryNotes!,
+                        style: AppTextStyles.bodyMedium,
+                      ),
+                    ),
+                  ],
 
                   const SizedBox(height: AppSpacing.md),
 
@@ -411,7 +716,11 @@ class OrderDetailsScreen extends ConsumerWidget {
                   // زرار التواصل السريع مع المصنع
                   _ContactBar(
                     factoryName: order.factoryName,
-                    phone: order.clientPhone,
+                    phone: order.factoryPhone ??
+                        ref
+                            .watch(factoryByIdProvider(order.factoryId))
+                            .valueOrNull
+                            ?.phone,
                   ),
                   const SizedBox(height: AppSpacing.lg),
                 ],

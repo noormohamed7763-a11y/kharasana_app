@@ -3,7 +3,7 @@ import 'package:kharasana_app/core/utils/api_enums.dart';
 
 void main() {
   group('OrderStatus.fromApiValue — القيم النصية', () {
-    test('تحلّل كلّ القيم الثمانية المعروفة بالخادم', () {
+    test('تحلّل كلّ القيم المعرّفة بالخادم', () {
       expect(OrderStatus.fromApiValue('New'), OrderStatus.newOrder);
       expect(OrderStatus.fromApiValue('Pending'), OrderStatus.pending);
       expect(OrderStatus.fromApiValue('Approved'), OrderStatus.approved);
@@ -12,6 +12,7 @@ void main() {
       expect(OrderStatus.fromApiValue('OnTheWay'), OrderStatus.onTheWay);
       expect(OrderStatus.fromApiValue('Delivered'), OrderStatus.delivered);
       expect(OrderStatus.fromApiValue('Closed'), OrderStatus.closed);
+      expect(OrderStatus.fromApiValue('Scheduled'), OrderStatus.scheduled);
     });
 
     test('نص غير معروف يرمي ArgumentError وليس قيمة افتراضية', () {

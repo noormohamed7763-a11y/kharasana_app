@@ -73,7 +73,9 @@ class DriverHomeScreen extends ConsumerWidget {
                 factoryName: 'مصنع الخرسانة المعتمد',
               ),
               data: (orders) {
-                final factory = orders.isNotEmpty ? orders.first.factoryName : 'مصنع الخرسانة الجاهزة';
+                final factory = orders.isNotEmpty
+                    ? orders.first.factoryName
+                    : 'مصنع الخرسانة الجاهزة';
                 return _DriverHeader(
                   driverName: sessionAsync.valueOrNull?.displayName ?? 'السائق',
                   factoryName: factory,
@@ -86,7 +88,96 @@ class DriverHomeScreen extends ConsumerWidget {
             // driverStatusControllerProvider، فلا تُغلَّف بـ sessionAsync.when
             // لأن ذلك كان يهدمها من الشجرة بعد كل تحديث ناجح.
             const DriverStatusSelector(),
-            const SizedBox(height: 22),
+            const SizedBox(height: 16),
+
+            // 2.5. بطاقة المهمة النشطة الآن — وصول فوري بيد واحدة للشحنة الجارية
+            ordersAsync.maybeWhen(
+              data: (orders) {
+                final activeOrders = orders
+                    .where((o) => o.status == OrderStatus.onTheWay)
+                    .toList();
+                if (activeOrders.isEmpty) {
+                  return const SizedBox.shrink();
+                }
+                final active = activeOrders.first;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 18),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.local_shipping_rounded,
+                              color: AppColors.textOnPrimary,
+                              size: 22,
+                            ),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'مهمة توصيل نشطة الآن',
+                                style: TextStyle(
+                                  color: AppColors.textOnPrimary,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              active.orderNumber,
+                              style: const TextStyle(
+                                color: AppColors.textOnPrimary,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '${active.clientName} • ${active.concreteTypeName} (${AppFormat.cubicMetres(active.quantity)})',
+                          style: const TextStyle(
+                            color: AppColors.textOnPrimary,
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 48,
+                          child: ElevatedButton.icon(
+                            onPressed: () => context.push(
+                              AppRoutes.driverOrderDetails.replaceFirst(
+                                ':id',
+                                active.orderId.toString(),
+                              ),
+                            ),
+                            icon: const Icon(Icons.arrow_back_rounded),
+                            label: const Text(
+                              'متابعة التسليم وتحديث الرحلة',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.white,
+                              foregroundColor: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+              orElse: () => const SizedBox.shrink(),
+            ),
+            const SizedBox(height: 6),
 
             // 3. Driver Capabilities / Powers Overview
             const Text(
@@ -144,7 +235,8 @@ class DriverHomeScreen extends ConsumerWidget {
                 ),
                 ordersAsync.maybeWhen(
                   data: (orders) => Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                     decoration: BoxDecoration(
                       color: AppColors.surfaceSunken,
                       borderRadius: BorderRadius.circular(10),
@@ -188,7 +280,8 @@ class DriverHomeScreen extends ConsumerWidget {
                     ),
                     child: const Column(
                       children: [
-                        Icon(Icons.local_shipping_outlined, size: 48, color: AppColors.ink200),
+                        Icon(Icons.local_shipping_outlined,
+                            size: 48, color: AppColors.ink200),
                         SizedBox(height: 12),
                         Text(
                           'لا توجد طلبات توصيل مسندة حالياً',
@@ -202,7 +295,8 @@ class DriverHomeScreen extends ConsumerWidget {
                         Text(
                           'ستظهر هنا أي شحنة جديدة يتم إسنادها إليك من المصنع فوراً.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12, color: AppColors.ink500),
+                          style:
+                              TextStyle(fontSize: 12, color: AppColors.ink500),
                         ),
                       ],
                     ),
@@ -238,6 +332,7 @@ class DriverHomeScreen extends ConsumerWidget {
     final rest = <OrderSummaryDto>[];
     for (final order in orders) {
       final isActive = order.status == OrderStatus.approved ||
+          order.status == OrderStatus.scheduled ||
           order.status == OrderStatus.onTheWay;
       (isActive ? active : rest).add(order);
     }
@@ -329,7 +424,8 @@ class _DriverHeader extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.factory_rounded, color: AppColors.white, size: 18),
+              const Icon(Icons.factory_rounded,
+                  color: AppColors.white, size: 18),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

@@ -66,3 +66,16 @@ app.*.map.json
 *.zip
 *.bak
 backup_*
+
+# Duplicate backend copies
+/backend/
+/backend_shallow/
+
+# Environment & Android release signing secrets
+env/*.json
+!env/*.json.example
+android/key.properties
+*.jks
+*.keystore
+.env
+.env.*

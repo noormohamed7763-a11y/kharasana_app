@@ -90,8 +90,23 @@ void main() {
         'createdAt': null,
       });
 
-      expect(order.status, OrderStatus.scheduled);
+      expect(order.status, OrderStatus.pending);
       expect(order.transportMethod, TransportMethod.clientOwnTransport);
+
+      final scheduledOrder = OrderSummaryDto.fromJson({
+        'orderId': 320,
+        'orderNumber': 'ORD-20260825-BBBC',
+        'clientName': 'عميل',
+        'factoryName': 'مصنع',
+        'concreteTypeName': 'C30',
+        'quantity': 12,
+        'totalPrice': null,
+        'transportMethod': 0,
+        'status': 8,
+        'createdAt': null,
+      });
+
+      expect(scheduledOrder.status, OrderStatus.scheduled);
     });
 
     test('يحلّل نوع البلاطة عندما يرسله الخادم نصاً', () {

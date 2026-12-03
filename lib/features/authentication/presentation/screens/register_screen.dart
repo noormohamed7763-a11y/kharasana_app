@@ -139,7 +139,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: _confirmPassCtrl,
-                  decoration: const InputDecoration(labelText: 'تأكيد كلمة المرور'),
+                  decoration:
+                      const InputDecoration(labelText: 'تأكيد كلمة المرور'),
                   obscureText: true,
                 ),
                 const SizedBox(height: 24),

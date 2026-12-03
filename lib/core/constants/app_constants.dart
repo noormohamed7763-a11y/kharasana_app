@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
+
 class AppConstants {
   AppConstants._();
 
   // ============================================================
-  // App
+  // App & Environment (dev / prod via --dart-define)
   // ============================================================
 
   static const String appName = 'خرسانة';
@@ -10,19 +12,38 @@ class AppConstants {
   static const String currencySymbol = 'ر.ي';
   static const String yemenPhonePrefix = '+967';
 
+  /// بيئة التشغيل الحالية: `dev` أو `prod` (تُمرَّر عبر `--dart-define=APP_ENV=prod`).
+  static const String appEnv =
+      String.fromEnvironment('APP_ENV', defaultValue: 'dev');
+
+  static bool get isProduction => appEnv.toLowerCase() == 'prod';
+
   // ============================================================
-  // API
+  // API — بدون عناوين إنتاج مكتوبة داخل الكود
   // ============================================================
 
-  static const String _defaultApiBaseUrl =
-      'https://kharasana-api.runasp.net/api/v1';
+  static const String _devEmulatorFallbackUrl = 'http://10.0.2.2:5000/api/v1';
 
   /// API root, including the version prefix (for example `/api/v1`).
+  /// يُمرَّر في الإنتاج عبر `--dart-define=API_BASE_URL=...` أو `--dart-define-from-file=env/prod.json`.
   static String get apiBaseUrl {
     const configuredUrl = String.fromEnvironment('API_BASE_URL');
-    final value = configuredUrl.trim().isEmpty
-        ? _defaultApiBaseUrl
-        : configuredUrl.trim();
+    final trimmed = configuredUrl.trim();
+
+    if (kReleaseMode || isProduction) {
+      final sanitized = trimmed.replaceFirst(RegExp(r'/+$'), '');
+      if (sanitized.isEmpty ||
+          sanitized.contains('localhost') ||
+          sanitized.contains('127.0.0.1') ||
+          sanitized.contains('10.0.2.2')) {
+        throw StateError(
+          'يجب تمرير رابط إنتاج حقيقي عبر API_BASE_URL في وضع الإنتاج: "$sanitized"',
+        );
+      }
+      return sanitized;
+    }
+
+    final value = trimmed.isEmpty ? _devEmulatorFallbackUrl : trimmed;
     return value.replaceFirst(RegExp(r'/+$'), '');
   }
 

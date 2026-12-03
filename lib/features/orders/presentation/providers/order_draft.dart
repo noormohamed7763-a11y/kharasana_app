@@ -26,6 +26,8 @@ class OrderDraft {
   final double? latitude;
   final double? longitude;
   final String? notes;
+  final bool isCreditSale;
+  final DateTime? creditDueDate;
 
   const OrderDraft({
     this.factoryId,
@@ -52,12 +54,13 @@ class OrderDraft {
     this.latitude,
     this.longitude,
     this.notes,
+    this.isCreditSale = false,
+    this.creditDueDate,
   });
 
-  double? get estimatedTotal =>
-      (quantity != null && concreteUnitPrice != null)
-          ? quantity! * concreteUnitPrice!
-          : null;
+  double? get estimatedTotal => (quantity != null && concreteUnitPrice != null)
+      ? quantity! * concreteUnitPrice!
+      : null;
 
   OrderDraft copyWith({
     int? factoryId,
@@ -87,16 +90,21 @@ class OrderDraft {
     double? latitude,
     double? longitude,
     String? notes,
+    bool? isCreditSale,
+    DateTime? creditDueDate,
+    bool clearCreditDueDate = false,
   }) {
     return OrderDraft(
       factoryId: factoryId ?? this.factoryId,
       factoryName: factoryName ?? this.factoryName,
       concreteTypeId:
           clearConcreteType ? null : (concreteTypeId ?? this.concreteTypeId),
-      concreteTypeName:
-          clearConcreteType ? null : (concreteTypeName ?? this.concreteTypeName),
-      concreteUnitPrice:
-          clearConcreteType ? null : (concreteUnitPrice ?? this.concreteUnitPrice),
+      concreteTypeName: clearConcreteType
+          ? null
+          : (concreteTypeName ?? this.concreteTypeName),
+      concreteUnitPrice: clearConcreteType
+          ? null
+          : (concreteUnitPrice ?? this.concreteUnitPrice),
       projectName: projectName ?? this.projectName,
       projectOwnerName: projectOwnerName ?? this.projectOwnerName,
       siteArea: siteArea ?? this.siteArea,
@@ -116,6 +124,9 @@ class OrderDraft {
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
       notes: notes ?? this.notes,
+      isCreditSale: isCreditSale ?? this.isCreditSale,
+      creditDueDate:
+          clearCreditDueDate ? null : (creditDueDate ?? this.creditDueDate),
     );
   }
 
@@ -149,6 +160,8 @@ class OrderDraft {
         'latitude': latitude,
         'longitude': longitude,
         'notes': notes,
+        'isCreditSale': isCreditSale,
+        'creditDueDate': creditDueDate?.toIso8601String(),
       };
 
   factory OrderDraft.fromJson(Map<String, dynamic> json) => OrderDraft(
@@ -169,12 +182,18 @@ class OrderDraft {
         quantity: json['quantity']?.toDouble(),
         needPump: json['needPump'] ?? false,
         floorNumber: json['floorNumber'],
-        pouringDate: json['pouringDate'] != null ? DateTime.parse(json['pouringDate']) : null,
+        pouringDate: json['pouringDate'] != null
+            ? DateTime.parse(json['pouringDate'])
+            : null,
         transportMethod: TransportMethod.values[json['transportMethod'] ?? 0],
         supervisorName: json['supervisorName'],
         supervisorPhone: json['supervisorPhone'],
         latitude: json['latitude']?.toDouble(),
         longitude: json['longitude']?.toDouble(),
         notes: json['notes'],
+        isCreditSale: json['isCreditSale'] ?? false,
+        creditDueDate: json['creditDueDate'] != null
+            ? DateTime.tryParse(json['creditDueDate'] as String)
+            : null,
       );
 }

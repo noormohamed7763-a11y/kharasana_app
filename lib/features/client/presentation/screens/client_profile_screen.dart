@@ -68,7 +68,8 @@ class ClientProfileScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 4),
                       decoration: BoxDecoration(
                         color: AppColors.successBg,
                         borderRadius: BorderRadius.circular(12),
@@ -103,6 +104,12 @@ class ClientProfileScreen extends ConsumerWidget {
                     ),
                     const Divider(height: 1, indent: 56),
                     _ProfileMenuItem(
+                      icon: Icons.account_balance_wallet_outlined,
+                      title: 'كشف الحساب المالي',
+                      onTap: () => context.push(AppRoutes.clientStatement),
+                    ),
+                    const Divider(height: 1, indent: 56),
+                    _ProfileMenuItem(
                       icon: Icons.factory_outlined,
                       title: 'مصانع الخرسانة',
                       onTap: () => context.push(AppRoutes.clientFactories),
@@ -113,7 +120,8 @@ class ClientProfileScreen extends ConsumerWidget {
                       title: 'الدعم والمساعدة',
                       onTap: () {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('خدمة العملاء متاحة 24/7')),
+                          const SnackBar(
+                              content: Text('خدمة العملاء متاحة 24/7')),
                         );
                       },
                     ),
@@ -152,7 +160,8 @@ class ClientProfileScreen extends ConsumerWidget {
                 height: 50,
                 child: OutlinedButton.icon(
                   onPressed: () => confirmAndLogout(context, ref),
-                  icon: const Icon(Icons.logout_rounded, color: AppColors.error),
+                  icon:
+                      const Icon(Icons.logout_rounded, color: AppColors.error),
                   label: const Text(
                     'تسجيل الخروج',
                     style: TextStyle(
@@ -194,7 +203,8 @@ class _ProfileMenuItem extends StatelessWidget {
     return ListTile(
       leading: Icon(icon, color: AppColors.primary),
       title: Text(title, style: AppTextStyles.bodyLarge),
-      trailing: const Icon(Icons.chevron_left_rounded, color: AppColors.textSecondary),
+      trailing: const Icon(Icons.chevron_left_rounded,
+          color: AppColors.textSecondary),
       onTap: onTap,
     );
   }

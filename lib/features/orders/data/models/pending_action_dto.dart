@@ -6,6 +6,8 @@ class PendingActionDto {
   final DateTime createdAt;
   final String? failureMessage;
   final bool isBlocked;
+  final int retryCount;
+  final DateTime? lastAttemptAt;
 
   PendingActionDto({
     required this.id,
@@ -15,6 +17,8 @@ class PendingActionDto {
     required this.createdAt,
     this.failureMessage,
     this.isBlocked = false,
+    this.retryCount = 0,
+    this.lastAttemptAt,
   });
 
   Map<String, dynamic> toJson() => {
@@ -25,19 +29,40 @@ class PendingActionDto {
         'createdAt': createdAt.toIso8601String(),
         'failureMessage': failureMessage,
         'isBlocked': isBlocked,
+        'retryCount': retryCount,
+        if (lastAttemptAt != null)
+          'lastAttemptAt': lastAttemptAt!.toIso8601String(),
       };
 
-  factory PendingActionDto.fromJson(Map<String, dynamic> json) => PendingActionDto(
-        id: json['id'],
-        actionType: json['actionType'],
-        userId: json['userId'] as int? ?? (json['payload'] as Map?)?['clientId'] as int?,
-        payload: json['payload'],
-        createdAt: DateTime.parse(json['createdAt']),
+  factory PendingActionDto.fromJson(Map<String, dynamic> json) =>
+      PendingActionDto(
+        id: json['id'] as String? ??
+            'corrupt_${DateTime.now().millisecondsSinceEpoch}',
+        actionType: json['actionType'] as String? ?? 'unknown',
+        userId: json['userId'] as int? ??
+            (json['payload'] as Map?)?['clientId'] as int?,
+        payload: json['payload'] is Map<String, dynamic>
+            ? json['payload'] as Map<String, dynamic>
+            : (json['payload'] is Map
+                ? Map<String, dynamic>.from(json['payload'] as Map)
+                : <String, dynamic>{}),
+        createdAt: json['createdAt'] != null
+            ? DateTime.tryParse(json['createdAt'] as String) ?? DateTime.now()
+            : DateTime.now(),
         failureMessage: json['failureMessage'] as String?,
         isBlocked: json['isBlocked'] as bool? ?? false,
+        retryCount: json['retryCount'] as int? ?? 0,
+        lastAttemptAt: json['lastAttemptAt'] != null
+            ? DateTime.tryParse(json['lastAttemptAt'] as String)
+            : null,
       );
 
-  PendingActionDto copyWith({String? failureMessage, bool? isBlocked}) =>
+  PendingActionDto copyWith({
+    String? failureMessage,
+    bool? isBlocked,
+    int? retryCount,
+    DateTime? lastAttemptAt,
+  }) =>
       PendingActionDto(
         id: id,
         actionType: actionType,
@@ -46,5 +71,7 @@ class PendingActionDto {
         createdAt: createdAt,
         failureMessage: failureMessage ?? this.failureMessage,
         isBlocked: isBlocked ?? this.isBlocked,
+        retryCount: retryCount ?? this.retryCount,
+        lastAttemptAt: lastAttemptAt ?? this.lastAttemptAt,
       );
 }

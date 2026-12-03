@@ -1,29 +1,26 @@
 import 'package:dio/dio.dart';
 import '../../../../core/constants/api_endpoints.dart';
+import '../../../../core/errors/failure.dart';
 import '../../../../core/network/api_response.dart';
 import '../models/create_order_dto.dart';
 import '../models/order_details_dto.dart';
 import '../models/order_summary_dto.dart';
-
 import '../../../../features/orders/data/models/add_payment_dto.dart';
 import '../../../client/data/models/client_statement_dto.dart';
-
 
 class OrdersRemoteDataSource {
   OrdersRemoteDataSource(this._dio);
   final Dio _dio;
 
-  /// يمر عبر ApiResponse<T>.fromJson تماماً مثل getOrders وgetOrderById.
-  ///
-  /// كان سابقاً يقرأ response.data['data']['orderId'] مباشرة دون فحص
-  /// success، فأي رد تحقق حقيقي من الخادم (مثل "الكمية غير صالحة") كان
-  /// ينتج TypeError غامضاً بدل إظهار رسالة الخادم — في أهم عملية بالتطبيق.
   Future<int> createOrder(CreateOrderDto dto, {String? idempotencyKey}) async {
     final response = await _dio.post(
       ApiEndpoints.orders,
       data: dto.toJson(),
       options: idempotencyKey != null
-          ? Options(extra: {'idempotencyKey': idempotencyKey})
+          ? Options(
+              headers: {'Idempotency-Key': idempotencyKey},
+              extra: {'idempotencyKey': idempotencyKey},
+            )
           : null,
     );
     final apiResponse = ApiResponse<CreateOrderResponseDto>.fromJson(
@@ -36,7 +33,7 @@ class OrdersRemoteDataSource {
     }
 
     if (apiResponse.data == null) {
-      throw Exception('تعذر قراءة البيانات من الخادم.');
+      throw const ParseFailure('تعذر قراءة رقم الطلب المنشأ من الخادم.');
     }
 
     return apiResponse.data!.orderId;
@@ -66,7 +63,7 @@ class OrdersRemoteDataSource {
       throw apiFailure(apiResponse, ApiEndpoints.orders);
     }
     if (apiResponse.data == null) {
-      throw Exception('تعذر قراءة البيانات من الخادم.');
+      throw const ParseFailure('تعذر قراءة قائمة الطلبات من الخادم.');
     }
     return apiResponse.data!;
   }
@@ -81,43 +78,131 @@ class OrdersRemoteDataSource {
       throw apiFailure(apiResponse, ApiEndpoints.orderById(id));
     }
     if (apiResponse.data == null) {
-      throw Exception('تعذر قراءة تفاصيل الطلب من الخادم.');
+      throw const ParseFailure('تعذر قراءة تفاصيل الطلب من الخادم.');
     }
     return apiResponse.data!;
   }
 
   Future<void> startDelivery(int orderId) async {
-    await _dio.put(ApiEndpoints.startDelivery(orderId));
+    final response = await _dio.put(ApiEndpoints.startDelivery(orderId));
+    if (response.data is Map<String, dynamic>) {
+      final apiResponse = ApiResponse<dynamic>.fromJson(
+        response.data as Map<String, dynamic>,
+        (json) => json,
+      );
+      if (!apiResponse.success) {
+        throw apiFailure(apiResponse, ApiEndpoints.startDelivery(orderId));
+      }
+    }
   }
 
-  Future<void> deliverOrder(int orderId) async {
-    await _dio.put(ApiEndpoints.deliverOrder(orderId));
+  Future<void> deliverOrder(
+    int orderId, {
+    double? actualDeliveredQuantity,
+    String? deliveryNotes,
+  }) async {
+    final hasBody = actualDeliveredQuantity != null ||
+        (deliveryNotes != null && deliveryNotes.trim().isNotEmpty);
+    final response = await _dio.put(
+      ApiEndpoints.deliverOrder(orderId),
+      data: hasBody
+          ? {
+              if (actualDeliveredQuantity != null)
+                'actualDeliveredQuantity': actualDeliveredQuantity,
+              if (deliveryNotes != null && deliveryNotes.trim().isNotEmpty)
+                'deliveryNotes': deliveryNotes.trim(),
+            }
+          : null,
+    );
+    if (response.data is Map<String, dynamic>) {
+      final apiResponse = ApiResponse<dynamic>.fromJson(
+        response.data as Map<String, dynamic>,
+        (json) => json,
+      );
+      if (!apiResponse.success) {
+        throw apiFailure(apiResponse, ApiEndpoints.deliverOrder(orderId));
+      }
+    }
+  }
+
+  Future<void> cancelOrder(int orderId) async {
+    final path = ApiEndpoints.cancelOrder(orderId);
+    final response = await _dio.put(path);
+    if (response.data is Map<String, dynamic>) {
+      final apiResponse = ApiResponse<dynamic>.fromJson(
+        response.data as Map<String, dynamic>,
+        (json) => json,
+      );
+      if (!apiResponse.success) {
+        throw apiFailure(apiResponse, path);
+      }
+    }
+  }
+
+  Future<String> uploadPaymentReceipt(int orderId, String filePath) async {
+    final path = ApiEndpoints.paymentReceipt(orderId);
+    final fileName = filePath.split(RegExp(r'[/\\]')).last;
+    final formData = FormData.fromMap({
+      'file': await MultipartFile.fromFile(filePath, filename: fileName),
+    });
+    final response = await _dio.post(path, data: formData);
+    if (response.data is Map<String, dynamic>) {
+      final apiResponse = ApiResponse<Map<String, dynamic>>.fromJson(
+        response.data as Map<String, dynamic>,
+        (json) => Map<String, dynamic>.from(json as Map),
+      );
+      if (!apiResponse.success) {
+        throw apiFailure(apiResponse, path);
+      }
+      final url = apiResponse.data?['url'] as String?;
+      if (url != null && url.isNotEmpty) {
+        return url;
+      }
+    }
+    throw const ParseFailure('تعذر قراءة رابط صورة الإيصال من الخادم.');
   }
 
   Future<ApiResponse<ClientStatementDto>> getClientStatement(int userId) async {
-    final response = await _dio.get(
-      '${ApiEndpoints.orders}/customers/$userId/statement',
-    );
+    final path = '${ApiEndpoints.orders}/customers/$userId/statement';
+    final response = await _dio.get(path);
     final apiResponse = ApiResponse<ClientStatementDto>.fromJson(
       response.data as Map<String, dynamic>,
       (json) => ClientStatementDto.fromJson(json as Map<String, dynamic>),
     );
     if (!apiResponse.success) {
-      throw apiFailure(apiResponse, ApiEndpoints.userById(userId));
+      throw apiFailure(apiResponse, path);
     }
     if (apiResponse.data == null) {
-      throw Exception('تعذر قراءة كشف الحساب من الخادم.');
+      throw const ParseFailure('تعذر قراءة كشف الحساب من الخادم.');
     }
     return apiResponse;
   }
 
-  Future<void> addPayment(int orderId, AddPaymentDto dto, {String? idempotencyKey}) async {
-    await _dio.post(
-      '${ApiEndpoints.orderById(orderId)}/payments',
+  Future<void> addPayment(
+    int orderId,
+    AddPaymentDto dto, {
+    String? idempotencyKey,
+  }) async {
+    final path = '${ApiEndpoints.orderById(orderId)}/payments';
+    final response = await _dio.post(
+      path,
       data: dto.toJson(),
       options: idempotencyKey != null
-          ? Options(extra: {'idempotencyKey': idempotencyKey})
+          ? Options(
+              headers: {'Idempotency-Key': idempotencyKey},
+              extra: {'idempotencyKey': idempotencyKey},
+            )
           : null,
     );
+
+    if (response.data is Map<String, dynamic>) {
+      final apiResponse = ApiResponse<dynamic>.fromJson(
+        response.data as Map<String, dynamic>,
+        (json) => json,
+      );
+      if (!apiResponse.success) {
+        throw apiFailure(apiResponse, path);
+      }
+    }
   }
 }

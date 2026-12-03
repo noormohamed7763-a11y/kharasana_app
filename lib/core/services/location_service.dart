@@ -85,11 +85,13 @@ class LocationService {
       }
 
       return await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
+        locationSettings: LocationSettings(
           accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 20),
+          timeLimit: timeout,
         ),
       ).timeout(timeout);
+    } on LocationCaptureException {
+      rethrow;
     } on TimeoutException {
       throw const LocationCaptureException(
         LocationFailureReason.positionUnavailable,

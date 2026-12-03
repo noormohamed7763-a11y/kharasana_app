@@ -223,7 +223,6 @@ class _ClientHomeScreenState extends ConsumerState<ClientHomeScreen> {
         ),
     };
   }
-
 }
 
 // ============================================================================
@@ -258,7 +257,8 @@ class _RecentOrdersCarousel extends StatelessWidget {
             factoryName: order.factoryName,
             status: order.status,
             onTap: () => context.push(
-              AppRoutes.clientOrderDetails.replaceFirst(':id', '${order.orderId}'),
+              AppRoutes.clientOrderDetails
+                  .replaceFirst(':id', '${order.orderId}'),
             ),
           );
         },

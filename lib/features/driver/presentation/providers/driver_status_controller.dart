@@ -46,11 +46,12 @@ class DriverStatusState {
 class DriverStatusController extends StateNotifier<DriverStatusState> {
   DriverStatusController(this._repository, this._storage)
       : super(const DriverStatusState()) {
-    _restore();
+    _restoreFuture = _restore();
   }
 
   final ProfileRepository _repository;
   final SecureStorageService _storage;
+  Future<void>? _restoreFuture;
 
   /// الحالة المفترَضة قبل أول تحديث ناجح.
   ///
@@ -73,6 +74,10 @@ class DriverStatusController extends StateNotifier<DriverStatusState> {
 
   /// يبدّل الحالة مع إضاءة الشريحة فوراً، ويتراجع عنها إن فشل الطلب.
   Future<void> select(DriverStatus next) async {
+    if (state.isInitializing && _restoreFuture != null) {
+      await _restoreFuture;
+    }
+
     final previous = state.current;
     final wasConfirmed = state.isConfirmed;
 

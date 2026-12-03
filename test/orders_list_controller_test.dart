@@ -59,7 +59,8 @@ class _FakeRepo implements OrdersRepository {
     requestedPages.add(pageNumber);
     if (respondImmediately) {
       return Future.value(
-        Success(_page([pageNumber * 10], pageNumber: pageNumber, totalPages: totalPages)),
+        Success(_page([pageNumber * 10],
+            pageNumber: pageNumber, totalPages: totalPages)),
       );
     }
     final completer = Completer<Result<PagedResult<OrderSummaryDto>>>();
@@ -71,21 +72,35 @@ class _FakeRepo implements OrdersRepository {
   Future<Result<int>> createOrder(
     CreateOrderDto dto, {
     String? idempotencyKey,
-  }) async => const Success(1);
+  }) async =>
+      const Success(1);
   @override
-  Future<Result<OrderDetailsDto>> getOrderById(int id) => throw UnimplementedError();
+  Future<Result<OrderDetailsDto>> getOrderById(int id) =>
+      throw UnimplementedError();
   @override
   Future<Result<void>> startDelivery(int orderId) async => const Success(null);
   @override
-  Future<Result<void>> deliverOrder(int orderId) async => const Success(null);
+  Future<Result<void>> deliverOrder(
+    int orderId, {
+    double? actualDeliveredQuantity,
+    String? deliveryNotes,
+  }) async =>
+      const Success(null);
   @override
-  Future<Result<ClientStatementDto>> getClientStatement(int userId) => throw UnimplementedError();
+  Future<Result<String>> uploadPaymentReceipt(int orderId, String filePath) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<void>> cancelOrder(int orderId) async => const Success(null);
+  @override
+  Future<Result<ClientStatementDto>> getClientStatement(int userId) =>
+      throw UnimplementedError();
   @override
   Future<Result<void>> addPayment(
     int orderId,
     AddPaymentDto dto, {
     String? idempotencyKey,
-  }) => throw UnimplementedError();
+  }) =>
+      throw UnimplementedError();
 }
 
 void main() {
@@ -136,7 +151,8 @@ void main() {
 
       Object? uncaught;
       await runZonedGuarded(() async {
-        repo.pending.single.complete(Success(_page([2], pageNumber: 2, totalPages: 3)));
+        repo.pending.single
+            .complete(Success(_page([2], pageNumber: 2, totalPages: 3)));
         await loadMore;
       }, (error, _) => uncaught = error);
 

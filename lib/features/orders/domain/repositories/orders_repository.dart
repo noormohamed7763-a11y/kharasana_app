@@ -22,11 +22,22 @@ abstract class OrdersRepository {
   Future<Result<void>> startDelivery(int orderId);
 
   /// السائق يؤكّد التسليم: OnTheWay → Delivered
-  Future<Result<void>> deliverOrder(int orderId);
+  Future<Result<void>> deliverOrder(
+    int orderId, {
+    double? actualDeliveredQuantity,
+    String? deliveryNotes,
+  });
+
+  /// العميل يُلغي طلباً ما زال قيد الانتظار قبل اعتماده من المصنع
+  Future<Result<void>> cancelOrder(int orderId);
 
   /// يسترجع كشف حساب العميل
   Future<Result<ClientStatementDto>> getClientStatement(int userId);
 
+  /// يرفع صورة إيصال الحوالة (اختياري) ويعيد رابطها النسبي
+  Future<Result<String>> uploadPaymentReceipt(int orderId, String filePath);
+
   /// يسجل دفعة مالية للطلب
-  Future<Result<void>> addPayment(int orderId, AddPaymentDto dto, {String? idempotencyKey});
+  Future<Result<void>> addPayment(int orderId, AddPaymentDto dto,
+      {String? idempotencyKey});
 }

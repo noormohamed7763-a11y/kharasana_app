@@ -31,6 +31,12 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
   }
 
   Future<void> _connect() async {
+    if (mounted) {
+      setState(() {
+        _connectionError = null;
+        _isConnecting = true;
+      });
+    }
     try {
       final notifier = ref.read(clientTrackingServiceProvider.notifier);
       await notifier.connect(widget.hubUrl ?? AppConstants.trackingHubUrl);
@@ -49,6 +55,8 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
 
   @override
   void dispose() {
+    _mapController?.dispose();
+    _mapController = null;
     // قطع الاتصال عند مغادرة الصفحة للحفاظ على الموارد
     unawaited(ref.read(clientTrackingServiceProvider.notifier).disconnect());
     super.dispose();
@@ -67,8 +75,7 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
       );
     });
 
-    final markers =
-        trackingState.driverLatitude != null &&
+    final markers = trackingState.driverLatitude != null &&
             trackingState.driverLongitude != null
         ? {
             Marker(
@@ -203,8 +210,8 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
                           _isConnecting
                               ? 'جارٍ الاتصال بخدمة التتبع...'
                               : trackingState.isTrackingActive
-                              ? 'السائق في الطريق إليك'
-                              : 'بانتظار بدء تحرك السائق...',
+                                  ? 'السائق في الطريق إليك'
+                                  : 'بانتظار بدء تحرك السائق...',
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,

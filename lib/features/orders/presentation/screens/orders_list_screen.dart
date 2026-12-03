@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/utils/arabic_search.dart';
+import '../../../../core/utils/app_format.dart';
 import '../../../../core/widgets/notifications_button.dart';
 import '../../../../core/utils/api_enums.dart';
 import '../../../../core/widgets/empty_state.dart';
@@ -23,8 +25,16 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
   final _scrollController = ScrollController();
   String _searchQuery = '';
   String _selectedFilter = 'الكل';
+  String? _selectedFactory;
 
-  final List<String> _filters = ['الكل', 'جديد', 'مجدول', 'قيد المراجعة', 'تم التسليم'];
+  final List<String> _filters = [
+    'الكل',
+    'جديد',
+    'قيد المراجعة',
+    'مجدول',
+    'في الطريق',
+    'تم التسليم'
+  ];
 
   @override
   void initState() {
@@ -79,7 +89,8 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
         actions: [
           if (context.canPop())
             IconButton(
-              icon: const Icon(Icons.arrow_forward_ios_rounded, size: 18, color: AppColors.brand700),
+              icon: const Icon(Icons.arrow_forward_ios_rounded,
+                  size: 18, color: AppColors.brand700),
               tooltip: 'الرجوع',
               onPressed: () => context.pop(),
             ),
@@ -90,7 +101,8 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
         OrdersListInitial() || OrdersListLoading() => const LoadingList(),
         OrdersListError(message: final message) => ErrorStateView(
             message: message,
-            onRetry: () => ref.read(ordersListControllerProvider.notifier).loadFirstPage(),
+            onRetry: () =>
+                ref.read(ordersListControllerProvider.notifier).loadFirstPage(),
           ),
         OrdersListLoaded(
           items: final items,
@@ -111,11 +123,14 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                     border: Border.all(color: AppColors.border),
                   ),
                   child: TextField(
-                    onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                    onChanged: (val) =>
+                        setState(() => _searchQuery = val.trim()),
                     decoration: const InputDecoration(
                       hintText: 'بحث برقم الطلب أو اسم المشروع...',
-                      hintStyle: TextStyle(fontSize: 12, color: AppColors.ink500),
-                      prefixIcon: Icon(Icons.search_rounded, color: AppColors.ink300, size: 22),
+                      hintStyle:
+                          TextStyle(fontSize: 12, color: AppColors.ink500),
+                      prefixIcon: Icon(Icons.search_rounded,
+                          color: AppColors.ink300, size: 22),
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
@@ -142,15 +157,18 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                         filter,
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                          color: isSelected ? AppColors.white : AppColors.ink500,
+                          fontWeight:
+                              isSelected ? FontWeight.bold : FontWeight.w500,
+                          color:
+                              isSelected ? AppColors.white : AppColors.ink500,
                         ),
                       ),
                       selected: isSelected,
                       selectedColor: AppColors.brand800,
                       backgroundColor: AppColors.white,
                       side: BorderSide(
-                        color: isSelected ? AppColors.brand800 : AppColors.border,
+                        color:
+                            isSelected ? AppColors.brand800 : AppColors.border,
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
@@ -170,11 +188,22 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
               Expanded(
                 child: Builder(
                   builder: (context) {
+                    final factories = items
+                        .map((o) => o.factoryName.trim())
+                        .where((name) => name.isNotEmpty)
+                        .toSet()
+                        .toList()
+                      ..sort();
+
                     final filteredItems = items.where((order) {
+                      if (_selectedFactory != null &&
+                          order.factoryName.trim() != _selectedFactory) {
+                        return false;
+                      }
                       final matchesSearch = _searchQuery.isEmpty ||
-                          order.orderNumber.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                          order.factoryName.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                          order.concreteTypeName.toLowerCase().contains(_searchQuery.toLowerCase());
+                          arabicContains(order.orderNumber, _searchQuery) ||
+                          arabicContains(order.factoryName, _searchQuery) ||
+                          arabicContains(order.concreteTypeName, _searchQuery);
 
                       if (!matchesSearch) return false;
 
@@ -182,14 +211,19 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                       if (_selectedFilter == 'جديد') {
                         return order.status == OrderStatus.newOrder;
                       }
+                      if (_selectedFilter == 'قيد المراجعة') {
+                        return order.status == OrderStatus.pending ||
+                            order.status == OrderStatus.approved;
+                      }
                       if (_selectedFilter == 'مجدول') {
                         return order.status == OrderStatus.scheduled;
                       }
-                      if (_selectedFilter == 'قيد المراجعة') {
-                        return order.status == OrderStatus.pending || order.status == OrderStatus.approved;
+                      if (_selectedFilter == 'في الطريق') {
+                        return order.status == OrderStatus.onTheWay;
                       }
                       if (_selectedFilter == 'تم التسليم') {
-                        return order.status == OrderStatus.delivered || order.status == OrderStatus.closed;
+                        return order.status == OrderStatus.delivered ||
+                            order.status == OrderStatus.closed;
                       }
 
                       return true;
@@ -197,7 +231,9 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
 
                     if (filteredItems.isEmpty) {
                       return RefreshIndicator(
-                        onRefresh: () => ref.read(ordersListControllerProvider.notifier).refresh(),
+                        onRefresh: () => ref
+                            .read(ordersListControllerProvider.notifier)
+                            .refresh(),
                         child: SingleChildScrollView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           child: Padding(
@@ -227,12 +263,14 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                                     child: _LoadMoreButton(
                                       isLoading: loadingMore,
                                       onPressed: () => ref
-                                          .read(ordersListControllerProvider.notifier)
+                                          .read(ordersListControllerProvider
+                                              .notifier)
                                           .loadMore(),
                                       error: loadMoreError,
                                       onRetry: loadMoreError != null
                                           ? () => ref
-                                              .read(ordersListControllerProvider.notifier)
+                                              .read(ordersListControllerProvider
+                                                  .notifier)
                                               .loadMore()
                                           : null,
                                     ),
@@ -244,43 +282,142 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                       );
                     }
 
-                    // زرّ صريح إلى جانب التمرير: مع تصفية مفعَّلة قد تقصر
-                    // القائمة عن ملء الشاشة، فلا تُمرَّر ولا يُستدعى loadMore
-                    // أبداً، فتبقى بقية الصفحات بعيدة عن متناول المستخدم.
+                    final totalQty = filteredItems.fold<double>(
+                      0,
+                      (sum, o) => sum + o.quantity,
+                    );
+                    final totalValue = filteredItems.fold<double>(
+                      0,
+                      (sum, o) => sum + (o.totalPrice ?? 0),
+                    );
                     final showFooter = hasMore || loadingMore;
-                    return RefreshIndicator(
-                      onRefresh: () => ref.read(ordersListControllerProvider.notifier).refresh(),
-                      child: ListView.separated(
-                        controller: _scrollController,
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-                        itemCount: filteredItems.length + (showFooter ? 1 : 0),
-                        separatorBuilder: (_, __) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) {
-                          if (index >= filteredItems.length) {
-                            return _LoadMoreButton(
-                              isLoading: loadingMore,
-                              onPressed: () => ref
-                                  .read(ordersListControllerProvider.notifier)
-                                  .loadMore(),
-                              error: loadMoreError,
-                              onRetry: loadMoreError != null
-                                  ? () => ref
-                                      .read(ordersListControllerProvider.notifier)
-                                      .loadMore()
-                                  : null,
-                            );
-                          }
-                          final order = filteredItems[index];
-                          return OrderCard(
-                            order: order,
-                            onTap: () => context.push(
-                              AppRoutes.clientOrderDetails
-                                  .replaceFirst(':id', '${order.orderId}'),
+                    return Column(
+                      children: [
+                        // شريط ملخص تعاملات العميل مع المصانع (العدد، الكمية، الإجمالي + فلتر المصنع)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
                             ),
-                          );
-                        },
-                      ),
+                            decoration: BoxDecoration(
+                              color: AppColors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  '${filteredItems.length} طلب · ${AppFormat.cubicMetres(totalQty)}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.ink900,
+                                  ),
+                                ),
+                                if (totalValue > 0)
+                                  Text(
+                                    AppFormat.money(totalValue),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.success,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (factories.length > 1)
+                          SizedBox(
+                            height: 36,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 20),
+                              children: [
+                                ChoiceChip(
+                                  label: const Text('كل المصانع'),
+                                  selected: _selectedFactory == null,
+                                  selectedColor: AppColors.primary,
+                                  labelStyle: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: _selectedFactory == null
+                                        ? AppColors.white
+                                        : AppColors.ink700,
+                                  ),
+                                  onSelected: (_) =>
+                                      setState(() => _selectedFactory = null),
+                                ),
+                                ...factories.map((fName) => Padding(
+                                      padding: const EdgeInsets.only(right: 6),
+                                      child: ChoiceChip(
+                                        label: Text(fName),
+                                        selected: _selectedFactory == fName,
+                                        selectedColor: AppColors.primary,
+                                        labelStyle: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: _selectedFactory == fName
+                                              ? AppColors.white
+                                              : AppColors.ink700,
+                                        ),
+                                        onSelected: (sel) => setState(
+                                          () => _selectedFactory =
+                                              sel ? fName : null,
+                                        ),
+                                      ),
+                                    )),
+                              ],
+                            ),
+                          ),
+                        if (factories.length > 1) const SizedBox(height: 8),
+                        Expanded(
+                          child: RefreshIndicator(
+                            onRefresh: () => ref
+                                .read(ordersListControllerProvider.notifier)
+                                .refresh(),
+                            child: ListView.separated(
+                              controller: _scrollController,
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                              itemCount:
+                                  filteredItems.length + (showFooter ? 1 : 0),
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 12),
+                              itemBuilder: (context, index) {
+                                if (index >= filteredItems.length) {
+                                  return _LoadMoreButton(
+                                    isLoading: loadingMore,
+                                    onPressed: () => ref
+                                        .read(ordersListControllerProvider
+                                            .notifier)
+                                        .loadMore(),
+                                    error: loadMoreError,
+                                    onRetry: loadMoreError != null
+                                        ? () => ref
+                                            .read(ordersListControllerProvider
+                                                .notifier)
+                                            .loadMore()
+                                        : null,
+                                  );
+                                }
+                                final order = filteredItems[index];
+                                return OrderCard(
+                                  order: order,
+                                  onTap: () => context.push(
+                                    AppRoutes.clientOrderDetails.replaceFirst(
+                                        ':id', '${order.orderId}'),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
                     );
                   },
                 ),

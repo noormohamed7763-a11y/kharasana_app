@@ -41,8 +41,10 @@ class TripsController extends StateNotifier<TripsState> {
     final result = await repo.getByOrder(orderId);
 
     state = switch (result) {
-      Success(data: final data) => state.copyWith(trips: data, isLoading: false),
-      Error(failure: final failure) => state.copyWith(isLoading: false, error: failure.messageAr),
+      Success(data: final data) =>
+        state.copyWith(trips: data, isLoading: false),
+      Error(failure: final failure) =>
+        state.copyWith(isLoading: false, error: failure.messageAr),
     };
   }
 
@@ -56,13 +58,15 @@ class TripsController extends StateNotifier<TripsState> {
         await fetchByOrder(orderId);
         return true;
       case Error(failure: final failure):
-        state = state.copyWith(isLoading: false, error: failure.messageAr);
+        if (mounted) {
+          state = state.copyWith(isLoading: false, error: failure.messageAr);
+        }
+        return false;
     }
-    state = state.copyWith(isLoading: false);
-    return false;
   }
 
-  Future<bool> updateStatus(int orderId, int tripId, UpdateTripStatusDto dto) async {
+  Future<bool> updateStatus(
+      int orderId, int tripId, UpdateTripStatusDto dto) async {
     state = state.copyWith(isLoading: true);
     final repo = ref.read(tripsRepositoryProvider);
     final result = await repo.updateStatus(tripId, dto);
@@ -72,10 +76,11 @@ class TripsController extends StateNotifier<TripsState> {
         await fetchByOrder(orderId);
         return true;
       case Error(failure: final failure):
-        state = state.copyWith(isLoading: false, error: failure.messageAr);
+        if (mounted) {
+          state = state.copyWith(isLoading: false, error: failure.messageAr);
+        }
+        return false;
     }
-    state = state.copyWith(isLoading: false);
-    return false;
   }
 }
 

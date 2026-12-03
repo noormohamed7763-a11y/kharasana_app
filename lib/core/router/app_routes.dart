@@ -1,8 +1,6 @@
 /// مسارات التطبيق.
 ///
-/// كلّ ثابت هنا يقابله `GoRoute` في [buildRouter]. حُذف من هذه القائمة
-/// ثابت لا وجود لمساره (`/driver/orders`): استدعاءه كان يُنتج شاشة خطأ
-/// «no routes for location».
+/// كلّ ثابت هنا يقابله `GoRoute` في [buildRouter].
 class AppRoutes {
   AppRoutes._();
 
@@ -23,6 +21,8 @@ class AppRoutes {
   static const clientOrderCreate = '/client/orders/create';
   static const clientOrderDetails = '/client/orders/:id';
   static const clientOrderTracking = '/client/orders/:id/tracking';
+  static const clientOrderAddPayment = '/client/orders/:id/payments/add';
+  static const clientStatement = '/client/statement';
   static const clientProfile = '/client/profile';
 
   // ============================================================

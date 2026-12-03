@@ -32,27 +32,43 @@ class OfficialBondDialog extends StatelessWidget {
     buffer.writeln('');
     buffer.writeln('1️⃣ *بيانات العميل والموقع:*');
     buffer.writeln('• العميل: ${order.projectOwnerName ?? order.clientName}');
-    if (order.clientPhone != null) buffer.writeln('• هاتف: ${order.clientPhone}');
-    if (order.projectName != null) buffer.writeln('• المشروع: ${order.projectName}');
+    if (order.clientPhone != null) {
+      buffer.writeln('• هاتف: ${order.clientPhone}');
+    }
+    if (order.projectName != null) {
+      buffer.writeln('• المشروع: ${order.projectName}');
+    }
     if (order.siteArea != null) buffer.writeln('• العنوان: ${order.siteArea}');
-    if (order.siteDescription != null) buffer.writeln('• وصف الموقع: ${order.siteDescription}');
-    if (order.supervisorName != null) buffer.writeln('• المشرف: ${order.supervisorName} (${order.supervisorPhone ?? ""})');
+    if (order.siteDescription != null) {
+      buffer.writeln('• وصف الموقع: ${order.siteDescription}');
+    }
+    if (order.supervisorName != null) {
+      buffer.writeln(
+          '• المشرف: ${order.supervisorName} (${order.supervisorPhone ?? ""})');
+    }
     buffer.writeln('');
     buffer.writeln('2️⃣ *المواصفات الفنية للخلطة:*');
-    buffer.writeln('• الصنف والقوة: ${order.concreteTypeName} (${order.concreteStrength > 0 ? "قوة ${order.concreteStrength} كجم/سم²" : ""})');
+    buffer.writeln(
+        '• الصنف والقوة: ${order.concreteTypeName} (${order.concreteStrength > 0 ? "قوة ${order.concreteStrength} كجم/سم²" : ""})');
     buffer.writeln('• نوع الإسمنت: ${order.cementType.arabicLabel}');
     buffer.writeln('• مقاس الكري (الحجر): ${order.aggregateSize.arabicLabel}');
     buffer.writeln('• الإضافات: ${order.admixture.arabicLabel}');
     buffer.writeln('• نوع الصبة: ${order.slabType.arabicLabel}');
     buffer.writeln('');
     buffer.writeln('3️⃣ *الكمية والمواعيد:*');
-    buffer.writeln('• الكمية الإجمالية: ${AppFormat.cubicMetres(order.quantity)}');
-    buffer.writeln('• نوع التوريد: ${order.needPump ? "مضخة (بمب) - دور ${order.floorNumber ?? 0}" : "صب مباشر"}');
+    buffer.writeln(
+        '• الكمية الإجمالية: ${AppFormat.cubicMetres(order.quantity)}');
+    buffer.writeln(
+        '• نوع التوريد: ${order.needPump ? "مضخة (بمب) - دور ${order.floorNumber ?? 0}" : "صب مباشر"}');
     buffer.writeln('• وسيلة النقل: ${order.transportMethod.arabicLabel}');
     buffer.writeln('');
     buffer.writeln('4️⃣ *الحساب المالي:*');
-    if (order.unitPrice != null) buffer.writeln('• سعر المتر: ${AppFormat.money(order.unitPrice!)}');
-    if (order.netAmount != null) buffer.writeln('• الإجمالي: ${AppFormat.money(order.netAmount!)}');
+    if (order.unitPrice != null) {
+      buffer.writeln('• سعر المتر: ${AppFormat.money(order.unitPrice!)}');
+    }
+    if (order.netAmount != null) {
+      buffer.writeln('• الإجمالي: ${AppFormat.money(order.netAmount!)}');
+    }
     buffer.writeln('• المدفوع: ${AppFormat.money(order.paidAmount)}');
     buffer.writeln('• المتبقي: ${AppFormat.money(order.remainingAmount)}');
     buffer.writeln('');
@@ -93,7 +109,8 @@ class OfficialBondDialog extends StatelessWidget {
 
           // Header
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 8),
+            padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md, vertical: 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -120,7 +137,8 @@ class OfficialBondDialog extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: _shareOnWhatsApp,
-                  icon: const Icon(Icons.share_outlined, color: AppColors.brand800),
+                  icon: const Icon(Icons.share_outlined,
+                      color: AppColors.brand800),
                   tooltip: 'مشاركة السند',
                 ),
               ],
@@ -153,10 +171,15 @@ class OfficialBondDialog extends StatelessWidget {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('رقم الطلب: #${order.orderNumber}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                          Text('رقم الطلب: #${order.orderNumber}',
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 13)),
                           Text(
-                            order.pouringDate != null ? 'التاريخ: ${AppFormat.date(order.pouringDate!)}' : 'التاريخ: —',
-                            style: const TextStyle(fontSize: 12, color: AppColors.ink700),
+                            order.pouringDate != null
+                                ? 'التاريخ: ${AppFormat.date(order.pouringDate!)}'
+                                : 'التاريخ: —',
+                            style: const TextStyle(
+                                fontSize: 12, color: AppColors.ink700),
                           ),
                         ],
                       ),
@@ -168,15 +191,21 @@ class OfficialBondDialog extends StatelessWidget {
                       title: '1. بيانات العميل والموقع',
                       icon: Icons.person_outline_rounded,
                       rows: [
-                        _BondRow('اسم العميل / المالك', order.projectOwnerName ?? order.clientName),
+                        _BondRow('اسم العميل / المالك',
+                            order.projectOwnerName ?? order.clientName),
                         _BondRow('رقم الهاتف', order.clientPhone ?? '—'),
                         _BondRow('اسم المشروع', order.projectName ?? '—'),
-                        _BondRow('موقع الصب (العنوان)', [
-                          if (order.siteArea != null) order.siteArea!,
-                          if (order.siteDescription != null) order.siteDescription!,
-                          if (order.landmarks != null) 'معالم: ${order.landmarks}',
-                        ].join(' - ')),
-                        _BondRow('المشرف المسؤول بالموقع', order.supervisorName ?? '—'),
+                        _BondRow(
+                            'موقع الصب (العنوان)',
+                            [
+                              if (order.siteArea != null) order.siteArea!,
+                              if (order.siteDescription != null)
+                                order.siteDescription!,
+                              if (order.landmarks != null)
+                                'معالم: ${order.landmarks}',
+                            ].join(' - ')),
+                        _BondRow('المشرف المسؤول بالموقع',
+                            order.supervisorName ?? '—'),
                         _BondRow('هاتف المشرف', order.supervisorPhone ?? '—'),
                       ],
                     ),
@@ -188,11 +217,14 @@ class OfficialBondDialog extends StatelessWidget {
                       title: '2. المواصفات الفنية للخلطة الخرسانية',
                       icon: Icons.science_outlined,
                       rows: [
-                        _BondRow('المقاومة والصنف', '${order.concreteTypeName}${order.concreteStrength > 0 ? " (قوة ${order.concreteStrength} كجم/سم²)" : ""}'),
+                        _BondRow('المقاومة والصنف',
+                            '${order.concreteTypeName}${order.concreteStrength > 0 ? " (قوة ${order.concreteStrength} كجم/سم²)" : ""}'),
                         _BondRow('نوع الإسمنت', order.cementType.arabicLabel),
                         _BondRow('نوع الصبة', order.slabType.arabicLabel),
-                        _BondRow('حجم الحجر (الكري)', order.aggregateSize.arabicLabel),
-                        _BondRow('الإضافات الكيميائية', order.admixture.arabicLabel),
+                        _BondRow('حجم الحجر (الكري)',
+                            order.aggregateSize.arabicLabel),
+                        _BondRow(
+                            'الإضافات الكيميائية', order.admixture.arabicLabel),
                       ],
                     ),
 
@@ -203,10 +235,20 @@ class OfficialBondDialog extends StatelessWidget {
                       title: '3. الكمية والمواعيد والتوريد',
                       icon: Icons.local_shipping_outlined,
                       rows: [
-                        _BondRow('الكمية المطلوبة الإجمالية', AppFormat.cubicMetres(order.quantity)),
-                        _BondRow('تاريخ الصب المطلوب', order.pouringDate != null ? AppFormat.date(order.pouringDate!) : '—'),
-                        _BondRow('نوع التوريد', order.needPump ? 'بمب (مضخة خرسانية) - الدور ${order.floorNumber ?? 0}' : 'صب مباشر (مزراب)'),
-                        _BondRow('طريقة النقل', order.transportMethod.arabicLabel),
+                        _BondRow('الكمية المطلوبة الإجمالية',
+                            AppFormat.cubicMetres(order.quantity)),
+                        _BondRow(
+                            'تاريخ الصب المطلوب',
+                            order.pouringDate != null
+                                ? AppFormat.date(order.pouringDate!)
+                                : '—'),
+                        _BondRow(
+                            'نوع التوريد',
+                            order.needPump
+                                ? 'بمب (مضخة خرسانية) - الدور ${order.floorNumber ?? 0}'
+                                : 'صب مباشر (مزراب)'),
+                        _BondRow(
+                            'طريقة النقل', order.transportMethod.arabicLabel),
                       ],
                     ),
 
@@ -217,22 +259,36 @@ class OfficialBondDialog extends StatelessWidget {
                       title: '4. تفاصيل الحساب المالي',
                       icon: Icons.payments_outlined,
                       rows: [
-                        _BondRow('سعر المتر المكعب الواصل', order.unitPrice != null ? AppFormat.money(order.unitPrice!) : 'قيد التسعير'),
+                        _BondRow(
+                            'سعر المتر المكعب الواصل',
+                            order.unitPrice != null
+                                ? AppFormat.money(order.unitPrice!)
+                                : 'قيد التسعير'),
                         if (order.totalPrice != null)
-                          _BondRow('إجمالي قيمة الخرسانة', AppFormat.money(order.totalPrice!)),
-                        if (order.totalDiscountAmount != null && order.totalDiscountAmount! > 0)
-                          _BondRow('الخصم المعتمد', AppFormat.money(order.totalDiscountAmount!)),
+                          _BondRow('إجمالي قيمة الخرسانة',
+                              AppFormat.money(order.totalPrice!)),
+                        if (order.totalDiscountAmount != null &&
+                            order.totalDiscountAmount! > 0)
+                          _BondRow('الخصم المعتمد',
+                              AppFormat.money(order.totalDiscountAmount!)),
                         _BondRow(
                           'إجمالي المبلغ الكلي',
-                          order.netAmount != null ? AppFormat.money(order.netAmount!) : (order.totalPrice != null ? AppFormat.money(order.totalPrice!) : '—'),
+                          order.netAmount != null
+                              ? AppFormat.money(order.netAmount!)
+                              : (order.totalPrice != null
+                                  ? AppFormat.money(order.totalPrice!)
+                                  : '—'),
                           isBold: true,
                         ),
-                        _BondRow('المبلغ المدفوع (مقدماً)', AppFormat.money(order.paidAmount)),
+                        _BondRow('المبلغ المدفوع (مقدماً)',
+                            AppFormat.money(order.paidAmount)),
                         _BondRow(
                           'المبلغ المتبقي',
                           AppFormat.money(order.remainingAmount),
                           isBold: order.remainingAmount > 0,
-                          color: order.remainingAmount > 0 ? AppColors.error : AppColors.success,
+                          color: order.remainingAmount > 0
+                              ? AppColors.error
+                              : AppColors.success,
                         ),
                       ],
                     ),
@@ -252,11 +308,15 @@ class OfficialBondDialog extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.gavel_outlined, size: 16, color: AppColors.brand800),
+                              Icon(Icons.gavel_outlined,
+                                  size: 16, color: AppColors.brand800),
                               SizedBox(width: 6),
                               Text(
                                 '5. شروط وأحكام التوريد (هام وفق العرف الهندسي اليمني):',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.ink900),
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                    color: AppColors.ink900),
                               ),
                             ],
                           ),
@@ -264,22 +324,26 @@ class OfficialBondDialog extends StatelessWidget {
                           _ConditionItem(
                             number: '1',
                             title: 'تجهيز الموقع',
-                            text: 'يلتزم العميل بتجهيز الموقع، وتأمين مسار آمن وخالٍ من العوائق لمرور الخلاطات والمضخة، وتوفير العمالة اللازمة للصب والتسوية.',
+                            text:
+                                'يلتزم العميل بتجهيز الموقع، وتأمين مسار آمن وخالٍ من العوائق لمرور الخلاطات والمضخة، وتوفير العمالة اللازمة للصب والتسوية.',
                           ),
                           _ConditionItem(
                             number: '2',
                             title: 'فترة الانتظار',
-                            text: 'يُسمح بالخلاطة في الموقع لمدة أقصاها (45 دقيقة) لتفريغ الشحنة، وأي تأخير إضافي ناتج عن الموقع يتحمل العميل مسؤوليته وما يترتب عليه من تلف الخرسانة.',
+                            text:
+                                'يُسمح بالخلاطة في الموقع لمدة أقصاها (45 دقيقة) لتفريغ الشحنة، وأي تأخير إضافي ناتج عن الموقع يتحمل العميل مسؤوليته وما يترتب عليه من تلف الخرسانة.',
                           ),
                           _ConditionItem(
                             number: '3',
                             title: 'إضافة الماء',
-                            text: 'يُمنع منعاً باتاً إضافة الماء إلى الخرسانة داخل الموقع بدون إذن وإشراف المهندس المسؤول، والشركة غير مسؤولة عن هبوط المقاومة في حال تم إضافة الماء بطلب من العميل.',
+                            text:
+                                'يُمنع منعاً باتاً إضافة الماء إلى الخرسانة داخل الموقع بدون إذن وإشراف المهندس المسؤول، والشركة غير مسؤولة عن هبوط المقاومة في حال تم إضافة الماء بطلب من العميل.',
                           ),
                           _ConditionItem(
                             number: '4',
                             title: 'الفحص والاختبار',
-                            text: 'يتم أخذ مكعبات الفحص (الخرسانة) في الموقع وفقاً للمواصفات الهندسية المعتمدة في اليمن.',
+                            text:
+                                'يتم أخذ مكعبات الفحص (الخرسانة) في الموقع وفقاً للمواصفات الهندسية المعتمدة في اليمن.',
                           ),
                         ],
                       ),
@@ -292,7 +356,9 @@ class OfficialBondDialog extends StatelessWidget {
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.borderDark, style: BorderStyle.solid),
+                        border: Border.all(
+                            color: AppColors.borderDark,
+                            style: BorderStyle.solid),
                       ),
                       child: Row(
                         children: [
@@ -300,20 +366,29 @@ class OfficialBondDialog extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                Text('توقيع وبصمة المشرف / العميل', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                Text('توقيع وبصمة المشرف / العميل',
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold)),
                                 SizedBox(height: 36),
-                                Text('..................................', style: TextStyle(color: AppColors.ink300)),
+                                Text('..................................',
+                                    style: TextStyle(color: AppColors.ink300)),
                               ],
                             ),
                           ),
-                          Container(width: 1, height: 60, color: AppColors.border),
+                          Container(
+                              width: 1, height: 60, color: AppColors.border),
                           const Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                Text('ختم وتوقيع إدارة المبيعات / المصنع', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                Text('ختم وتوقيع إدارة المبيعات / المصنع',
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold)),
                                 SizedBox(height: 36),
-                                Text('..................................', style: TextStyle(color: AppColors.ink300)),
+                                Text('..................................',
+                                    style: TextStyle(color: AppColors.ink300)),
                               ],
                             ),
                           ),
@@ -328,7 +403,8 @@ class OfficialBondDialog extends StatelessWidget {
 
           // Actions
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 12),
+            padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md, vertical: 12),
             decoration: const BoxDecoration(
               color: AppColors.white,
               border: Border(top: BorderSide(color: AppColors.border)),
@@ -344,7 +420,8 @@ class OfficialBondDialog extends StatelessWidget {
                       backgroundColor: const Color(0xFF25D366),
                       foregroundColor: AppColors.white,
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
                     ),
                   ),
                 ),
@@ -352,8 +429,10 @@ class OfficialBondDialog extends StatelessWidget {
                 OutlinedButton(
                   onPressed: () => Navigator.of(context).pop(),
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 12, horizontal: 20),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
                   ),
                   child: const Text('إغلاق'),
                 ),
@@ -420,7 +499,8 @@ class _BondSection extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(r.label, style: const TextStyle(fontSize: 12, color: AppColors.ink700)),
+          Text(r.label,
+              style: const TextStyle(fontSize: 12, color: AppColors.ink700)),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -466,13 +546,20 @@ class _ConditionItem extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$number. ', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.brand800)),
+          Text('$number. ',
+              style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.brand800)),
           Expanded(
             child: RichText(
               text: TextSpan(
-                style: const TextStyle(fontSize: 11, color: AppColors.ink900, height: 1.4),
+                style: const TextStyle(
+                    fontSize: 11, color: AppColors.ink900, height: 1.4),
                 children: [
-                  TextSpan(text: '$title: ', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  TextSpan(
+                      text: '$title: ',
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
                   TextSpan(text: text),
                 ],
               ),

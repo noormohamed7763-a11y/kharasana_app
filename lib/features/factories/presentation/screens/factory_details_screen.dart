@@ -2,11 +2,11 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/yemeni_contact_helper.dart';
 import '../../../../core/widgets/error_state.dart';
 import '../../data/models/factory_dto.dart';
 
@@ -81,22 +81,8 @@ class _FactoryBody extends StatelessWidget {
 
   final FactoryDto factory;
 
-  Future<void> _launch(BuildContext context, Uri uri) async {
-    var launched = false;
-    try {
-      launched = await launchUrl(uri);
-    } catch (_) {
-      launched = false;
-    }
-    if (!launched && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر فتح هذا الإجراء من هذا الجهاز.')),
-      );
-    }
-  }
-
-  /// يحوّل رقماً قد يأتي بصيغة «+967 …» إلى أرقام فقط لـ wa.me.
-  static String _digitsOnly(String value) => value.replaceAll(RegExp(r'\D'), '');
+  Future<void> _launch(BuildContext context, Uri uri) =>
+      YemeniContactHelper.launchExternalUri(context, uri);
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +117,9 @@ class _FactoryBody extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
-                color: factory.isActive ? AppColors.successBg : AppColors.surfaceAlt,
+                color: factory.isActive
+                    ? AppColors.successBg
+                    : AppColors.surfaceAlt,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
@@ -139,7 +127,8 @@ class _FactoryBody extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: factory.isActive ? AppColors.success : AppColors.ink500,
+                  color:
+                      factory.isActive ? AppColors.success : AppColors.ink500,
                 ),
               ),
             ),
@@ -162,7 +151,101 @@ class _FactoryBody extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 22),
+          const SizedBox(height: 16),
+
+          // شريط التواصل السريع (واتساب / اتصال / الموقع على الخريطة)
+          if ((factory.whatsApp != null &&
+                  factory.whatsApp!.trim().isNotEmpty) ||
+              (factory.phone != null && factory.phone!.trim().isNotEmpty) ||
+              (factory.latitude != null && factory.longitude != null)) ...[
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                if (factory.whatsApp != null &&
+                    factory.whatsApp!.trim().isNotEmpty)
+                  FilledButton.icon(
+                    onPressed: () {
+                      final uri = YemeniContactHelper.buildWhatsAppUri(
+                        factory.whatsApp!,
+                        message:
+                            'السلام عليكم ${factory.factoryName}، أود الاستفسار عن طلب خرسانة جاهزة عبر تطبيق خرسانة.',
+                      );
+                      if (uri != null) _launch(context, uri);
+                    },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF128C7E),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                    icon: const Icon(Icons.chat_rounded, size: 18),
+                    label: const Text(
+                      'واتساب المصنع',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                if (factory.phone != null && factory.phone!.trim().isNotEmpty)
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      final uri =
+                          YemeniContactHelper.buildTelUri(factory.phone!);
+                      if (uri != null) _launch(context, uri);
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      side: const BorderSide(color: AppColors.primary),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                    icon: const Icon(Icons.phone_outlined, size: 18),
+                    label: const Text(
+                      'اتصال',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                if (factory.latitude != null && factory.longitude != null)
+                  OutlinedButton.icon(
+                    onPressed: () => _launch(
+                      context,
+                      YemeniContactHelper.buildGoogleMapsUri(
+                        factory.latitude!,
+                        factory.longitude!,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.ink700,
+                      side: const BorderSide(color: AppColors.border),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                    icon: const Icon(Icons.map_outlined, size: 18),
+                    label: const Text(
+                      'الموقع',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 18),
+          ],
+
           const Divider(height: 1, color: AppColors.border),
           const SizedBox(height: 18),
 
@@ -173,21 +256,25 @@ class _FactoryBody extends StatelessWidget {
               iconColor: AppColors.success,
               label: 'رقم الموبايل',
               value: factory.phone!,
-              onTap: () => _launch(
-                context,
-                Uri(scheme: 'tel', path: factory.phone),
-              ),
+              onTap: () {
+                final uri = YemeniContactHelper.buildTelUri(factory.phone!);
+                if (uri != null) _launch(context, uri);
+              },
             ),
           if (factory.whatsApp != null && factory.whatsApp!.isNotEmpty)
             _InfoTile(
-              icon: Icons.chat_bubble_outline_rounded,
-              iconColor: AppColors.success,
+              icon: Icons.chat_rounded,
+              iconColor: const Color(0xFF128C7E),
               label: 'واتساب',
               value: factory.whatsApp!,
-              onTap: () => _launch(
-                context,
-                Uri.parse('https://wa.me/${_digitsOnly(factory.whatsApp!)}'),
-              ),
+              onTap: () {
+                final uri = YemeniContactHelper.buildWhatsAppUri(
+                  factory.whatsApp!,
+                  message:
+                      'السلام عليكم ${factory.factoryName}، أود الاستفسار عن طلب خرسانة جاهزة عبر تطبيق خرسانة.',
+                );
+                if (uri != null) _launch(context, uri);
+              },
             ),
           if (factory.email != null && factory.email!.isNotEmpty)
             _InfoTile(

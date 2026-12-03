@@ -141,7 +141,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     height: 54,
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: AppColors.white.withValues(alpha: 0.12),
+                        backgroundColor:
+                            AppColors.white.withValues(alpha: 0.12),
                         foregroundColor: AppColors.white,
                         side: BorderSide(
                           color: AppColors.white.withValues(alpha: 0.3),
@@ -210,7 +211,9 @@ class _LoginModalSheetState extends ConsumerState<_LoginModalSheet> {
   void _login() {
     if (_emailCtrl.text.trim().isEmpty || _passCtrl.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى إدخال البريد الإلكتروني أو الهاتف وكلمة المرور')),
+        const SnackBar(
+            content:
+                Text('يرجى إدخال البريد الإلكتروني أو الهاتف وكلمة المرور')),
       );
       return;
     }
@@ -239,6 +242,7 @@ class _LoginModalSheetState extends ConsumerState<_LoginModalSheet> {
               Navigator.of(context).pop();
               context.go(AppRoutes.clientHome);
             case UserRole.admin:
+            case UserRole.factoryAdmin:
             case UserRole.factoryEmployee:
               // إنهاء الجلسة: إبقاؤها يعني توكن صالحاً بلا واجهة تستخدمه.
               ref.read(authControllerProvider.notifier).logout();
@@ -254,7 +258,8 @@ class _LoginModalSheetState extends ConsumerState<_LoginModalSheet> {
           }
         case AuthError(message: final message):
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(message), duration: const Duration(seconds: 4)),
+            SnackBar(
+                content: Text(message), duration: const Duration(seconds: 4)),
           );
         default:
           break;
@@ -336,7 +341,9 @@ class _LoginModalSheetState extends ConsumerState<_LoginModalSheet> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('كلمة المرور', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                const Text('كلمة المرور',
+                    style:
+                        TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 const SizedBox(height: 6),
                 TextFormField(
                   controller: _passCtrl,
@@ -345,11 +352,14 @@ class _LoginModalSheetState extends ConsumerState<_LoginModalSheet> {
                     hintText: '••••••••',
                     suffixIcon: IconButton(
                       icon: Icon(
-                        _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                        _obscurePassword
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
                         color: AppColors.textSecondary,
                         size: 20,
                       ),
-                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
                     ),
                   ),
                 ),

@@ -42,7 +42,8 @@ class _FakeRepository implements ProfileRepository {
   final List<DriverStatus> sent = [];
 
   @override
-  Future<Result<void>> updateDriverStatus(int userId, DriverStatus status) async {
+  Future<Result<void>> updateDriverStatus(
+      int userId, DriverStatus status) async {
     sent.add(status);
     return result;
   }
@@ -97,7 +98,8 @@ void main() {
     });
 
     test('يتجاهل فهرساً خارج المدى بدل أن يرمي RangeError', () async {
-      final controller = await _boot(_FakeRepository(), _FakeStorage(statusIndex: 99));
+      final controller =
+          await _boot(_FakeRepository(), _FakeStorage(statusIndex: 99));
       addTearDown(controller.dispose);
 
       expect(controller.state.current, DriverStatus.available);
