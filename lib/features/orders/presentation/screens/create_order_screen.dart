@@ -54,6 +54,9 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
   bool _isSubmitting = false;
   bool _isFetchingLocation = false;
   bool _showCustomMixSpecs = false;
+  bool _showManualCoords = false;
+  bool _showExtraSiteDetails = false;
+  bool _showCreditAndNotes = false;
 
   @override
   void dispose() {
@@ -761,23 +764,10 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                     controller: _projectNameCtrl,
                     focusNode: _projectNameNode,
                     textInputAction: TextInputAction.next,
-                    onSubmitted: (_) => _ownerNameNode.requestFocus(),
+                    onSubmitted: (_) => _siteAreaNode.requestFocus(),
                     hint: 'مثلاً: مشروع برج العليا',
                     onChanged: (val) => controller
                         .updateDraft((d) => d.copyWith(projectName: val)),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // اسم مالك المشروع
-                  const _FormLabel('اسم مالك المشروع'),
-                  _CustomTextField(
-                    controller: _ownerNameCtrl,
-                    focusNode: _ownerNameNode,
-                    textInputAction: TextInputAction.next,
-                    onSubmitted: (_) => _siteAreaNode.requestFocus(),
-                    hint: 'الاسم الرباعي',
-                    onChanged: (val) => controller
-                        .updateDraft((d) => d.copyWith(projectOwnerName: val)),
                   ),
                   const SizedBox(height: 14),
 
@@ -823,7 +813,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                                       focusNode: _quantityNode,
                                       textInputAction: TextInputAction.next,
                                       onSubmitted: (_) =>
-                                          _siteDescNode.requestFocus(),
+                                          _floorNode.requestFocus(),
                                       keyboardType:
                                           const TextInputType.numberWithOptions(
                                               decimal: true),
@@ -1039,202 +1029,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                     const SizedBox(height: 8),
                   ],
 
-                  // خيار البيع بالآجل
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text(
-                      'طلب بيع بالآجل',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.ink900,
-                      ),
-                    ),
-                    subtitle: const Text(
-                      'يخضع للسقف الائتماني المعتمد لديك في المصنع (الافتراضي 30 يوماً).',
-                      style: TextStyle(fontSize: 12, color: AppColors.ink500),
-                    ),
-                    value: draft.isCreditSale,
-                    activeTrackColor: AppColors.primary,
-                    onChanged: (val) => controller.updateDraft(
-                      (d) => d.copyWith(
-                        isCreditSale: val,
-                        clearCreditDueDate: !val,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-
-                  // وصف الموقع
-                  const _FormLabel('وصف الموقع'),
-                  _CustomTextField(
-                    controller: _siteDescCtrl,
-                    focusNode: _siteDescNode,
-                    textInputAction: TextInputAction.next,
-                    onSubmitted: (_) => _landmarksNode.requestFocus(),
-                    hint: 'الحي، الشارع، علامات مميزة',
-                    onChanged: (val) => controller
-                        .updateDraft((d) => d.copyWith(siteDescription: val)),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // معالم بارزة للموقع (Landmarks)
-                  const _FormLabel('معالم بارزة قريبة من الموقع'),
-                  _CustomTextField(
-                    controller: _landmarksCtrl,
-                    focusNode: _landmarksNode,
-                    textInputAction: TextInputAction.next,
-                    onSubmitted: (_) => _supervisorNameNode.requestFocus(),
-                    hint: 'مثال: بجانب مسجد التقوى، خلف خزان الماء الأزرق',
-                    maxLines: 2,
-                    onChanged: (val) => controller
-                        .updateDraft((d) => d.copyWith(landmarks: val)),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // بيانات المشرف + زر تعبئة سريعة «أنا المشرف»
-                  if (sessionUser != null &&
-                      sessionUser.fullName != null &&
-                      sessionUser.fullName!.isNotEmpty)
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: TextButton.icon(
-                        onPressed: () {
-                          final name = sessionUser.fullName!;
-                          _supervisorNameCtrl.text = name;
-                          controller.updateDraft(
-                            (d) => d.copyWith(supervisorName: name),
-                          );
-                        },
-                        icon: const Icon(Icons.person_pin_rounded, size: 18),
-                        label: const Text(
-                          'أنا المشرف بالموقع (تعبئة الاسم)',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const _FormLabel('اسم المشرف'),
-                            _CustomTextField(
-                              controller: _supervisorNameCtrl,
-                              focusNode: _supervisorNameNode,
-                              textInputAction: TextInputAction.next,
-                              onSubmitted: (_) =>
-                                  _supervisorPhoneNode.requestFocus(),
-                              hint: 'اسم المشرف',
-                              onChanged: (val) => controller.updateDraft(
-                                  (d) => d.copyWith(supervisorName: val)),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const _FormLabel('هاتف المشرف'),
-                            _CustomTextField(
-                              controller: _supervisorPhoneCtrl,
-                              focusNode: _supervisorPhoneNode,
-                              textInputAction: TextInputAction.next,
-                              onSubmitted: (_) => _latNode.requestFocus(),
-                              hint: '0xxxxxxxxx',
-                              keyboardType: TextInputType.phone,
-                              onChanged: (val) => controller.updateDraft(
-                                  (d) => d.copyWith(supervisorPhone: val)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-
-                  // الإحداثيات
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const _FormLabel('خط العرض (Latitude)'),
-                            _CustomTextField(
-                              controller: _latCtrl,
-                              focusNode: _latNode,
-                              textInputAction: TextInputAction.next,
-                              onSubmitted: (_) => _lngNode.requestFocus(),
-                              hint: '0.0',
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                      decimal: true),
-                              onChanged: (val) {
-                                final parsed = double.tryParse(val);
-                                controller.updateDraft(
-                                    (d) => d.copyWith(latitude: parsed));
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const _FormLabel('خط الطول (Longitude)'),
-                            _CustomTextField(
-                              controller: _lngCtrl,
-                              focusNode: _lngNode,
-                              textInputAction: TextInputAction.next,
-                              onSubmitted: (_) => _floorNode.requestFocus(),
-                              hint: '0.0',
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                      decimal: true),
-                              onChanged: (val) {
-                                final parsed = double.tryParse(val);
-                                controller.updateDraft(
-                                    (d) => d.copyWith(longitude: parsed));
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 44,
-                    child: OutlinedButton.icon(
-                      onPressed:
-                          _isFetchingLocation ? null : _getCurrentLocation,
-                      icon: _isFetchingLocation
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.location_on_outlined, size: 18),
-                      label: const Text('تحديد الموقع تلقائياً'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.brand800,
-                        side: const BorderSide(color: AppColors.brand800),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Row: نوع الصبة & رقم الدور
+                  // Row: نوع الصبة & رقم الدور (حقول أساسية مباشرة بعد الكمية والسعر)
                   Row(
                     children: [
                       Expanded(
@@ -1272,8 +1067,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                             _CustomTextField(
                               controller: _floorCtrl,
                               focusNode: _floorNode,
-                              textInputAction: TextInputAction.next,
-                              onSubmitted: (_) => _notesNode.requestFocus(),
+                              textInputAction: TextInputAction.done,
                               hint: 'أرضي - 0',
                               keyboardType: TextInputType.number,
                               onChanged: (val) {
@@ -1430,16 +1224,391 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // ملاحظات إضافية
-                  const _FormLabel('ملاحظات إضافية'),
-                  _CustomTextField(
-                    controller: _notesCtrl,
-                    focusNode: _notesNode,
-                    textInputAction: TextInputAction.done,
-                    hint: 'اكتب أي تعليمات خاصة هنا...',
-                    maxLines: 3,
-                    onChanged: (val) =>
-                        controller.updateDraft((d) => d.copyWith(notes: val)),
+                  // تحديد الموقع تلقائياً + إدخال الإحداثيات يدوياً (Progressive Disclosure)
+                  const _FormLabel('موقع الصب (GPS)'),
+                  SizedBox(
+                    height: 44,
+                    child: OutlinedButton.icon(
+                      onPressed:
+                          _isFetchingLocation ? null : _getCurrentLocation,
+                      icon: _isFetchingLocation
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.location_on_outlined, size: 18),
+                      label: Text(
+                        draft.latitude != null && draft.longitude != null
+                            ? 'تم تحديد الموقع (${draft.latitude!.toStringAsFixed(4)}, ${draft.longitude!.toStringAsFixed(4)}) — تحديث'
+                            : 'تحديد الموقع تلقائياً',
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.brand800,
+                        side: const BorderSide(color: AppColors.brand800),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton.icon(
+                      onPressed: () => setState(
+                          () => _showManualCoords = !_showManualCoords),
+                      icon: Icon(
+                        _showManualCoords
+                            ? Icons.expand_less_rounded
+                            : Icons.edit_location_alt_outlined,
+                        size: 16,
+                      ),
+                      label: Text(
+                        _showManualCoords
+                            ? 'إخفاء الإحداثيات اليدوية'
+                            : 'إدخال الإحداثيات يدوياً',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.brand800,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (_showManualCoords) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const _FormLabel('خط العرض (Latitude)'),
+                              _CustomTextField(
+                                controller: _latCtrl,
+                                focusNode: _latNode,
+                                textInputAction: TextInputAction.next,
+                                onSubmitted: (_) => _lngNode.requestFocus(),
+                                hint: '0.0',
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                        decimal: true),
+                                onChanged: (val) {
+                                  final parsed = double.tryParse(val);
+                                  controller.updateDraft(
+                                      (d) => d.copyWith(latitude: parsed));
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const _FormLabel('خط الطول (Longitude)'),
+                              _CustomTextField(
+                                controller: _lngCtrl,
+                                focusNode: _lngNode,
+                                textInputAction: TextInputAction.done,
+                                hint: '0.0',
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                        decimal: true),
+                                onChanged: (val) {
+                                  final parsed = double.tryParse(val);
+                                  controller.updateDraft(
+                                      (d) => d.copyWith(longitude: parsed));
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
+                  // بطاقة الكشف التدريجي 1: تفاصيل الموقع والمالك والمشرف (اختياري)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.person_pin_circle_outlined,
+                                size: 18, color: AppColors.brand800),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'تفاصيل الموقع والمالك والمشرف (اختياري)',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.ink900,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    () {
+                                      final filled = [
+                                        _ownerNameCtrl.text,
+                                        _siteDescCtrl.text,
+                                        _landmarksCtrl.text,
+                                        _supervisorNameCtrl.text,
+                                        _supervisorPhoneCtrl.text,
+                                      ].where((s) => s.trim().isNotEmpty).length;
+                                      return filled > 0
+                                          ? 'تمت تعبئة $filled من 5 حقول إضافية'
+                                          : 'المالك، وصف الموقع، المعالم البارزة، والمشرف';
+                                    }(),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: AppColors.ink500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => setState(() =>
+                                  _showExtraSiteDetails =
+                                      !_showExtraSiteDetails),
+                              child: Text(
+                                _showExtraSiteDetails ? 'إخفاء' : 'إضافة',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.brand800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_showExtraSiteDetails) ...[
+                          const Divider(height: 18),
+                          // اسم مالك المشروع
+                          const _FormLabel('اسم مالك المشروع'),
+                          _CustomTextField(
+                            controller: _ownerNameCtrl,
+                            focusNode: _ownerNameNode,
+                            textInputAction: TextInputAction.next,
+                            onSubmitted: (_) => _siteDescNode.requestFocus(),
+                            hint: 'الاسم الرباعي',
+                            onChanged: (val) => controller.updateDraft(
+                                (d) => d.copyWith(projectOwnerName: val)),
+                          ),
+                          const SizedBox(height: 12),
+
+                          // وصف الموقع
+                          const _FormLabel('وصف الموقع'),
+                          _CustomTextField(
+                            controller: _siteDescCtrl,
+                            focusNode: _siteDescNode,
+                            textInputAction: TextInputAction.next,
+                            onSubmitted: (_) => _landmarksNode.requestFocus(),
+                            hint: 'الحي، الشارع، علامات مميزة',
+                            onChanged: (val) => controller.updateDraft(
+                                (d) => d.copyWith(siteDescription: val)),
+                          ),
+                          const SizedBox(height: 12),
+
+                          // معالم بارزة للموقع (Landmarks)
+                          const _FormLabel('معالم بارزة قريبة من الموقع'),
+                          _CustomTextField(
+                            controller: _landmarksCtrl,
+                            focusNode: _landmarksNode,
+                            textInputAction: TextInputAction.next,
+                            onSubmitted: (_) =>
+                                _supervisorNameNode.requestFocus(),
+                            hint: 'مثال: بجانب مسجد التقوى، خلف خزان الماء الأزرق',
+                            maxLines: 2,
+                            onChanged: (val) => controller
+                                .updateDraft((d) => d.copyWith(landmarks: val)),
+                          ),
+                          const SizedBox(height: 10),
+
+                          // بيانات المشرف + زر تعبئة سريعة «أنا المشرف»
+                          if (sessionUser != null &&
+                              sessionUser.fullName != null &&
+                              sessionUser.fullName!.isNotEmpty)
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: TextButton.icon(
+                                onPressed: () {
+                                  final name = sessionUser.fullName!;
+                                  _supervisorNameCtrl.text = name;
+                                  controller.updateDraft(
+                                    (d) => d.copyWith(supervisorName: name),
+                                  );
+                                },
+                                icon: const Icon(Icons.person_pin_rounded,
+                                    size: 18),
+                                label: const Text(
+                                  'أنا المشرف بالموقع (تعبئة الاسم)',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const _FormLabel('اسم المشرف'),
+                                    _CustomTextField(
+                                      controller: _supervisorNameCtrl,
+                                      focusNode: _supervisorNameNode,
+                                      textInputAction: TextInputAction.next,
+                                      onSubmitted: (_) =>
+                                          _supervisorPhoneNode.requestFocus(),
+                                      hint: 'اسم المشرف',
+                                      onChanged: (val) =>
+                                          controller.updateDraft((d) =>
+                                              d.copyWith(supervisorName: val)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const _FormLabel('هاتف المشرف'),
+                                    _CustomTextField(
+                                      controller: _supervisorPhoneCtrl,
+                                      focusNode: _supervisorPhoneNode,
+                                      textInputAction: TextInputAction.done,
+                                      hint: '0xxxxxxxxx',
+                                      keyboardType: TextInputType.phone,
+                                      onChanged: (val) =>
+                                          controller.updateDraft((d) =>
+                                              d.copyWith(supervisorPhone: val)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // بطاقة الكشف التدريجي 2: البيع بالآجل وملاحظات إضافية (اختياري)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.note_alt_outlined,
+                                size: 18, color: AppColors.brand800),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'البيع بالآجل وملاحظات إضافية (اختياري)',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.ink900,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    draft.isCreditSale
+                                        ? 'طلب بيع بالآجل مفعّل'
+                                        : (_notesCtrl.text.trim().isNotEmpty
+                                            ? 'توجد ملاحظات مضافة'
+                                            : 'خيار البيع بالآجل أو تعليمات خاصة للصب'),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: AppColors.ink500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => setState(() =>
+                                  _showCreditAndNotes = !_showCreditAndNotes),
+                              child: Text(
+                                _showCreditAndNotes ? 'إخفاء' : 'خيارات',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.brand800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_showCreditAndNotes) ...[
+                          const Divider(height: 18),
+                          // خيار البيع بالآجل
+                          SwitchListTile.adaptive(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text(
+                              'طلب بيع بالآجل',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.ink900,
+                              ),
+                            ),
+                            subtitle: const Text(
+                              'يخضع للسقف الائتماني المعتمد لديك في المصنع (الافتراضي 30 يوماً).',
+                              style: TextStyle(
+                                  fontSize: 12, color: AppColors.ink500),
+                            ),
+                            value: draft.isCreditSale,
+                            activeTrackColor: AppColors.primary,
+                            onChanged: (val) => controller.updateDraft(
+                              (d) => d.copyWith(
+                                isCreditSale: val,
+                                clearCreditDueDate: !val,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          // ملاحظات إضافية
+                          const _FormLabel('ملاحظات إضافية'),
+                          _CustomTextField(
+                            controller: _notesCtrl,
+                            focusNode: _notesNode,
+                            textInputAction: TextInputAction.done,
+                            hint: 'اكتب أي تعليمات خاصة هنا...',
+                            maxLines: 3,
+                            onChanged: (val) => controller
+                                .updateDraft((d) => d.copyWith(notes: val)),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 22),
                 ],
