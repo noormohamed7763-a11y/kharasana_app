@@ -458,12 +458,16 @@ class _LoadMoreButton extends StatelessWidget {
               const Icon(Icons.error_outline_rounded,
                   size: 18, color: AppColors.error),
               const SizedBox(width: 8),
-              Text(
-                error!,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.error,
-                  fontWeight: FontWeight.w500,
+              Flexible(
+                child: Text(
+                  error!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.error,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),

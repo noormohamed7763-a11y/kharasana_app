@@ -147,20 +147,6 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
     final draft =
         ref.read(orderCreationControllerProvider(widget.initialFactoryId));
 
-    // إظهار شاشة التأكيد قبل الإرسال
-    final confirmed = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => _OrderConfirmationSheet(draft: draft),
-    );
-
-    if (confirmed != true) return;
-    if (!mounted) return;
-
-    final controller = ref.read(
-        orderCreationControllerProvider(widget.initialFactoryId).notifier);
-
     if (draft.factoryId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('يرجى اختيار المصنع')),
@@ -189,9 +175,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
       );
       return;
     }
-    // المضخة تُلزم رقم الدور في `OrderDraft.isSiteAndTechnicalValid`. بلا هذا
-    // الفحص كان `submit()` يرفض الطلب برسالة «يرجى إكمال جميع البيانات
-    // المطلوبة» العامّة، فلا يعرف المستخدم أيّ حقل ينقصه.
+    // المضخة تُلزم رقم الدور في `OrderDraft.isSiteAndTechnicalValid`.
     if (draft.needPump && draft.floorNumber == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -201,6 +185,20 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
       return;
     }
 
+    // إظهار شاشة التأكيد بعد التحقق من صحة المدخلات
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => _OrderConfirmationSheet(draft: draft),
+    );
+
+    if (confirmed != true) return;
+    if (!mounted) return;
+
+    final controller = ref.read(
+        orderCreationControllerProvider(widget.initialFactoryId).notifier);
+
     setState(() => _isSubmitting = true);
     final result = await controller.submit();
     if (!mounted) return;
@@ -208,7 +206,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
 
     switch (result) {
       case SubmissionSuccess(orderId: final orderId):
-        Navigator.of(context).push(
+        Navigator.of(context).pushReplacement(
           MaterialPageRoute(
             builder: (_) => OrderSuccessScreen(
               orderId: orderId,

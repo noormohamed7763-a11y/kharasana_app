@@ -122,3 +122,24 @@ flutter build apk --release --split-per-abi --dart-define=APP_ENV=prod --dart-de
 - `SyncService` لا يزامن تسجيل الدفعات (`add_payment`) في الطابور الخلفي دون إنترنت (يعتمد `AddPaymentController` على إعادة المحاولة الفورية مع الاحتفاظ بـ `Idempotency-Key` ورابط الإيصال المرفوع).
 - التتبع في الخلفية (`BackgroundTrackingService`) مدعوم على Android وiOS فقط.
 - التطبيق يستهدف Android/iOS فقط؛ مجلدات سطح المكتب والويب مستثناة في `.gitignore`.
+
+---
+
+## 9. لقطات الشاشة (Screenshots — قوالب جاهزة للتعبئة)
+
+> لإبراز التطبيق على GitHub، التقط صوراً حقيقية (ببيانات تجريبية) وضعها في `docs/screenshots/` ثم فعّل الروابط التالية:
+> - `docs/screenshots/client-factories.png` — استعراض المصانع والمفضلة للعميل
+> - `docs/screenshots/client-create-order.png` — إنشاء طلب خرسانة + حاسبة السقف الهوردي
+> - `docs/screenshots/client-live-tracking.png` — تتبّع السائق الحي على الخريطة عبر SignalR
+> - `docs/screenshots/client-statement-payment.png` — كشف حساب العميل وإرفاق إشعار الحوالة
+> - `docs/screenshots/driver-order-trips.png` — شاشة السائق وتحديث حالة التوصيل والرحلات
+
+---
+
+## 10. الوثائق والملفات المرجعية
+
+- [المعمارية (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)
+- [سجل القرارات المعمارية (`docs/ADR.md`)](docs/ADR.md)
+- [دليل المطور (`docs/DEVELOPER_GUIDE.md`)](docs/DEVELOPER_GUIDE.md)
+- [قائمة الإصدار (`RELEASE_CHECKLIST.md`)](RELEASE_CHECKLIST.md)
+- [سجل التغييرات (`CHANGELOG.md`)](CHANGELOG.md) | [المساهمة (`CONTRIBUTING.md`)](CONTRIBUTING.md) | [سياسة الأمان (`SECURITY.md`)](SECURITY.md)

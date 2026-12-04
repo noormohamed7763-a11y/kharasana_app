@@ -52,7 +52,9 @@ class _FactoriesListScreenState extends ConsumerState<FactoriesListScreen> {
             icon: const Icon(Icons.arrow_forward_ios_rounded,
                 size: 18, color: AppColors.brand700),
             tooltip: 'الرجوع',
-            onPressed: () => context.pop(),
+            onPressed: () {
+              if (context.canPop()) context.pop();
+            },
           ),
         ],
       ),
