@@ -1,101 +1,124 @@
-# خرسانة — تطبيق العميل والسائق (Kharasana Flutter App)
+# خرسانة — تطبيق العميل والسائق (`kharasana_app`)
 
 [![Flutter CI/CD](https://github.com/noormohamed7763-a11y/kharasana_app/actions/workflows/flutter_ci.yml/badge.svg)](https://github.com/noormohamed7763-a11y/kharasana_app/actions/workflows/flutter_ci.yml)
 
-تطبيق الموبايل الرسمي لمنصة **خرسانة** لإدارة طلبات وتوصيل الخرسانة الجاهزة في اليمن، يخدم **المقاول (العميل)** و**سائق الخلاطة** ضمن تطبيق واحد معزول المسارات ومصمم للعمل على شبكات 2G/3G وأجهزة أندرويد المتوسطة.
-
-> الخادم والواجهة الإدارية للمصانع: [Kharasana-System](https://github.com/noormohamed7763-a11y/Kharasana-System)
+تطبيق Flutter للموبايل يخدم دورَي **المقاول (العميل)** و**السائق** ضمن منصة خرسانة لإدارة طلبات الخرسانة الجاهزة، ويتصل بالخادم الخلفي [Kharasana-System](https://github.com/noormohamed7763-a11y/Kharasana-System) عبر `REST API` (`/api/v1`) و`SignalR` (`/trackingHub`).
 
 ---
 
-## 1. لمن هذا التطبيق وماذا يحل؟
+## 1. ما يفعله التطبيق فعلياً
 
-- **للمقاول (العميل)**:
-  - استعراض المصانع مرتبةً (المفضلة أولاً ثم أبجدياً أ – ي) مع بحث عربي مرن وتواصل فوري عبر واتساب أو الهاتف أو خرائط جوجل.
-  - إنشاء طلب خرسانة بتصميم متدرج واضـح مع القاموس الميداني لسوق صنعاء (`SanaaConcreteGuide`: عيار المكعب + عدد الأكياس)، ونماذج صب سريعة (`سقف هوردي`، `قواعد مقاومة SRC`، `أعمدة`، `خزان أرضي مع عازل مائي`، `نظافة`)، و**حاسبة كمية السقف التلقائية من المساحة (`م² × 0.20 + 5% هالك`)**، وخيار **تخصيص المواصفات الهندسية** (`الإسمنت OPC/SRC`، `الكري 20/12 ملم`، `الإضافات: ملدنات / عازل مائي / مؤخر شك / مسرّع شتوي`)، واختيار **وسيلة النقل** (`شاحنات المصنع` مع حساب عدد الرحلات أو `نقل ذاتي`)، وملخص تفصيلي للتكلفة ينبّه على الخلطة المخصصة ومقطوعية فتحة البمب للكميات الأقل من 25 م³.
-  - متابعة مراحل الطلب وحالة البيع بالآجل والكمية الفعلية المسلمة وتتبع الخلاطة على الخريطة عبر `SignalR`.
-  - تسجيل إشعارات الحوالات (الكريمي، إيداع بنكي، محافظ إلكترونية) مع تعبئة تلقائية للمبلغ المتبقي و**إرفاق صورة إيصال الحوالة (اختياري)** مضغوطة تلقائياً (`imageQuality: 70`، `maxWidth: 1280`) ومراجعة كشف الحساب.
-- **لسائق الخلاطة**:
-  - استعراض الطلبات والرحلات المسندة له مع بانر للمهمة النشطة، وواجهة عالية التباين (WCAG AA) وأزرار كبيرة للاستخدام بيد واحدة تحت الشمس.
-  - تحديث حالة كل رحلة (`مجدولة ← مغادرة ← في الطريق ← في الموقع ← تم التفريغ ← مكتملة`) وتوثيق **الكمية الفعلية المسلمة وملاحظات الموقع** في نافذة تأكيد سريعة مزودة بـ **شرائح أسباب جاهزة بنقرة واحدة (`Quick Reason Chips`: تم التفريغ بالكامل بحضور المشرف / اكتمل صب العنصر بالموقع / فائض رجيع للمصنع / توقف الصب بطلب المشرف)** مع دعم الأرقام العربية `٠-٩` دون تعديل تلقائي على الفاتورة.
-  - طابور مزامنة دون إنترنت (`SyncService`) يحفظ عمليات السائق والعميل (بما فيها الكمية الفعلية وملاحظات التسليم) ويعيد إرسالها تلقائياً عند عودة الشبكة.
-
----
-
-## 2. المزايا التقنية الفعلية
-
-- **مقاومة ضعف الاتصال (Yemen 2G/3G Ready)**:
-  - ضغط `Accept-Encoding: gzip` على جميع الطلبات (توفير ~90% من حجم البيانات مع الـ Backend).
-  - إعادة محاولة تلقائية بتأخير تصاعدي (`Exponential Backoff`) لطلبات `GET` الآمنة فقط مع الرجوع التلقائي لكاش `Hive` عند انقطاع الشبكة، وتخزين رابط صورة الإيصال مؤقتاً في `AddPaymentController` لعدم إعادة رفع الصورة عند إعادة المحاولة.
-  - طابور عمليات محلي (`Hive`) للعميل (`create_order`) وللسائق (`start_delivery`، `deliver_order` مع الكمية الفعلية والملاحظات، `update_trip_status`) مع ربط كل عملية بـ `userId` وتنظيف كاش `Hive` قبل مسح التوكن عند انتهاء الجلسة.
-- **أمان الجلسة والتخزين**:
-  - حفظ `JWT` و`RefreshToken` في `FlutterSecureStorage`.
-  - تجديد توكن أحادي الرحلة (`Single-Flight Refresh`) يحافظ على الجلسة عند أخطاء الشبكة العابرة ولا يُخرج المستخدم إلا عند رفض الخادم الصريح (`401/403`).
-- **دعم عربي أصيل (RTL)**:
-  - خط `Cairo` مدمج محلياً، تحويل تلقائي للأرقام العربية والهندية (`ArabicNumberInputFormatter`)، تطبيع أرقام الهواتف والواتساب اليمنية (`+967`)، وتجاوب مختبَر على عرض `320dp` وتكبير خط `1.5x`.
-- **توافق كامل مع الـ API**:
-  - مزامنة تلقائية لرمز الإشعارات (`FCM`) عبر `PUT /api/v1/Users/me/fcm-token`.
-  - اختبارات عقد (`api_contract_test.dart`) تضمن تطابق الـ DTOs والـ Enums الرقمية والنصية مع ASP.NET Core Web API.
+- **دور العميل (`Client`)**:
+  - تصفح المصانع والمفضلة وأنواع الخرسانة، وإنشاء طلب خرسانة (مع حفظ مسودة محلية عبر `Hive`، حاسبة السقف الهوردي، ودليل الخلطات `SanaaConcreteGuide`).
+  - متابعة حالة الطلب وتفاصيل الرحلات (`Trips`)، وتتبع موقع السائق على الخريطة عبر `SignalR` (`/trackingHub`).
+  - تسجيل إشعارات الحوالات البنكية/المحافظ مع رفع اختياري لصورة الإيصال، وعرض كشف الحساب (`ClientStatement`).
+- **دور السائق (`Driver`)**:
+  - عرض الطلبات والرحلات المسندة له، وتحديث حالته (`DriverStatus`)، وبدء التوصيل وتحديث حالات الرحلة، وتأكيد التسليم مع توثيق الكمية الفعلية المسلمة وملاحظات الموقع.
+  - بث الإحداثيات الحية (`UpdateDriverLocation`) عبر `SignalR` (أمامياً وعبر `BackgroundTrackingService` على Android/iOS).
+- **العمل مع الاتصال المتقطع**:
+  - طابور محلي (`PendingActionsDataSource` + `SyncService`) لحفظ عمليات `create_order` و`start_delivery` و`deliver_order` و`update_trip_status` وإعادة مزامنتها بـ `Exponential Backoff` مع إعادة استخدام `Idempotency-Key` لإنشاء الطلبات والدفعات.
+  - تجديد تلقائي للتوكن (`Single-Flight Refresh`) في `DioClient` مع إعادة المحاولة لطلبات `GET` الآمنة فقط عند الأخطاء العابرة.
 
 ---
 
-## 3. دورة التدفق داخل التطبيق (Mermaid)
+## 2. البنية والطبقات
 
 ```mermaid
-flowchart TD
-    Start["Splash / Auth Check"] --> HasToken{"جلسة صالحة؟"}
-    HasToken -- لا --> Login["تسجيل الدخول / إنشاء حساب عميل"]
-    HasToken -- نعم --> Role{"الدور (UserRole)"}
-    Role -- Client --> ClientHome["رئيسية العميل: المصانع والطلبات"]
-    ClientHome --> CreateOrder["طلب خرسانة (أو حفظ في طابور Offline)"]
-    ClientHome --> OrderDetails["تفاصيل الطلب + تتبع SignalR + تسجيل حوالة"]
-    Role -- Driver --> DriverHome["مهام السائق المسندة"]
-    DriverHome --> DriverTrip["تفاصيل الطلب والرحلات: بدء التوصيل / تحديث الرحلة / التسليم"]
+flowchart TB
+    UI["Presentation<br/>(Screens, Widgets, Riverpod Controllers/Providers)"]
+    DOMAIN["Domain<br/>(Repository Interfaces & Entities/Drafts)"]
+    DATA["Data<br/>(RemoteDataSources via Dio, LocalDataSources via Hive, DTOs)"]
+    CORE["Core & Services<br/>(DioClient, ApiEndpoints, SecureStorage, SyncService, TrackingService/SignalR)"]
+
+    UI --> DOMAIN
+    UI --> CORE
+    DATA --> DOMAIN
+    DATA --> CORE
+```
+
+- التنظيم داخل `lib/features/` مقسّم حسب الميزة (`authentication`, `client`, `concrete_types`, `driver`, `factories`, `orders`, `trips`, `users`)، وتحت كل ميزة `data / domain / presentation`.
+- `lib/core/` يضم الشبكة (`DioClient`, `ApiEndpoints`, `ApiResponse`)، التخزين الآمن (`SecureStorageService`)، المزامنة (`SyncService`)، التوجيه (`GoRouter`)، والقواعد المشتركة.
+- `lib/services/` يضم خدمات التتبع عبر `SignalR` (`TrackingService`, `ClientTrackingService`, `BackgroundTrackingService`).
+
+---
+
+## 3. دورة حياة الطلب في الخادم كما يتعامل معها التطبيق
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending : POST /Orders (العميل)
+    Pending --> Approved : اعتماد المصنع
+    Pending --> Rejected : رفض المصنع
+    Pending --> Cancelled : PUT /Orders/{id}/cancel
+    Approved --> Scheduled : جدولة رحلات (/Trips)
+    Approved --> OnTheWay : PUT /Orders/{id}/start-delivery
+    Scheduled --> OnTheWay : PUT /Orders/{id}/start-delivery
+    OnTheWay --> Delivered : PUT /Orders/{id}/deliver
+    Delivered --> Closed : إغلاق الطلب
 ```
 
 ---
 
-## 4. التشغيل والبناء (بدون عناوين إنتاج داخل الكود)
+## 4. الأدوار والصلاحيات داخل التطبيق
+
+- **`Client`**: يصل إلى شاشات العميل فقط (المصانع، إنشاء الطلب، تفاصيل الطلب والتتبع، تسجيل الحوالات، كشف الحساب، الملف الشخصي).
+- **`Driver`**: يصل إلى شاشات السائق فقط (الطلبات والرحلات المسندة له، تحديث حالة السائق، بدء التوصيل/التسليم، وبث الموقع) بدون عرض أسعار الطلبات.
+- أي أدوار أخرى لا تُوجَّه إلى لوحة إدارة المصنع في هذا التطبيق (مخصّصة لـ `Kharasana.Web`).
+
+---
+
+## 5. متطلبات التشغيل ومتغيرات الإعدادات
 
 ### المتطلبات
-- `Flutter SDK` (`>= 3.3.0`) و`Java 17`.
-- مفتاح Google Maps في `android/local.properties`:
-  ```properties
-  MAPS_API_KEY=YOUR_GOOGLE_MAPS_API_KEY
-  ```
+- `Flutter SDK 3.38.7` (`Dart 3.10.7`) — الإصدار المثبّت في `.github/workflows/flutter_ci.yml`.
+- خادم `Kharasana.API` يعمل محلياً أو عن بُعد.
 
-### التشغيل في بيئة التطوير (`dev`)
-```powershell
-Copy-Item env/dev.json.example env/dev.json
-flutter pub get
-flutter run --dart-define-from-file=env/dev.json
-```
-
-### بناء إصدار الإنتاج المقسّم (`Split-per-ABI` + `R8`)
-```powershell
-Copy-Item env/prod.json.example env/prod.json
-# عدّل env/prod.json برابط الإنتاج الحقيقي وأضف android/key.properties للتوقيع
-.\scripts\build-release.ps1
-```
+### متغيرات البناء والتشغيل (`--dart-define` — الأسماء فقط)
+- `APP_ENV`: قيمة البيئة (`dev` افتراضياً، أو `prod` للإنتاج).
+- `API_BASE_URL`: رابط الـ API الأساسي منتهياً بـ `/api/v1` (في وضع `dev` يسقط افتراضياً إلى `http://10.0.2.2:5000/api/v1`؛ في وضع `prod`/Release يُرفض أي رابط محلي بـ `StateError`).
+- لبيئة Android مع Firebase (اختياري محلياً): ملف `android/app/google-services.json` (مستثنى في `.gitignore` ولا يُرفع إلى Git؛ ويُطبّق ملحق `com.google.gms.google-services` شرطياً عند وجوده فقط).
 
 ---
 
-## 5. تشغيل الاختبارات
+## 6. التشغيل المحلي وتشغيل الاختبارات
 
+### الفحص والاختبارات (مجرَّب ومتحقق منه)
 ```powershell
-flutter analyze
+flutter pub get
+dart format --output=none --set-exit-if-changed .
+flutter analyze --fatal-infos --fatal-warnings
 flutter test
 ```
-تغطي الاختبارات (**152 اختباراً**): وحدة القواعد الهندسية لسوق صنعاء (`sanaa_concrete_guide_test`)، تطبيع أرقام الهواتف والواتساب اليمنية (`yemeni_contact_helper_test`)، عزل الأدوار في التوجيه (`auth_redirect_test`)، تزامن تجديد التوكن (`auth_refresh_concurrency_test`)، طابور عدم الاتصال للعميل والسائق (`sync_service_test`، `driver_offline_queue_test`)، إعادة المحاولة لشبكات 2G/3G (`dio_retry_backoff_test`)، اختبارات العقد مع الـ API (`api_contract_test`)، وحساب الدفعات والتجاوب على `320dp` (`ui_hardening_test`).
+
+### التشغيل والبناء المحلي
+```powershell
+# تشغيل محلي على محاكي أندرويد (يستخدم 10.0.2.2:5000/api/v1 افتراضياً)
+flutter run
+
+# تشغيل مع رابط API مخصص
+flutter run --dart-define=API_BASE_URL=https://<your-api-host>/api/v1
+
+# بناء نسخة Release
+flutter build apk --release --split-per-abi --dart-define=APP_ENV=prod --dart-define=API_BASE_URL=https://<your-api-host>/api/v1
+```
+*(ملاحظة: أوامر `dart format` و`flutter analyze` و`flutter test` مجرَّبة؛ أما `flutter run` و`flutter build apk` فلم تُشغّل في هذه المراجعة.)*
 
 ---
 
-## 6. الحدود المعروفة وخارطة الطريق
+## 7. عقد الـ API الأساسي المستهلَك من التطبيق (`ApiEndpoints`)
 
-- **الحدود الحالية**:
-  - التطبيق مخصص للهواتف (`Android` / `iOS`)؛ لوحة إدارة المصنع والمدير العام تعمل عبر تطبيق الويب (`Kharasana.Web`).
-  - الخرائط التفاعلية تتطلب توفير `MAPS_API_KEY` محلياً في `android/local.properties` قبل البناء.
-- **خارطة الطريق**:
-  - تفعيل اختبارات `integration_test` على محاكي أندرويد ضمن CI.
-  - إضافة إشعارات صوتية تنبيهية للسائق عند إسناد رحلة جديدة.
-  - ترقية إصدارات الحزم الرئيسية (`Riverpod 3` و`GoRouter 17+`) في دورة ترقية مخصصة.
+- **البادئة:** `API_BASE_URL` (ينتهي بـ `/api/v1`).
+- **المصادقة:** `/Auth/register`, `/Auth/login`, `/Auth/refresh-token`, `/Auth/revoke-token` (مع حفظ التوكن في `FlutterSecureStorage` وتجديد تلقائي عند `401`).
+- **المصانع والأنواع والمفضلة:** `/Factories`, `/Factories/{id}`, `/Favorites/factories`, `/Favorites/factories/{id}`, `/ConcreteTypes`.
+- **الطلبات والدفعات وكشف الحساب:** `/Orders` (`GET` مرقّم / `POST` مع `Idempotency-Key`), `/Orders/{id}`, `/Orders/{id}/start-delivery`, `/Orders/{id}/deliver`, `/Orders/{id}/cancel`, `/Orders/{id}/payments` (مع `Idempotency-Key`), `/Orders/{id}/payments/receipt`, `/Orders/customers/{userId}/statement`.
+- **الرحلات والمستخدم:** `/Trips/orders/{orderId}`, `/Trips/orders/{orderId}/trips[/batch]`, `/Trips/{tripId}/status`, `/Trips/{tripId}`, `/Users/{id}`, `/Users/me`, `/Users/me/fcm-token`, `/Users/{id}/driver-status`.
+- **SignalR:** `Uri.parse(apiBaseUrl).resolve('/trackingHub')` مع `?access_token=<jwt>`؛ يستدعي `UpdateDriverLocation` / `JoinOrderTracking` / `LeaveOrderTracking` ويستقبل `ReceiveLocationUpdate`.
+- لا يستدعي التطبيق نقاط `FinanceController` (مخصّصة للوحة الويب فقط).
+
+---
+
+## 8. الحدود المعروفة
+
+- `SyncService` لا يزامن تسجيل الدفعات (`add_payment`) في الطابور الخلفي دون إنترنت (يعتمد `AddPaymentController` على إعادة المحاولة الفورية مع الاحتفاظ بـ `Idempotency-Key` ورابط الإيصال المرفوع).
+- التتبع في الخلفية (`BackgroundTrackingService`) مدعوم على Android وiOS فقط.
+- التطبيق يستهدف Android/iOS فقط؛ مجلدات سطح المكتب والويب مستثناة في `.gitignore`.
