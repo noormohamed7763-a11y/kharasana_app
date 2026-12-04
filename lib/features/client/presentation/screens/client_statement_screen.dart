@@ -40,8 +40,10 @@ class ClientStatementScreen extends ConsumerWidget {
       ),
       body: sessionAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) =>
-            const ErrorStateView(message: 'تعذر جلب بيانات الجلسة'),
+        error: (_, __) => ErrorStateView(
+          message: 'تعذر جلب بيانات الجلسة',
+          onRetry: () => ref.invalidate(sessionUserProvider),
+        ),
         data: (user) {
           final userId = user.userId;
           if (userId == null) {
@@ -56,81 +58,88 @@ class ClientStatementScreen extends ConsumerWidget {
               message: 'تعذر جلب كشف الحساب',
               onRetry: () => ref.invalidate(clientStatementProvider(userId)),
             ),
-            data: (statement) => SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // ملخص الحساب
-                  _buildSummaryCard(statement),
-                  const SizedBox(height: AppSpacing.lg),
+            data: (statement) => RefreshIndicator(
+              onRefresh: () async {
+                ref.invalidate(clientStatementProvider(userId));
+                await ref.read(clientStatementProvider(userId).future);
+              },
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ملخص الحساب
+                    _buildSummaryCard(statement),
+                    const SizedBox(height: AppSpacing.lg),
 
-                  // عنوان قسم العمليات
-                  Text(
-                    'سجل العمليات المالية (${statement.ledgerItems.length})',
-                    style: AppTextStyles.h3,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-
-                  if (statement.ledgerItems.isEmpty)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(AppSpacing.xl),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceMuted,
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                      ),
-                      child: const Text('لا توجد عمليات مسجلة حتى الآن'),
-                    )
-                  else
-                    ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: statement.ledgerItems.length,
-                      separatorBuilder: (_, __) =>
-                          const Divider(height: 1, color: AppColors.divider),
-                      itemBuilder: (context, index) {
-                        final item = statement.ledgerItems[index];
-                        final isDebit = item.debit > 0;
-                        final amount = isDebit ? item.debit : item.credit;
-
-                        return ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: AppSpacing.xs,
-                          ),
-                          title: Text(
-                            item.description,
-                            style: AppTextStyles.bodyMedium,
-                          ),
-                          subtitle: Text(
-                            AppFormat.date(item.date),
-                            style: AppTextStyles.caption,
-                          ),
-                          trailing: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                '${isDebit ? '+' : '-'}${AppFormat.money(amount)}',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: isDebit
-                                      ? AppColors.error
-                                      : AppColors.success,
-                                ),
-                              ),
-                              Text(
-                                'الرصيد: ${AppFormat.money(item.runningBalance)}',
-                                style: AppTextStyles.caption,
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                    // عنوان قسم العمليات
+                    Text(
+                      'سجل العمليات المالية (${statement.ledgerItems.length})',
+                      style: AppTextStyles.h3,
                     ),
-                ],
+                    const SizedBox(height: AppSpacing.sm),
+
+                    if (statement.ledgerItems.isEmpty)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(AppSpacing.xl),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceMuted,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                        child: const Text('لا توجد عمليات مسجلة حتى الآن'),
+                      )
+                    else
+                      ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: statement.ledgerItems.length,
+                        separatorBuilder: (_, __) =>
+                            const Divider(height: 1, color: AppColors.divider),
+                        itemBuilder: (context, index) {
+                          final item = statement.ledgerItems[index];
+                          final isDebit = item.debit > 0;
+                          final amount = isDebit ? item.debit : item.credit;
+
+                          return ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                              vertical: AppSpacing.xs,
+                            ),
+                            title: Text(
+                              item.description,
+                              style: AppTextStyles.bodyMedium,
+                            ),
+                            subtitle: Text(
+                              AppFormat.date(item.date),
+                              style: AppTextStyles.caption,
+                            ),
+                            trailing: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  '${isDebit ? '+' : '-'}${AppFormat.money(amount)}',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: isDebit
+                                        ? AppColors.error
+                                        : AppColors.success,
+                                  ),
+                                ),
+                                Text(
+                                  'الرصيد: ${AppFormat.money(item.runningBalance)}',
+                                  style: AppTextStyles.caption,
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                  ],
+                ),
               ),
             ),
           );
@@ -165,12 +174,18 @@ class ClientStatementScreen extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildSummaryItem(
-                  'إجمالي الطلبات', AppFormat.money(statement.totalAmount)),
-              _buildSummaryItem(
-                  'إجمالي المسدد', AppFormat.money(statement.totalPaid)),
-              _buildSummaryItem(
-                  'الطلبات المنجزة', '${statement.totalOrders} طلب'),
+              Expanded(
+                child: _buildSummaryItem(
+                    'إجمالي الطلبات', AppFormat.money(statement.totalAmount)),
+              ),
+              Expanded(
+                child: _buildSummaryItem(
+                    'إجمالي المسدد', AppFormat.money(statement.totalPaid)),
+              ),
+              Expanded(
+                child: _buildSummaryItem(
+                    'الطلبات المنجزة', '${statement.totalOrders} طلب'),
+              ),
             ],
           ),
         ],

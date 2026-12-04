@@ -12,6 +12,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/utils/api_enums.dart';
 import '../../../../core/utils/app_format.dart';
+import '../../../../core/utils/arabic_number_input_formatter.dart';
 import '../../data/models/add_payment_dto.dart';
 import '../providers/add_payment_controller.dart';
 import '../providers/order_details_provider.dart';
@@ -168,9 +169,11 @@ class _AddPaymentScreenState extends ConsumerState<AddPaymentScreen> {
                 label: 'المبلغ المدفوع (ر.ي)',
                 keyboardType: TextInputType.number,
                 inputFormatters: [
+                  ArabicNumberInputFormatter(),
                   CurrencyInputFormatter(
                     leadingSymbol: '',
                     thousandSeparator: ThousandSeparator.Comma,
+                    mantissaLength: 0,
                   ),
                 ],
               ),

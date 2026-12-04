@@ -399,7 +399,9 @@ class _DriverOrderDetailsScreenState
               color: AppColors.brand700,
             ),
             tooltip: 'الرجوع',
-            onPressed: () => context.pop(),
+            onPressed: () {
+              if (context.canPop()) context.pop();
+            },
           ),
         ],
       ),
@@ -413,153 +415,93 @@ class _DriverOrderDetailsScreenState
             ref.invalidate(tripsByOrderProvider(widget.orderId));
           },
         ),
-        data: (order) => SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // 1. Order Header Card
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: AppColors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppColors.border),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.shadow.withValues(alpha: 0.03),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'طلب #${order.orderNumber}',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.ink900,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          order.factoryName,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: AppColors.ink500,
-                          ),
-                        ),
-                      ],
-                    ),
-                    StatusBadge(status: order.status),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // زر سند التوريد الرسمي للسائق
-              SizedBox(
-                height: 44,
-                child: OutlinedButton.icon(
-                  onPressed: () => OfficialBondDialog.show(context, order),
-                  icon: const Icon(Icons.receipt_long_rounded, size: 20),
-                  label: const Text(
-                    'معاينة سند التوريد الرسمي (أمر التسليم)',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+        data: (order) => RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(orderDetailsProvider(widget.orderId));
+            ref.invalidate(tripsByOrderProvider(widget.orderId));
+            await ref.read(orderDetailsProvider(widget.orderId).future);
+          },
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // 1. Order Header Card
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.border),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.shadow.withValues(alpha: 0.03),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.brand800,
-                    side: const BorderSide(color: AppColors.brand800),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // 2. Client Info Card with Direct Call Action
-              _SectionCard(
-                title: 'بيانات العميل',
-                icon: Icons.person_rounded,
-                children: [
-                  _InfoRow(label: 'اسم العميل', value: order.clientName),
-                  if (order.clientPhone != null) ...[
-                    const SizedBox(height: 8),
-                    _InfoRow(label: 'رقم الهاتف', value: order.clientPhone!),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: SizedBox(
-                            height: 44,
-                            child: ElevatedButton.icon(
-                              onPressed: () => _callClient(order.clientPhone!),
-                              icon: const Icon(Icons.call_rounded, size: 18),
-                              label: const Text(
-                                'اتصال مباشر',
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.info,
-                                foregroundColor: AppColors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'طلب #${order.orderNumber}',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.ink900,
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: SizedBox(
-                            height: 44,
-                            child: ElevatedButton.icon(
-                              onPressed: () => _whatsappClient(
-                                order.clientPhone!,
-                                order.orderNumber,
-                              ),
-                              icon: const Icon(Icons.chat_rounded, size: 18),
-                              label: const Text(
-                                'واتساب',
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF25D366),
-                                foregroundColor: AppColors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
+                          const SizedBox(height: 2),
+                          Text(
+                            order.factoryName,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: AppColors.ink500,
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                      StatusBadge(status: order.status),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // زر سند التوريد الرسمي للسائق
+                SizedBox(
+                  height: 44,
+                  child: OutlinedButton.icon(
+                    onPressed: () => OfficialBondDialog.show(context, order),
+                    icon: const Icon(Icons.receipt_long_rounded, size: 20),
+                    label: const Text(
+                      'معاينة سند التوريد الرسمي (أمر التسليم)',
+                      style: TextStyle(fontWeight: FontWeight.bold),
                     ),
-                  ],
-                ],
-              ),
-              if (order.supervisorName != null &&
-                  order.supervisorName!.isNotEmpty) ...[
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.brand800,
+                      side: const BorderSide(color: AppColors.brand800),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 14),
+
+                // 2. Client Info Card with Direct Call Action
                 _SectionCard(
-                  title: 'المشرف المسؤول بالموقع',
-                  icon: Icons.engineering_rounded,
+                  title: 'بيانات العميل',
+                  icon: Icons.person_rounded,
                   children: [
-                    _InfoRow(label: 'اسم المشرف', value: order.supervisorName!),
-                    if (order.supervisorPhone != null &&
-                        order.supervisorPhone!.isNotEmpty) ...[
+                    _InfoRow(label: 'اسم العميل', value: order.clientName),
+                    if (order.clientPhone != null) ...[
                       const SizedBox(height: 8),
-                      _InfoRow(
-                          label: 'هاتف المشرف', value: order.supervisorPhone!),
+                      _InfoRow(label: 'رقم الهاتف', value: order.clientPhone!),
                       const SizedBox(height: 12),
                       Row(
                         children: [
@@ -568,17 +510,19 @@ class _DriverOrderDetailsScreenState
                               height: 44,
                               child: ElevatedButton.icon(
                                 onPressed: () =>
-                                    _callClient(order.supervisorPhone!),
+                                    _callClient(order.clientPhone!),
                                 icon: const Icon(Icons.call_rounded, size: 18),
-                                label: const Text('اتصال بالمشرف',
-                                    style:
-                                        TextStyle(fontWeight: FontWeight.bold)),
+                                label: const Text(
+                                  'اتصال مباشر',
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.brand800,
+                                  backgroundColor: AppColors.info,
                                   foregroundColor: AppColors.white,
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12)),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
                                 ),
                               ),
                             ),
@@ -589,17 +533,21 @@ class _DriverOrderDetailsScreenState
                               height: 44,
                               child: ElevatedButton.icon(
                                 onPressed: () => _whatsappClient(
-                                    order.supervisorPhone!, order.orderNumber),
+                                  order.clientPhone!,
+                                  order.orderNumber,
+                                ),
                                 icon: const Icon(Icons.chat_rounded, size: 18),
-                                label: const Text('واتساب المشرف',
-                                    style:
-                                        TextStyle(fontWeight: FontWeight.bold)),
+                                label: const Text(
+                                  'واتساب',
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: const Color(0xFF25D366),
                                   foregroundColor: AppColors.white,
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12)),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
                                 ),
                               ),
                             ),
@@ -609,350 +557,445 @@ class _DriverOrderDetailsScreenState
                     ],
                   ],
                 ),
-              ],
-              const SizedBox(height: 14),
-
-              // 3. Delivery Location Card
-              _SectionCard(
-                title: 'موقع التسليم والمشروع',
-                icon: Icons.location_on_rounded,
-                children: [
-                  _InfoRow(
-                    label: 'المنطقة',
-                    value: order.siteArea ?? 'غير محدد',
+                if (order.supervisorName != null &&
+                    order.supervisorName!.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  _SectionCard(
+                    title: 'المشرف المسؤول بالموقع',
+                    icon: Icons.engineering_rounded,
+                    children: [
+                      _InfoRow(
+                          label: 'اسم المشرف', value: order.supervisorName!),
+                      if (order.supervisorPhone != null &&
+                          order.supervisorPhone!.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        _InfoRow(
+                            label: 'هاتف المشرف',
+                            value: order.supervisorPhone!),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: SizedBox(
+                                height: 44,
+                                child: ElevatedButton.icon(
+                                  onPressed: () =>
+                                      _callClient(order.supervisorPhone!),
+                                  icon:
+                                      const Icon(Icons.call_rounded, size: 18),
+                                  label: const Text('اتصال بالمشرف',
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.bold)),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.brand800,
+                                    foregroundColor: AppColors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(12)),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: SizedBox(
+                                height: 44,
+                                child: ElevatedButton.icon(
+                                  onPressed: () => _whatsappClient(
+                                      order.supervisorPhone!,
+                                      order.orderNumber),
+                                  icon:
+                                      const Icon(Icons.chat_rounded, size: 18),
+                                  label: const Text('واتساب المشرف',
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.bold)),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF25D366),
+                                    foregroundColor: AppColors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(12)),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
                   ),
-                  if (order.projectName != null) ...[
-                    const SizedBox(height: 8),
-                    _InfoRow(label: 'اسم المشروع', value: order.projectName!),
-                  ],
-                  if (order.siteDescription != null) ...[
-                    const SizedBox(height: 8),
+                ],
+                const SizedBox(height: 14),
+
+                // 3. Delivery Location Card
+                _SectionCard(
+                  title: 'موقع التسليم والمشروع',
+                  icon: Icons.location_on_rounded,
+                  children: [
                     _InfoRow(
-                      label: 'تفاصيل العنوان',
-                      value: order.siteDescription!,
+                      label: 'المنطقة',
+                      value: order.siteArea ?? 'غير محدد',
                     ),
-                  ],
-                  if (order.landmarks != null &&
-                      order.landmarks!.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.brand50,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.brand100),
+                    if (order.projectName != null) ...[
+                      const SizedBox(height: 8),
+                      _InfoRow(label: 'اسم المشروع', value: order.projectName!),
+                    ],
+                    if (order.siteDescription != null) ...[
+                      const SizedBox(height: 8),
+                      _InfoRow(
+                        label: 'تفاصيل العنوان',
+                        value: order.siteDescription!,
                       ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.pin_drop_rounded,
-                            size: 20,
-                            color: AppColors.brand700,
+                    ],
+                    if (order.landmarks != null &&
+                        order.landmarks!.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.brand50,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.brand100),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.pin_drop_rounded,
+                              size: 20,
+                              color: AppColors.brand700,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'معالم الموقع البارزة (علامات استدلال):',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.brand700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    order.landmarks!,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.ink900,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if ((order.latitude != null && order.longitude != null) ||
+                        (order.siteArea != null &&
+                            order.siteArea!.isNotEmpty) ||
+                        (order.landmarks != null &&
+                            order.landmarks!.isNotEmpty)) ...[
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 42,
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openMaps(order),
+                          icon: const Icon(Icons.navigation_rounded, size: 18),
+                          label: const Text(
+                            'فتح الموقع والملاحة في خرائط جوجل',
+                            style: TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'معالم الموقع البارزة (علامات استدلال):',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.brand700,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  order.landmarks!,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.ink900,
-                                  ),
-                                ),
-                              ],
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.primary,
+                            side: const BorderSide(color: AppColors.primary),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  if ((order.latitude != null && order.longitude != null) ||
-                      (order.siteArea != null && order.siteArea!.isNotEmpty) ||
-                      (order.landmarks != null &&
-                          order.landmarks!.isNotEmpty)) ...[
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 42,
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () => _openMaps(order),
-                        icon: const Icon(Icons.navigation_rounded, size: 18),
-                        label: const Text(
-                          'فتح الموقع والملاحة في خرائط جوجل',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primary,
-                          side: const BorderSide(color: AppColors.primary),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
-              ),
-              const SizedBox(height: 14),
+                ),
+                const SizedBox(height: 14),
 
-              // 4. Concrete & Shipment Specifications
-              _SectionCard(
-                title: 'مواصفات الشحنة والخرسانة',
-                icon: Icons.layers_rounded,
-                children: [
-                  _InfoRow(label: 'المصنع', value: order.factoryName),
-                  const SizedBox(height: 8),
-                  _InfoRow(
-                    label: 'نوع الخرسانة',
-                    value: order.concreteTypeName,
-                  ),
-                  const SizedBox(height: 8),
-                  _InfoRow(
-                    label: 'الكمية',
-                    value: AppFormat.cubicMetres(order.quantity),
-                  ),
-                  const SizedBox(height: 8),
-                  _InfoRow(
-                    label: 'نوع الإسمنت',
-                    value: order.cementType.arabicLabel,
-                  ),
-                  const SizedBox(height: 8),
-                  _InfoRow(
-                    label: 'مقاس الكري (الحجر)',
-                    value: order.aggregateSize.arabicLabel,
-                  ),
-                  const SizedBox(height: 8),
-                  _InfoRow(
-                    label: 'الإضافات الكيميائية',
-                    value: order.admixture.arabicLabel,
-                  ),
-                  const SizedBox(height: 8),
-                  _InfoRow(
-                    label: 'نوع البلاطة',
-                    value: order.slabType.arabicLabel,
-                  ),
-                  const SizedBox(height: 8),
-                  _InfoRow(
-                    label: 'المضخة',
-                    value: order.needPump ? 'نعم (مطلوبة)' : 'لا',
-                  ),
-                  if (order.needPump && order.floorNumber != null) ...[
+                // 4. Concrete & Shipment Specifications
+                _SectionCard(
+                  title: 'مواصفات الشحنة والخرسانة',
+                  icon: Icons.layers_rounded,
+                  children: [
+                    _InfoRow(label: 'المصنع', value: order.factoryName),
                     const SizedBox(height: 8),
                     _InfoRow(
-                      label: 'رقم الطابق',
-                      value: order.floorNumber!.toString(),
+                      label: 'نوع الخرسانة',
+                      value: order.concreteTypeName,
                     ),
-                  ],
-                  if (order.pouringDate != null) ...[
                     const SizedBox(height: 8),
                     _InfoRow(
-                      label: 'موعد الصب',
-                      value: AppFormat.date(order.pouringDate!),
+                      label: 'الكمية',
+                      value: AppFormat.cubicMetres(order.quantity),
                     ),
+                    const SizedBox(height: 8),
+                    _InfoRow(
+                      label: 'نوع الإسمنت',
+                      value: order.cementType.arabicLabel,
+                    ),
+                    const SizedBox(height: 8),
+                    _InfoRow(
+                      label: 'مقاس الكري (الحجر)',
+                      value: order.aggregateSize.arabicLabel,
+                    ),
+                    const SizedBox(height: 8),
+                    _InfoRow(
+                      label: 'الإضافات الكيميائية',
+                      value: order.admixture.arabicLabel,
+                    ),
+                    const SizedBox(height: 8),
+                    _InfoRow(
+                      label: 'نوع البلاطة',
+                      value: order.slabType.arabicLabel,
+                    ),
+                    const SizedBox(height: 8),
+                    _InfoRow(
+                      label: 'المضخة',
+                      value: order.needPump ? 'نعم (مطلوبة)' : 'لا',
+                    ),
+                    if (order.needPump && order.floorNumber != null) ...[
+                      const SizedBox(height: 8),
+                      _InfoRow(
+                        label: 'رقم الطابق',
+                        value: order.floorNumber!.toString(),
+                      ),
+                    ],
+                    if (order.pouringDate != null) ...[
+                      const SizedBox(height: 8),
+                      _InfoRow(
+                        label: 'موعد الصب',
+                        value: AppFormat.date(order.pouringDate!),
+                      ),
+                    ],
                   ],
-                ],
-              ),
+                ),
 
-              // 4.5 Scheduled Mixer Trips Breakdown
-              ref.watch(tripsByOrderProvider(order.orderId)).when(
-                    loading: () => const SizedBox.shrink(),
-                    error: (_, __) => const SizedBox.shrink(),
-                    data: (trips) {
-                      if (trips.isEmpty) return const SizedBox.shrink();
-                      return Column(
-                        children: [
-                          const SizedBox(height: 14),
-                          _SectionCard(
-                            title: 'رحلات الخلاطات المجدولة للطلب',
-                            icon: Icons.local_shipping_outlined,
-                            children: trips.asMap().entries.map((entry) {
-                              final idx = entry.key;
-                              final trip = entry.value;
-                              final pumpLabel = trip.hasPump
-                                  ? (trip.pumpDriverName != null
-                                      ? 'مضخة: ${trip.pumpDriverName}'
-                                      : 'بمضخة')
-                                  : null;
-                              return Padding(
-                                padding: EdgeInsets.only(
-                                  bottom: idx < trips.length - 1 ? 10 : 0,
-                                ),
-                                child: Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.surfaceAlt,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: AppColors.border),
+                // 4.5 Scheduled Mixer Trips Breakdown
+                ref.watch(tripsByOrderProvider(order.orderId)).when(
+                      loading: () => const SizedBox.shrink(),
+                      error: (error, __) => Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.error_outline_rounded,
+                                size: 18, color: AppColors.error),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'تعذر جلب الرحلات: ${failureMessage(error)}',
+                                style: const TextStyle(
+                                    fontSize: 13, color: AppColors.error),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => ref.invalidate(
+                                  tripsByOrderProvider(order.orderId)),
+                              child: const Text('إعادة المحاولة'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      data: (trips) {
+                        if (trips.isEmpty) return const SizedBox.shrink();
+                        return Column(
+                          children: [
+                            const SizedBox(height: 14),
+                            _SectionCard(
+                              title: 'رحلات الخلاطات المجدولة للطلب',
+                              icon: Icons.local_shipping_outlined,
+                              children: trips.asMap().entries.map((entry) {
+                                final idx = entry.key;
+                                final trip = entry.value;
+                                final pumpLabel = trip.hasPump
+                                    ? (trip.pumpDriverName != null
+                                        ? 'مضخة: ${trip.pumpDriverName}'
+                                        : 'بمضخة')
+                                    : null;
+                                return Padding(
+                                  padding: EdgeInsets.only(
+                                    bottom: idx < trips.length - 1 ? 10 : 0,
                                   ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            'رحلة #${trip.sequence}',
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 14,
-                                              color: AppColors.ink900,
-                                            ),
-                                          ),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 3,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: trip.status ==
-                                                      TripStatus.completed
-                                                  ? AppColors.successBg
-                                                  : AppColors.infoBg,
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                            ),
-                                            child: Text(
-                                              trip.status.arabicLabel,
-                                              style: TextStyle(
-                                                fontSize: 12,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surfaceAlt,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border:
+                                          Border.all(color: AppColors.border),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Text(
+                                              'رحلة #${trip.sequence}',
+                                              style: const TextStyle(
                                                 fontWeight: FontWeight.bold,
+                                                fontSize: 14,
+                                                color: AppColors.ink900,
+                                              ),
+                                            ),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 3,
+                                              ),
+                                              decoration: BoxDecoration(
                                                 color: trip.status ==
                                                         TripStatus.completed
-                                                    ? AppColors.success
-                                                    : AppColors.info,
+                                                    ? AppColors.successBg
+                                                    : AppColors.infoBg,
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                              ),
+                                              child: Text(
+                                                trip.status.arabicLabel,
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: trip.status ==
+                                                          TripStatus.completed
+                                                      ? AppColors.success
+                                                      : AppColors.info,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 6),
+                                        _InfoRow(
+                                          label: 'الكمية',
+                                          value: AppFormat.cubicMetres(
+                                            trip.quantity,
+                                          ),
+                                        ),
+                                        if (trip.truckPlate != null &&
+                                            trip.truckPlate!.isNotEmpty) ...[
+                                          const SizedBox(height: 4),
+                                          _InfoRow(
+                                            label: 'لوحة الخلاطة',
+                                            value: trip.truckPlate!,
+                                          ),
+                                        ],
+                                        if (pumpLabel != null) ...[
+                                          const SizedBox(height: 4),
+                                          _InfoRow(
+                                            label: 'المضخة',
+                                            value: pumpLabel,
+                                          ),
+                                        ],
+                                        if (_nextTripStatus(trip.status)
+                                            case final nextStatus?) ...[
+                                          const SizedBox(height: 10),
+                                          SizedBox(
+                                            width: double.infinity,
+                                            child: OutlinedButton.icon(
+                                              onPressed: _isActionInProgress
+                                                  ? null
+                                                  : () => _advanceTripStatus(
+                                                        trip.tripId,
+                                                        nextStatus,
+                                                      ),
+                                              icon: const Icon(
+                                                Icons
+                                                    .arrow_circle_left_outlined,
+                                                size: 18,
+                                              ),
+                                              label: Text(
+                                                'تحديث الرحلة: ${nextStatus.arabicLabel}',
                                               ),
                                             ),
                                           ),
                                         ],
-                                      ),
-                                      const SizedBox(height: 6),
-                                      _InfoRow(
-                                        label: 'الكمية',
-                                        value: AppFormat.cubicMetres(
-                                          trip.quantity,
-                                        ),
-                                      ),
-                                      if (trip.truckPlate != null &&
-                                          trip.truckPlate!.isNotEmpty) ...[
-                                        const SizedBox(height: 4),
-                                        _InfoRow(
-                                          label: 'لوحة الخلاطة',
-                                          value: trip.truckPlate!,
-                                        ),
                                       ],
-                                      if (pumpLabel != null) ...[
-                                        const SizedBox(height: 4),
-                                        _InfoRow(
-                                          label: 'المضخة',
-                                          value: pumpLabel,
-                                        ),
-                                      ],
-                                      if (_nextTripStatus(trip.status)
-                                          case final nextStatus?) ...[
-                                        const SizedBox(height: 10),
-                                        SizedBox(
-                                          width: double.infinity,
-                                          child: OutlinedButton.icon(
-                                            onPressed: _isActionInProgress
-                                                ? null
-                                                : () => _advanceTripStatus(
-                                                      trip.tripId,
-                                                      nextStatus,
-                                                    ),
-                                            icon: const Icon(
-                                              Icons.arrow_circle_left_outlined,
-                                              size: 18,
-                                            ),
-                                            label: Text(
-                                              'تحديث الرحلة: ${nextStatus.arabicLabel}',
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ],
+                                    ),
                                   ),
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                        ],
-                      );
-                    },
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+
+                // 5. Notes
+                if (order.notes != null && order.notes!.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  _SectionCard(
+                    title: 'ملاحظات إضافية',
+                    icon: Icons.notes_rounded,
+                    children: [
+                      Text(
+                        order.notes!,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: AppColors.ink900,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
                   ),
+                ],
+                const SizedBox(height: 24),
 
-              // 5. Notes
-              if (order.notes != null && order.notes!.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                _SectionCard(
-                  title: 'ملاحظات إضافية',
-                  icon: Icons.notes_rounded,
-                  children: [
-                    Text(
-                      order.notes!,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.ink900,
-                        height: 1.4,
+                // تنبيه مهلة التفريغ الهندسية
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceSoftPink,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.borderError),
+                  ),
+                  child: const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.timer_outlined,
+                          color: AppColors.brand800, size: 20),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'تنبيه هندسي: أقصى مدة انتظار مسموحة في الموقع 45 دقيقة لتفريغ الشحنة. يُمنع منعاً باتاً إضافة الماء داخل الموقع بدون إذن المهندس المسؤول.',
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.brand800,
+                              height: 1.4,
+                              fontWeight: FontWeight.w600),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+                const SizedBox(height: 18),
+
+                // 6. Action Button for Current Status
+                _DeliveryAction(
+                  status: order.status,
+                  isLoading: _isActionInProgress,
+                  onStartDelivery: _startDelivery,
+                  onDeliver: () => _confirmDelivery(order),
+                ),
+                const SizedBox(height: 20),
               ],
-              const SizedBox(height: 24),
-
-              // تنبيه مهلة التفريغ الهندسية
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSoftPink,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.borderError),
-                ),
-                child: const Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.timer_outlined,
-                        color: AppColors.brand800, size: 20),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'تنبيه هندسي: أقصى مدة انتظار مسموحة في الموقع 45 دقيقة لتفريغ الشحنة. يُمنع منعاً باتاً إضافة الماء داخل الموقع بدون إذن المهندس المسؤول.',
-                        style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.brand800,
-                            height: 1.4,
-                            fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-
-              // 6. Action Button for Current Status
-              _DeliveryAction(
-                status: order.status,
-                isLoading: _isActionInProgress,
-                onStartDelivery: _startDelivery,
-                onDeliver: () => _confirmDelivery(order),
-              ),
-              const SizedBox(height: 20),
-            ],
+            ),
           ),
         ),
       ),

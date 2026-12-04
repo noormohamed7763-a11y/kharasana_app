@@ -322,8 +322,21 @@ class OrderDetailsScreen extends ConsumerWidget {
                           ),
                         ),
                         error: (error, _) => Center(
-                          child: Text(
-                            'تعذر جلب الرحلات: ${failureMessage(error)}',
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'تعذر جلب الرحلات: ${failureMessage(error)}',
+                                textAlign: TextAlign.center,
+                              ),
+                              TextButton.icon(
+                                onPressed: () => ref.invalidate(
+                                    tripsByOrderProvider(order.orderId)),
+                                icon:
+                                    const Icon(Icons.refresh_rounded, size: 16),
+                                label: const Text('إعادة المحاولة'),
+                              ),
+                            ],
                           ),
                         ),
                         data: (trips) {
@@ -908,9 +921,15 @@ Future<void> _callNumber(String phone) async {
 }
 
 Future<void> _openWhatsApp(String phone) async {
-  final cleaned = phone.replaceAll(RegExp(r'[^0-9]'), '');
-  final intl = cleaned.startsWith('967') ? cleaned : '967$cleaned';
-  final uri = Uri.parse('https://wa.me/$intl');
+  var cleaned = phone.replaceAll(RegExp(r'[^0-9]'), '');
+  if (cleaned.startsWith('00967')) {
+    cleaned = cleaned.substring(2);
+  } else if (cleaned.startsWith('0')) {
+    cleaned = '967${cleaned.substring(1)}';
+  } else if (!cleaned.startsWith('967')) {
+    cleaned = '967$cleaned';
+  }
+  final uri = Uri.parse('https://wa.me/$cleaned');
   if (await canLaunchUrl(uri)) {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
