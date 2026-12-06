@@ -49,6 +49,9 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
   final _lngCtrl = TextEditingController();
   final _floorCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
+  final _customConcreteNameCtrl = TextEditingController();
+  final _customStrengthCtrl = TextEditingController();
+  final _customDescCtrl = TextEditingController();
 
   DateTime? _selectedDate;
   bool _isSubmitting = false;
@@ -85,6 +88,9 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
     _lngCtrl.dispose();
     _floorCtrl.dispose();
     _notesCtrl.dispose();
+    _customConcreteNameCtrl.dispose();
+    _customStrengthCtrl.dispose();
+    _customDescCtrl.dispose();
     super.dispose();
   }
 
@@ -153,7 +159,17 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
       );
       return;
     }
-    if (draft.concreteTypeId == null) {
+    if (draft.isCustomConcreteType) {
+      if (draft.customConcreteDescription == null ||
+          draft.customConcreteDescription!.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('يرجى كتابة مواصفات نوع الخرسانة المخصص المطلوب'),
+          ),
+        );
+        return;
+      }
+    } else if (draft.concreteTypeId == null) {
       // رسالة دقيقة: «اختر النوع» طريق مسدود إن كان المصنع لا يوفّر أنواعاً.
       final types = ref
           .read(concreteTypesByFactoryProvider(draft.factoryId!))
@@ -162,8 +178,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
         SnackBar(
           content: Text(
             types != null && types.isEmpty
-                ? 'هذا المصنع لا يوفّر أنواع خرسانة حالياً، يرجى اختيار مصنع آخر'
-                : 'يرجى اختيار نوع الخرسانة',
+                ? 'هذا المصنع لا يوفّر أنواعاً جاهزة حالياً، يمكنك طلب نوع مخصص أو اختيار مصنع آخر'
+                : 'يرجى اختيار نوع الخرسانة أو تفعيل خيار نوع خرسانة مخصص',
           ),
         ),
       );
@@ -211,7 +227,11 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
             builder: (_) => OrderSuccessScreen(
               orderId: orderId,
               factoryName: draft.factoryName ?? 'المصنع',
-              concreteTypeName: draft.concreteTypeName ?? 'خرسانة جاهزة',
+              concreteTypeName: draft.isCustomConcreteType
+                  ? (draft.customConcreteName?.trim().isNotEmpty == true
+                      ? draft.customConcreteName!
+                      : 'نوع خرسانة مخصص (بانتظار التسعير)')
+                  : (draft.concreteTypeName ?? 'خرسانة جاهزة'),
               pouringDate: draft.pouringDate,
             ),
           ),
@@ -465,73 +485,160 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // نوع الخرسانة — الأنواع التابعة للمصنع المختار فقط
+                  // نوع الخرسانة — الأنواع التابعة للمصنع المختار فقط أو طلب نوع مخصص
                   const _FormLabel('نوع الخرسانة'),
-                  SizedBox(
-                    height: 56,
-                    child: draft.factoryId == null
-                        ? const _InlineNotice(
-                            icon: Icons.info_outline_rounded,
-                            text: 'اختر المصنع أولاً',
-                          )
-                        : ref
-                            .watch(concreteTypesByFactoryProvider(
-                                draft.factoryId!))
-                            .when(
-                              loading: () => const Center(
-                                  child: LinearProgressIndicator()),
-                              error: (error, __) => _ErrorRetryButton(
-                                onRetry: () => ref.refresh(
-                                    concreteTypesByFactoryProvider(
-                                        draft.factoryId!)),
-                              ),
-                              data: (types) {
-                                if (types.isEmpty) {
-                                  return const _InlineNotice(
-                                    icon: Icons
-                                        .production_quantity_limits_rounded,
-                                    text: 'لا توجد أنواع حالياً.',
-                                    isError: true,
-                                  );
-                                }
-                                final selectedId = types.any((t) =>
-                                        t.concreteTypeId ==
-                                        draft.concreteTypeId)
-                                    ? draft.concreteTypeId
-                                    : null;
-
-                                return _CustomDropdown<int>(
-                                  hint: 'اختر النوع...',
-                                  value: selectedId,
-                                  items: types
-                                      .map((t) => DropdownMenuItem(
-                                            value: t.concreteTypeId,
-                                            child: Text(
-                                              SanaaConcreteGuide
-                                                  .formatConcreteDisplayName(
-                                                      t.name, t.strength),
-                                              style:
-                                                  const TextStyle(fontSize: 13),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ))
-                                      .toList(),
-                                  onChanged: (val) {
-                                    if (val == null) return;
-                                    final selectedType = types.firstWhere(
-                                        (t) => t.concreteTypeId == val);
-                                    controller.selectConcreteType(
-                                      concreteTypeId:
-                                          selectedType.concreteTypeId,
-                                      name: selectedType.name,
-                                      unitPrice: selectedType.unitPrice,
+                  if (!draft.isCustomConcreteType)
+                    SizedBox(
+                      height: 56,
+                      child: draft.factoryId == null
+                          ? const _InlineNotice(
+                              icon: Icons.info_outline_rounded,
+                              text: 'اختر المصنع أولاً',
+                            )
+                          : ref
+                              .watch(concreteTypesByFactoryProvider(
+                                  draft.factoryId!))
+                              .when(
+                                loading: () => const Center(
+                                    child: LinearProgressIndicator()),
+                                error: (error, __) => _ErrorRetryButton(
+                                  onRetry: () => ref.refresh(
+                                      concreteTypesByFactoryProvider(
+                                          draft.factoryId!)),
+                                ),
+                                data: (types) {
+                                  if (types.isEmpty) {
+                                    return const _InlineNotice(
+                                      icon: Icons
+                                          .production_quantity_limits_rounded,
+                                      text:
+                                          'لا توجد أنواع جاهزة حالياً — يمكنك طلب نوع مخصص أدناه.',
+                                      isError: true,
                                     );
-                                  },
-                                );
-                              },
+                                  }
+                                  final selectedId = types.any((t) =>
+                                          t.concreteTypeId ==
+                                          draft.concreteTypeId)
+                                      ? draft.concreteTypeId
+                                      : null;
+
+                                  return _CustomDropdown<int>(
+                                    hint: 'اختر النوع...',
+                                    value: selectedId,
+                                    items: types
+                                        .map((t) => DropdownMenuItem(
+                                              value: t.concreteTypeId,
+                                              child: Text(
+                                                SanaaConcreteGuide
+                                                    .formatConcreteDisplayName(
+                                                        t.name, t.strength),
+                                                style: const TextStyle(
+                                                    fontSize: 13),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ))
+                                        .toList(),
+                                    onChanged: (val) {
+                                      if (val == null) return;
+                                      final selectedType = types.firstWhere(
+                                          (t) => t.concreteTypeId == val);
+                                      controller.selectConcreteType(
+                                        concreteTypeId:
+                                            selectedType.concreteTypeId,
+                                        name: selectedType.name,
+                                        unitPrice: selectedType.unitPrice,
+                                      );
+                                    },
+                                  );
+                                },
+                              ),
+                    ),
+                  if (draft.factoryId != null) ...[
+                    const SizedBox(height: 8),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      activeColor: AppColors.brand800,
+                      title: const Text(
+                        'لم تجد النوع المطلوب؟ اطلب نوع خرسانة مخصص',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.brand800,
+                        ),
+                      ),
+                      subtitle: const Text(
+                        'سيقوم المصنع بمراجعة المواصفات والرد عليك بعرض سعر للموافقة.',
+                        style: TextStyle(fontSize: 11, color: AppColors.ink500),
+                      ),
+                      value: draft.isCustomConcreteType,
+                      onChanged: (checked) =>
+                          controller.toggleCustomConcreteType(checked ?? false),
+                    ),
+                  ],
+                  if (draft.isCustomConcreteType) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.warningBg,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.warning),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextField(
+                            controller: _customConcreteNameCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'اسم النوع المخصص (اختياري)',
+                              hintText: 'مثال: خرسانة عالية المقاومة',
+                              filled: true,
+                              fillColor: AppColors.white,
                             ),
-                  ),
+                            onChanged: (v) => controller.updateDraft(
+                              (d) => d.copyWith(customConcreteName: v.trim()),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _customStrengthCtrl,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              ArabicNumberInputFormatter(),
+                            ],
+                            decoration: const InputDecoration(
+                              labelText: 'درجة المقاومة MPa (اختياري)',
+                              hintText: 'مثال: 45',
+                              filled: true,
+                              fillColor: AppColors.white,
+                            ),
+                            onChanged: (v) => controller.updateDraft(
+                              (d) => d.copyWith(customStrength: v.trim()),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _customDescCtrl,
+                            maxLines: 3,
+                            decoration: const InputDecoration(
+                              labelText: 'مواصفات النوع المخصص المطلوب *',
+                              hintText:
+                                  'اشرح المواصفة المطلوبة بدقة ليتمكن المصنع من التسعير...',
+                              filled: true,
+                              fillColor: AppColors.white,
+                            ),
+                            onChanged: (v) => controller.updateDraft(
+                              (d) => d.copyWith(
+                                  customConcreteDescription: v.trim()),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
 
                   const SizedBox(height: 14),
 

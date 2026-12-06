@@ -139,6 +139,61 @@ class OrdersRemoteDataSource {
     }
   }
 
+  Future<void> markQuoteViewed(int orderId) async {
+    final path = ApiEndpoints.orderQuoteViewed(orderId);
+    await _dio.post(path);
+  }
+
+  Future<void> approveQuote(
+    int orderId, {
+    required int quoteVersion,
+    required double expectedUnitPrice,
+    String? idempotencyKey,
+  }) async {
+    final path = ApiEndpoints.orderQuoteApprove(orderId);
+    final response = await _dio.post(
+      path,
+      data: {
+        'quoteVersion': quoteVersion,
+        'expectedUnitPrice': expectedUnitPrice,
+      },
+      options: idempotencyKey != null
+          ? Options(
+              headers: {'Idempotency-Key': idempotencyKey},
+              extra: {'idempotencyKey': idempotencyKey},
+            )
+          : null,
+    );
+    if (response.data is Map<String, dynamic>) {
+      final apiResponse = ApiResponse<dynamic>.fromJson(
+        response.data as Map<String, dynamic>,
+        (json) => json,
+      );
+      if (!apiResponse.success) {
+        throw apiFailure(apiResponse, path);
+      }
+    }
+  }
+
+  Future<void> rejectQuote(int orderId, {String? reason}) async {
+    final path = ApiEndpoints.orderQuoteReject(orderId);
+    final response = await _dio.post(
+      path,
+      data: {
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      },
+    );
+    if (response.data is Map<String, dynamic>) {
+      final apiResponse = ApiResponse<dynamic>.fromJson(
+        response.data as Map<String, dynamic>,
+        (json) => json,
+      );
+      if (!apiResponse.success) {
+        throw apiFailure(apiResponse, path);
+      }
+    }
+  }
+
   Future<String> uploadPaymentReceipt(int orderId, String filePath) async {
     final path = ApiEndpoints.paymentReceipt(orderId);
     final fileName = filePath.split(RegExp(r'[/\\]')).last;

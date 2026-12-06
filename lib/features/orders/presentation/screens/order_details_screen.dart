@@ -125,6 +125,63 @@ class OrderDetailsScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.md),
                   OrderTimelineWidget(currentStatus: order.status),
                   const SizedBox(height: AppSpacing.md),
+                  if (order.status == OrderStatus.awaitingClientApproval &&
+                      sessionUser?.role?.toLowerCase() == 'client') ...[
+                    _FactoryQuoteApprovalCard(order: order),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                  if (order.isCustomConcreteType &&
+                      order.status == OrderStatus.awaitingFactoryQuote) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: AppColors.warningBg,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        border: Border.all(color: AppColors.warning),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.request_quote_outlined,
+                            color: AppColors.warning,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              'طلب خرسانة مخصص — بانتظار فحص التوفر وتحديد السعر من المصنع.',
+                              style: AppTextStyles.bodySmall.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (order.rejectionReason != null &&
+                      order.rejectionReason!.trim().isNotEmpty &&
+                      (order.status == OrderStatus.rejected ||
+                          order.status == OrderStatus.clientRejectedQuote)) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: AppColors.errorBg,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        border: Border.all(color: AppColors.borderError),
+                      ),
+                      child: Text(
+                        'سبب الرفض: ${order.rejectionReason}',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.error,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
@@ -989,5 +1046,229 @@ Future<void> _openInMaps(OrderDetailsDto order) async {
   );
   if (await canLaunchUrl(uri)) {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+}
+
+class _FactoryQuoteApprovalCard extends ConsumerStatefulWidget {
+  const _FactoryQuoteApprovalCard({required this.order});
+  final OrderDetailsDto order;
+
+  @override
+  ConsumerState<_FactoryQuoteApprovalCard> createState() =>
+      _FactoryQuoteApprovalCardState();
+}
+
+class _FactoryQuoteApprovalCardState
+    extends ConsumerState<_FactoryQuoteApprovalCard> {
+  bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // تسجيل إيصال قراءة عرض السعر (لا يعني الموافقة)
+    if (widget.order.quoteViewedAt == null) {
+      Future.microtask(() {
+        if (!mounted) return;
+        ref
+            .read(ordersRepositoryProvider)
+            .markQuoteViewed(widget.order.orderId);
+      });
+    }
+  }
+
+  Future<void> _handleApprove() async {
+    final order = widget.order;
+    final unitPrice = order.unitPrice ?? 0;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('تأكيد الموافقة على السعر'),
+        content: Text(
+          'هل توافق على سعر المتر (${AppFormat.pricePerCubicMetre(unitPrice)}) '
+          'والإجمالي (${AppFormat.money(order.netAmount ?? order.totalPrice ?? 0)}) '
+          'لاعتماد الطلب #${order.orderNumber}؟',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('تراجع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('نعم، أوافق على السعر'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _submitting = true);
+    final idempotencyKey =
+        'approve-quote-${order.orderId}-v${order.quoteVersion}';
+    final result = await ref.read(ordersRepositoryProvider).approveQuote(
+          order.orderId,
+          quoteVersion: order.quoteVersion,
+          expectedUnitPrice: unitPrice,
+          idempotencyKey: idempotencyKey,
+        );
+    if (!mounted) return;
+    setState(() => _submitting = false);
+
+    switch (result) {
+      case Success():
+        ref.invalidate(orderDetailsProvider(order.orderId));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تمت الموافقة على السعر واعتماد الطلب بنجاح.'),
+          ),
+        );
+      case Error(:final failure):
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(failure.messageAr)),
+        );
+    }
+  }
+
+  Future<void> _handleReject() async {
+    final reasonController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('رفض عرض السعر'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'سيتم إغلاق الطلب لديك؛ ويمكن للمصنع إعادة فتحه بعرض سعر جديد في حال الاتفاق لاحقاً.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: reasonController,
+              decoration: const InputDecoration(
+                labelText: 'سبب الرفض (اختياري)',
+                hintText: 'مثال: السعر مرتفع',
+              ),
+              maxLines: 2,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('تراجع'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('تأكيد الرفض'),
+          ),
+        ],
+      ),
+    );
+    final reason = reasonController.text.trim();
+    reasonController.dispose();
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _submitting = true);
+    final result = await ref.read(ordersRepositoryProvider).rejectQuote(
+          widget.order.orderId,
+          reason: reason.isEmpty ? null : reason,
+        );
+    if (!mounted) return;
+    setState(() => _submitting = false);
+
+    switch (result) {
+      case Success():
+        ref.invalidate(orderDetailsProvider(widget.order.orderId));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تم رفض عرض السعر وإغلاق الطلب.'),
+          ),
+        );
+      case Error(:final failure):
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(failure.messageAr)),
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final order = widget.order;
+    final unitPrice = order.unitPrice ?? 0;
+    final total = order.netAmount ?? order.totalPrice ?? 0;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.infoBg,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.info, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.price_check_rounded, color: AppColors.info),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  'عرض سعر من المصنع (إصدار #${order.quoteVersion})',
+                  style: AppTextStyles.h3.copyWith(color: AppColors.info),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'سعر المتر: ${AppFormat.pricePerCubicMetre(unitPrice)} — الإجمالي: ${AppFormat.money(total)}',
+            style: AppTextStyles.bodyMedium.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          if (order.quoteExpiresAt != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              'صالح حتى: ${AppFormat.date(order.quoteExpiresAt!)} ${AppFormat.time(order.quoteExpiresAt!)}',
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+          if (order.quoteTerms != null &&
+              order.quoteTerms!.trim().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              'الشروط والملاحظات: ${order.quoteTerms}',
+              style: AppTextStyles.bodySmall,
+            ),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _submitting ? null : _handleApprove,
+                  icon: const Icon(Icons.check_circle_outline_rounded),
+                  label: const Text('موافقة على السعر'),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              OutlinedButton.icon(
+                onPressed: _submitting ? null : _handleReject,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.error,
+                  side: const BorderSide(color: AppColors.error),
+                ),
+                icon: const Icon(Icons.close_rounded),
+                label: const Text('رفض السعر'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }

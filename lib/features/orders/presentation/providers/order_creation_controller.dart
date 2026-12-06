@@ -117,7 +117,21 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
       concreteTypeId: concreteTypeId,
       concreteTypeName: name,
       concreteUnitPrice: unitPrice,
+      clearCustomConcrete: true,
     );
+  }
+
+  void toggleCustomConcreteType(bool enabled) {
+    if (enabled) {
+      state = state.copyWith(
+        clearConcreteType: true,
+        isCustomConcreteType: true,
+      );
+    } else {
+      state = state.copyWith(
+        clearCustomConcrete: true,
+      );
+    }
   }
 
   Future<OrderSubmissionState> submit() async {
@@ -135,7 +149,15 @@ class OrderCreationController extends StateNotifier<OrderDraft> {
     final dto = CreateOrderDto(
       clientId: clientId,
       factoryId: state.factoryId!,
-      concreteTypeId: state.concreteTypeId!,
+      concreteTypeId: state.isCustomConcreteType ? 0 : state.concreteTypeId!,
+      isCustomConcreteType: state.isCustomConcreteType,
+      customConcreteName:
+          state.isCustomConcreteType ? state.customConcreteName : null,
+      customStrength: state.isCustomConcreteType
+          ? int.tryParse(state.customStrength?.trim() ?? '')
+          : null,
+      customConcreteDescription:
+          state.isCustomConcreteType ? state.customConcreteDescription : null,
       projectName: state.projectName,
       projectOwnerName: state.projectOwnerName,
       siteArea: state.siteArea,

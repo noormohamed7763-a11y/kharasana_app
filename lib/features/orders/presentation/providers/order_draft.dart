@@ -7,6 +7,10 @@ class OrderDraft {
   final int? concreteTypeId;
   final String? concreteTypeName;
   final double? concreteUnitPrice;
+  final bool isCustomConcreteType;
+  final String? customConcreteName;
+  final String? customStrength;
+  final String? customConcreteDescription;
   final String? projectName;
   final String? projectOwnerName;
   final String? siteArea;
@@ -35,6 +39,10 @@ class OrderDraft {
     this.concreteTypeId,
     this.concreteTypeName,
     this.concreteUnitPrice,
+    this.isCustomConcreteType = false,
+    this.customConcreteName,
+    this.customStrength,
+    this.customConcreteDescription,
     this.projectName,
     this.projectOwnerName,
     this.siteArea,
@@ -69,6 +77,11 @@ class OrderDraft {
     String? concreteTypeName,
     double? concreteUnitPrice,
     bool clearConcreteType = false,
+    bool? isCustomConcreteType,
+    String? customConcreteName,
+    String? customStrength,
+    String? customConcreteDescription,
+    bool clearCustomConcrete = false,
     String? projectName,
     String? projectOwnerName,
     String? siteArea,
@@ -105,6 +118,17 @@ class OrderDraft {
       concreteUnitPrice: clearConcreteType
           ? null
           : (concreteUnitPrice ?? this.concreteUnitPrice),
+      isCustomConcreteType: clearCustomConcrete
+          ? false
+          : (isCustomConcreteType ?? this.isCustomConcreteType),
+      customConcreteName: clearCustomConcrete
+          ? null
+          : (customConcreteName ?? this.customConcreteName),
+      customStrength:
+          clearCustomConcrete ? null : (customStrength ?? this.customStrength),
+      customConcreteDescription: clearCustomConcrete
+          ? null
+          : (customConcreteDescription ?? this.customConcreteDescription),
       projectName: projectName ?? this.projectName,
       projectOwnerName: projectOwnerName ?? this.projectOwnerName,
       siteArea: siteArea ?? this.siteArea,
@@ -130,7 +154,12 @@ class OrderDraft {
     );
   }
 
-  bool get isFactoryAndTypeValid => factoryId != null && concreteTypeId != null;
+  bool get isFactoryAndTypeValid =>
+      factoryId != null &&
+      (isCustomConcreteType
+          ? (customConcreteDescription != null &&
+              customConcreteDescription!.trim().isNotEmpty)
+          : concreteTypeId != null);
   bool get isSiteAndTechnicalValid =>
       quantity != null && quantity! > 0 && (!needPump || floorNumber != null);
   bool get isReadyToSubmit => isFactoryAndTypeValid && isSiteAndTechnicalValid;
@@ -141,6 +170,10 @@ class OrderDraft {
         'concreteTypeId': concreteTypeId,
         'concreteTypeName': concreteTypeName,
         'concreteUnitPrice': concreteUnitPrice,
+        'isCustomConcreteType': isCustomConcreteType,
+        'customConcreteName': customConcreteName,
+        'customStrength': customStrength,
+        'customConcreteDescription': customConcreteDescription,
         'projectName': projectName,
         'projectOwnerName': projectOwnerName,
         'siteArea': siteArea,
@@ -170,6 +203,10 @@ class OrderDraft {
         concreteTypeId: json['concreteTypeId'],
         concreteTypeName: json['concreteTypeName'],
         concreteUnitPrice: json['concreteUnitPrice']?.toDouble(),
+        isCustomConcreteType: json['isCustomConcreteType'] ?? false,
+        customConcreteName: json['customConcreteName'],
+        customStrength: json['customStrength'],
+        customConcreteDescription: json['customConcreteDescription'],
         projectName: json['projectName'],
         projectOwnerName: json['projectOwnerName'],
         siteArea: json['siteArea'],

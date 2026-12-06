@@ -101,6 +101,23 @@ class _FakeRepo implements OrdersRepository {
     String? idempotencyKey,
   }) =>
       throw UnimplementedError();
+
+  @override
+  Future<Result<void>> markQuoteViewed(int orderId) async =>
+      const Success(null);
+
+  @override
+  Future<Result<void>> approveQuote(
+    int orderId, {
+    required int quoteVersion,
+    required double expectedUnitPrice,
+    String? idempotencyKey,
+  }) async =>
+      const Success(null);
+
+  @override
+  Future<Result<void>> rejectQuote(int orderId, {String? reason}) async =>
+      const Success(null);
 }
 
 void main() {

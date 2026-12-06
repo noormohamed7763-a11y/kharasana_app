@@ -25,6 +25,9 @@ class ApiEndpoints {
   static String startDelivery(int id) => '/Orders/$id/start-delivery';
   static String deliverOrder(int id) => '/Orders/$id/deliver';
   static String cancelOrder(int id) => '/Orders/$id/cancel';
+  static String orderQuoteViewed(int id) => '/Orders/$id/quote/viewed';
+  static String orderQuoteApprove(int id) => '/Orders/$id/quote/approve';
+  static String orderQuoteReject(int id) => '/Orders/$id/quote/reject';
   static String paymentReceipt(int orderId) =>
       '/Orders/$orderId/payments/receipt';
 

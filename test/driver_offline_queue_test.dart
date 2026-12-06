@@ -89,6 +89,23 @@ class _FakeDriverOrdersRepo implements OrdersRepository {
   Future<Result<void>> addPayment(int orderId, AddPaymentDto dto,
           {String? idempotencyKey}) =>
       throw UnimplementedError();
+
+  @override
+  Future<Result<void>> markQuoteViewed(int orderId) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<void>> approveQuote(
+    int orderId, {
+    required int quoteVersion,
+    required double expectedUnitPrice,
+    String? idempotencyKey,
+  }) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<void>> rejectQuote(int orderId, {String? reason}) =>
+      throw UnimplementedError();
 }
 
 class _FakeTripsRepo implements TripsRepository {

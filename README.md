@@ -46,7 +46,15 @@ flowchart TB
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Pending : POST /Orders (العميل)
+    [*] --> Pending : POST /Orders (طلب عادي)
+    [*] --> AwaitingFactoryQuote : POST /Orders (طلب مخصص Custom Concrete)
+    AwaitingFactoryQuote --> AwaitingClientApproval : عرض سعر المصنع (السعر + الصلاحية)
+    AwaitingFactoryQuote --> Rejected : رفض المصنع مع سبب إلزامي
+    AwaitingClientApproval --> Approved : POST /Orders/{id}/quote/approve (موافقة العميل الصريحة)
+    AwaitingClientApproval --> ClientRejectedQuote : POST /Orders/{id}/quote/reject (يُغلق لدى العميل)
+    AwaitingClientApproval --> QuoteExpired : انتهاء صلاحية العرض
+    ClientRejectedQuote --> AwaitingClientApproval : إعادة فتح من المصنع بعرض سعر جديد
+    QuoteExpired --> AwaitingClientApproval : إعادة فتح من المصنع بعرض سعر جديد
     Pending --> Approved : اعتماد المصنع
     Pending --> Rejected : رفض المصنع
     Pending --> Cancelled : PUT /Orders/{id}/cancel
@@ -110,7 +118,7 @@ flutter build apk --release --split-per-abi --dart-define=APP_ENV=prod --dart-de
 - **البادئة:** `API_BASE_URL` (ينتهي بـ `/api/v1`).
 - **المصادقة:** `/Auth/register`, `/Auth/login`, `/Auth/refresh-token`, `/Auth/revoke-token` (مع حفظ التوكن في `FlutterSecureStorage` وتجديد تلقائي عند `401`).
 - **المصانع والأنواع والمفضلة:** `/Factories`, `/Factories/{id}`, `/Favorites/factories`, `/Favorites/factories/{id}`, `/ConcreteTypes`.
-- **الطلبات والدفعات وكشف الحساب:** `/Orders` (`GET` مرقّم / `POST` مع `Idempotency-Key`), `/Orders/{id}`, `/Orders/{id}/start-delivery`, `/Orders/{id}/deliver`, `/Orders/{id}/cancel`, `/Orders/{id}/payments` (مع `Idempotency-Key`), `/Orders/{id}/payments/receipt`, `/Orders/customers/{userId}/statement`.
+- **الطلبات والدفعات وكشف الحساب:** `/Orders` (`GET` مرقّم / `POST` مع `Idempotency-Key` ويدعم `isCustomConcreteType`), `/Orders/{id}`, `/Orders/{id}/quote/viewed`, `/Orders/{id}/quote/approve` (مع `Idempotency-Key`), `/Orders/{id}/quote/reject`, `/Orders/{id}/start-delivery`, `/Orders/{id}/deliver`, `/Orders/{id}/cancel`, `/Orders/{id}/payments` (مع `Idempotency-Key`), `/Orders/{id}/payments/receipt`, `/Orders/customers/{userId}/statement`.
 - **الرحلات والمستخدم:** `/Trips/orders/{orderId}`, `/Trips/orders/{orderId}/trips[/batch]`, `/Trips/{tripId}/status`, `/Trips/{tripId}`, `/Users/{id}`, `/Users/me`, `/Users/me/fcm-token`, `/Users/{id}/driver-status`.
 - **SignalR:** `Uri.parse(apiBaseUrl).resolve('/trackingHub')` مع `?access_token=<jwt>`؛ يستدعي `UpdateDriverLocation` / `JoinOrderTracking` / `LeaveOrderTracking` ويستقبل `ReceiveLocationUpdate`.
 - لا يستدعي التطبيق نقاط `FinanceController` (مخصّصة للوحة الويب فقط).

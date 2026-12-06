@@ -31,6 +31,20 @@ abstract class OrdersRepository {
   /// العميل يُلغي طلباً ما زال قيد الانتظار قبل اعتماده من المصنع
   Future<Result<void>> cancelOrder(int orderId);
 
+  /// تسجيل اطلاع العميل على عرض سعر الخرسانة المخصصة (إيصال قراءة فقط)
+  Future<Result<void>> markQuoteViewed(int orderId);
+
+  /// الموافقة الصريحة للعميل على عرض سعر المصنع (مع قفل السعر QuoteVersion + ExpectedUnitPrice)
+  Future<Result<void>> approveQuote(
+    int orderId, {
+    required int quoteVersion,
+    required double expectedUnitPrice,
+    String? idempotencyKey,
+  });
+
+  /// رفض العميل لعرض السعر (يُغلق الطلب لديه مع إمكانية إعادة فتحه من المصنع بعرض جديد)
+  Future<Result<void>> rejectQuote(int orderId, {String? reason});
+
   /// يسترجع كشف حساب العميل
   Future<Result<ClientStatementDto>> getClientStatement(int userId);
 

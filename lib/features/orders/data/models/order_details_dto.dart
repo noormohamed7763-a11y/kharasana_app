@@ -106,6 +106,17 @@ class OrderDetailsDto {
   final int concreteTypeId;
   final String concreteTypeName;
   final int concreteStrength;
+  final bool isCustomConcreteType;
+  final String? customConcreteDescription;
+  final int quoteVersion;
+  final DateTime? quotedAt;
+  final DateTime? quoteExpiresAt;
+  final String? quoteTerms;
+  final DateTime? quoteViewedAt;
+  final DateTime? clientApprovedAt;
+  final String? rejectionCategory;
+  final String? rejectionReason;
+  final int? suggestedConcreteTypeId;
   final String? projectName;
   final String? projectOwnerName;
   final String? siteArea;
@@ -159,6 +170,17 @@ class OrderDetailsDto {
     required this.concreteTypeId,
     required this.concreteTypeName,
     this.concreteStrength = 0,
+    this.isCustomConcreteType = false,
+    this.customConcreteDescription,
+    this.quoteVersion = 0,
+    this.quotedAt,
+    this.quoteExpiresAt,
+    this.quoteTerms,
+    this.quoteViewedAt,
+    this.clientApprovedAt,
+    this.rejectionCategory,
+    this.rejectionReason,
+    this.suggestedConcreteTypeId,
     this.projectName,
     this.projectOwnerName,
     this.siteArea,
@@ -230,6 +252,17 @@ class OrderDetailsDto {
       concreteTypeId: concreteTypeId,
       concreteTypeName: concreteTypeName,
       concreteStrength: concreteStrength,
+      isCustomConcreteType: isCustomConcreteType,
+      customConcreteDescription: customConcreteDescription,
+      quoteVersion: quoteVersion,
+      quotedAt: quotedAt,
+      quoteExpiresAt: quoteExpiresAt,
+      quoteTerms: quoteTerms,
+      quoteViewedAt: quoteViewedAt,
+      clientApprovedAt: clientApprovedAt,
+      rejectionCategory: rejectionCategory,
+      rejectionReason: rejectionReason,
+      suggestedConcreteTypeId: suggestedConcreteTypeId,
       projectName: projectName,
       projectOwnerName: projectOwnerName,
       siteArea: siteArea,
@@ -288,9 +321,28 @@ class OrderDetailsDto {
       factoryId: json['factoryId'] as int,
       factoryName: json['factoryName'] as String,
       factoryPhone: json['factoryPhone'] as String?,
-      concreteTypeId: json['concreteTypeId'] as int,
-      concreteTypeName: json['concreteTypeName'] as String,
+      concreteTypeId: json['concreteTypeId'] as int? ?? 0,
+      concreteTypeName: json['concreteTypeName'] as String? ?? '',
       concreteStrength: json['concreteStrength'] as int? ?? 0,
+      isCustomConcreteType: json['isCustomConcreteType'] as bool? ?? false,
+      customConcreteDescription: json['customConcreteDescription'] as String?,
+      quoteVersion: json['quoteVersion'] as int? ?? 0,
+      quotedAt: json['quotedAt'] != null
+          ? DateTime.tryParse(json['quotedAt'] as String)
+          : null,
+      quoteExpiresAt: json['quoteExpiresAt'] != null
+          ? DateTime.tryParse(json['quoteExpiresAt'] as String)
+          : null,
+      quoteTerms: json['quoteTerms'] as String?,
+      quoteViewedAt: json['quoteViewedAt'] != null
+          ? DateTime.tryParse(json['quoteViewedAt'] as String)
+          : null,
+      clientApprovedAt: json['clientApprovedAt'] != null
+          ? DateTime.tryParse(json['clientApprovedAt'] as String)
+          : null,
+      rejectionCategory: json['rejectionCategory']?.toString(),
+      rejectionReason: json['rejectionReason'] as String?,
+      suggestedConcreteTypeId: json['suggestedConcreteTypeId'] as int?,
       projectName: json['projectName'] as String?,
       projectOwnerName: json['projectOwnerName'] as String?,
       siteArea: json['siteArea'] as String?,
@@ -359,6 +411,22 @@ class OrderDetailsDto {
       'concreteTypeId': concreteTypeId,
       'concreteTypeName': concreteTypeName,
       'concreteStrength': concreteStrength,
+      'isCustomConcreteType': isCustomConcreteType,
+      if (customConcreteDescription != null)
+        'customConcreteDescription': customConcreteDescription,
+      'quoteVersion': quoteVersion,
+      if (quotedAt != null) 'quotedAt': quotedAt!.toIso8601String(),
+      if (quoteExpiresAt != null)
+        'quoteExpiresAt': quoteExpiresAt!.toIso8601String(),
+      if (quoteTerms != null) 'quoteTerms': quoteTerms,
+      if (quoteViewedAt != null)
+        'quoteViewedAt': quoteViewedAt!.toIso8601String(),
+      if (clientApprovedAt != null)
+        'clientApprovedAt': clientApprovedAt!.toIso8601String(),
+      if (rejectionCategory != null) 'rejectionCategory': rejectionCategory,
+      if (rejectionReason != null) 'rejectionReason': rejectionReason,
+      if (suggestedConcreteTypeId != null)
+        'suggestedConcreteTypeId': suggestedConcreteTypeId,
       'projectName': projectName,
       'projectOwnerName': projectOwnerName,
       'siteArea': siteArea,

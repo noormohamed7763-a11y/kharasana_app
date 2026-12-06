@@ -239,6 +239,80 @@ class OrdersRepositoryImpl implements OrdersRepository {
   }
 
   @override
+  Future<Result<void>> markQuoteViewed(int orderId) async {
+    try {
+      await _remote.markQuoteViewed(orderId);
+      return const Success(null);
+    } on DioException catch (e) {
+      return Error(mapDioError(e));
+    } on Failure catch (f) {
+      return Error(f);
+    } catch (_) {
+      return const Error(UnknownFailure());
+    }
+  }
+
+  @override
+  Future<Result<void>> approveQuote(
+    int orderId, {
+    required int quoteVersion,
+    required double expectedUnitPrice,
+    String? idempotencyKey,
+  }) async {
+    final userId = await _readCacheUserId();
+    try {
+      await _remote.approveQuote(
+        orderId,
+        quoteVersion: quoteVersion,
+        expectedUnitPrice: expectedUnitPrice,
+        idempotencyKey: idempotencyKey,
+      );
+      if (userId != null) {
+        await _local.invalidateOrderDetails(userId, orderId);
+        await _local.invalidateOrders(userId);
+      }
+      return const Success(null);
+    } on DioException catch (e) {
+      return Error(mapDioError(e));
+    } on Failure catch (f) {
+      return Error(f);
+    } catch (e, st) {
+      AppLogger.error(
+        'OrdersRepository',
+        e,
+        st,
+        'فشل غير متوقع أثناء الموافقة على عرض سعر الطلب #$orderId',
+      );
+      return const Error(UnknownFailure());
+    }
+  }
+
+  @override
+  Future<Result<void>> rejectQuote(int orderId, {String? reason}) async {
+    final userId = await _readCacheUserId();
+    try {
+      await _remote.rejectQuote(orderId, reason: reason);
+      if (userId != null) {
+        await _local.invalidateOrderDetails(userId, orderId);
+        await _local.invalidateOrders(userId);
+      }
+      return const Success(null);
+    } on DioException catch (e) {
+      return Error(mapDioError(e));
+    } on Failure catch (f) {
+      return Error(f);
+    } catch (e, st) {
+      AppLogger.error(
+        'OrdersRepository',
+        e,
+        st,
+        'فشل غير متوقع أثناء رفض عرض سعر الطلب #$orderId',
+      );
+      return const Error(UnknownFailure());
+    }
+  }
+
+  @override
   Future<Result<String>> uploadPaymentReceipt(
     int orderId,
     String filePath,

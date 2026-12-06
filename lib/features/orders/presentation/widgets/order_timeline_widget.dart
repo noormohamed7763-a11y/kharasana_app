@@ -11,10 +11,28 @@ class OrderTimelineWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // حالة خاصة: الطلب مرفوض أو ملغي
+    // حالة خاصة: الطلب مرفوض أو ملغي أو مرفوض من العميل أو منتهي صلاحية العرض
     if (currentStatus == OrderStatus.rejected ||
-        currentStatus == OrderStatus.cancelled) {
+        currentStatus == OrderStatus.cancelled ||
+        currentStatus == OrderStatus.clientRejectedQuote ||
+        currentStatus == OrderStatus.quoteExpired) {
       final isCancelled = currentStatus == OrderStatus.cancelled;
+      final isClientRejected = currentStatus == OrderStatus.clientRejectedQuote;
+      final isExpired = currentStatus == OrderStatus.quoteExpired;
+      final title = isCancelled
+          ? 'تم إلغاء هذا الطلب'
+          : isClientRejected
+              ? 'تم رفض عرض السعر وإغلاق الطلب'
+              : isExpired
+                  ? 'انتهت صلاحية عرض السعر'
+                  : 'تم رفض هذا الطلب';
+      final subtitle = isCancelled
+          ? 'قام العميل أو الإدارة بإلغاء الطلب.'
+          : isClientRejected
+              ? 'أُغلق الطلب لرفض السعر؛ ويمكن للمصنع إعادة فتحه بعرض جديد في حال الاتفاق.'
+              : isExpired
+                  ? 'تواصل مع المصنع لإعادة فتح الطلب بعرض سعر محدث.'
+                  : 'تعذر قبول الطلب من قبل المصنع أو الإدارة.';
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -34,7 +52,9 @@ class OrderTimelineWidget extends StatelessWidget {
               child: Icon(
                 isCancelled
                     ? Icons.cancel_outlined
-                    : Icons.highlight_off_rounded,
+                    : isExpired
+                        ? Icons.timer_off_outlined
+                        : Icons.highlight_off_rounded,
                 color: AppColors.error,
                 size: 24,
               ),
@@ -45,7 +65,7 @@ class OrderTimelineWidget extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isCancelled ? 'تم إلغاء هذا الطلب' : 'تم رفض هذا الطلب',
+                    title,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
@@ -54,9 +74,7 @@ class OrderTimelineWidget extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    isCancelled
-                        ? 'قام العميل أو الإدارة بإلغاء الطلب.'
-                        : 'تعذر قبول الطلب من قبل المصنع أو الإدارة.',
+                    subtitle,
                     style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.ink700,
@@ -89,6 +107,8 @@ class OrderTimelineWidget extends StatelessWidget {
             currentStatus == OrderStatus.delivered ||
             currentStatus == OrderStatus.closed,
         isActive: currentStatus == OrderStatus.pending ||
+            currentStatus == OrderStatus.awaitingFactoryQuote ||
+            currentStatus == OrderStatus.awaitingClientApproval ||
             currentStatus == OrderStatus.approved,
       ),
       _TimelineStage(

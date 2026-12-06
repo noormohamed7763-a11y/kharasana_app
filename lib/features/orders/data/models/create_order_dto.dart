@@ -4,6 +4,10 @@ class CreateOrderDto {
   final int clientId;
   final int factoryId;
   final int concreteTypeId;
+  final bool isCustomConcreteType;
+  final String? customConcreteName;
+  final int? customStrength;
+  final String? customConcreteDescription;
   final String? projectName;
   final String? projectOwnerName;
   final String? siteArea;
@@ -30,6 +34,10 @@ class CreateOrderDto {
     required this.clientId,
     required this.factoryId,
     required this.concreteTypeId,
+    this.isCustomConcreteType = false,
+    this.customConcreteName,
+    this.customStrength,
+    this.customConcreteDescription,
     this.projectName,
     this.projectOwnerName,
     this.siteArea,
@@ -57,7 +65,11 @@ class CreateOrderDto {
     return CreateOrderDto(
       clientId: json['clientId'] as int,
       factoryId: json['factoryId'] as int,
-      concreteTypeId: json['concreteTypeId'] as int,
+      concreteTypeId: json['concreteTypeId'] as int? ?? 0,
+      isCustomConcreteType: json['isCustomConcreteType'] as bool? ?? false,
+      customConcreteName: json['customConcreteName'] as String?,
+      customStrength: json['customStrength'] as int?,
+      customConcreteDescription: json['customConcreteDescription'] as String?,
       projectName: json['projectName'] as String?,
       projectOwnerName: json['projectOwnerName'] as String?,
       siteArea: json['siteArea'] as String?,
@@ -91,6 +103,11 @@ class CreateOrderDto {
       'clientId': clientId,
       'factoryId': factoryId,
       'concreteTypeId': concreteTypeId,
+      'isCustomConcreteType': isCustomConcreteType,
+      if (customConcreteName != null) 'customConcreteName': customConcreteName,
+      if (customStrength != null) 'customStrength': customStrength,
+      if (customConcreteDescription != null)
+        'customConcreteDescription': customConcreteDescription,
       'projectName': projectName,
       'projectOwnerName': projectOwnerName,
       'siteArea': siteArea,

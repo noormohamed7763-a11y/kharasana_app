@@ -189,7 +189,11 @@ enum OrderStatus {
   onTheWay,
   delivered,
   closed,
-  scheduled;
+  scheduled,
+  awaitingFactoryQuote,
+  awaitingClientApproval,
+  clientRejectedQuote,
+  quoteExpired;
 
   static OrderStatus fromApiValue(dynamic value) {
     if (value is int) {
@@ -219,6 +223,10 @@ enum OrderStatus {
         'OnTheWay' => OrderStatus.onTheWay,
         'Delivered' => OrderStatus.delivered,
         'Closed' => OrderStatus.closed,
+        'AwaitingFactoryQuote' => OrderStatus.awaitingFactoryQuote,
+        'AwaitingClientApproval' => OrderStatus.awaitingClientApproval,
+        'ClientRejectedQuote' => OrderStatus.clientRejectedQuote,
+        'QuoteExpired' => OrderStatus.quoteExpired,
         _ => throw ArgumentError('Unknown OrderStatus: $value'),
       };
     }
@@ -236,6 +244,10 @@ enum OrderStatus {
         OrderStatus.onTheWay => 'OnTheWay',
         OrderStatus.delivered => 'Delivered',
         OrderStatus.closed => 'Closed',
+        OrderStatus.awaitingFactoryQuote => 'AwaitingFactoryQuote',
+        OrderStatus.awaitingClientApproval => 'AwaitingClientApproval',
+        OrderStatus.clientRejectedQuote => 'ClientRejectedQuote',
+        OrderStatus.quoteExpired => 'QuoteExpired',
       };
 
   String get arabicLabel => switch (this) {
@@ -248,6 +260,10 @@ enum OrderStatus {
         OrderStatus.onTheWay => 'في الطريق',
         OrderStatus.delivered => 'تم التسليم',
         OrderStatus.closed => 'مكتمل',
+        OrderStatus.awaitingFactoryQuote => 'بانتظار تسعير المصنع',
+        OrderStatus.awaitingClientApproval => 'بانتظار موافقتك على السعر',
+        OrderStatus.clientRejectedQuote => 'مرفوض من العميل',
+        OrderStatus.quoteExpired => 'منتهي صلاحية العرض',
       };
 
   Color get color => switch (this) {
@@ -260,6 +276,10 @@ enum OrderStatus {
         OrderStatus.onTheWay => AppColors.info,
         OrderStatus.delivered => AppColors.success,
         OrderStatus.closed => AppColors.success,
+        OrderStatus.awaitingFactoryQuote => AppColors.warning,
+        OrderStatus.awaitingClientApproval => AppColors.info,
+        OrderStatus.clientRejectedQuote => AppColors.error,
+        OrderStatus.quoteExpired => AppColors.neutralBadge,
       };
 
   Color get backgroundColor => switch (this) {
@@ -272,6 +292,10 @@ enum OrderStatus {
         OrderStatus.onTheWay => AppColors.infoBg,
         OrderStatus.delivered => AppColors.successBg,
         OrderStatus.closed => AppColors.successBg,
+        OrderStatus.awaitingFactoryQuote => AppColors.warningBg,
+        OrderStatus.awaitingClientApproval => AppColors.infoBg,
+        OrderStatus.clientRejectedQuote => AppColors.errorBg,
+        OrderStatus.quoteExpired => AppColors.neutralBadgeBg,
       };
 
   /// أيقونة مميّزة لكل حالة.
@@ -285,6 +309,10 @@ enum OrderStatus {
         OrderStatus.onTheWay => Icons.local_shipping_rounded,
         OrderStatus.delivered => Icons.check_circle_outline_rounded,
         OrderStatus.closed => Icons.task_alt_rounded,
+        OrderStatus.awaitingFactoryQuote => Icons.request_quote_outlined,
+        OrderStatus.awaitingClientApproval => Icons.price_check_rounded,
+        OrderStatus.clientRejectedQuote => Icons.replay_circle_filled_outlined,
+        OrderStatus.quoteExpired => Icons.timer_off_outlined,
       };
 }
 
