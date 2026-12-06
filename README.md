@@ -141,5 +141,5 @@ flutter build apk --release --split-per-abi --dart-define=APP_ENV=prod --dart-de
 - [المعمارية (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)
 - [سجل القرارات المعمارية (`docs/ADR.md`)](docs/ADR.md)
 - [دليل المطور (`docs/DEVELOPER_GUIDE.md`)](docs/DEVELOPER_GUIDE.md)
-- [قائمة الإصدار (`RELEASE_CHECKLIST.md`)](RELEASE_CHECKLIST.md)
+- [قائمة الإصدار (`docs/RELEASE_CHECKLIST.md`)](docs/RELEASE_CHECKLIST.md)
 - [سجل التغييرات (`CHANGELOG.md`)](CHANGELOG.md) | [المساهمة (`CONTRIBUTING.md`)](CONTRIBUTING.md) | [سياسة الأمان (`SECURITY.md`)](SECURITY.md)

@@ -21,7 +21,7 @@ import '../providers/driver_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/app_format.dart';
 import '../../../../services/background_tracking_service.dart';
-import '../../../../utils/location_permission_handler.dart';
+import '../../../../core/utils/location_permission_handler.dart';
 
 class DriverOrderDetailsScreen extends ConsumerStatefulWidget {
   const DriverOrderDetailsScreen({super.key, required this.orderId});

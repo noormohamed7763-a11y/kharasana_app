@@ -35,4 +35,4 @@ flutter build apk --release --split-per-abi `
 
 ## 5. إعدادات اختيارية (Firebase / التوقيع)
 - لتفعيل إشعارات FCM على Android، ضع ملف `android/app/google-services.json` محلياً (مُستثنى في `.gitignore` ولا يُرفع إلى Git).
-- لإصدارات Google Play، راجع [RELEASE_CHECKLIST.md](../RELEASE_CHECKLIST.md) وملف `.github/workflows/flutter_ci.yml`.
+- لإصدارات Google Play، راجع [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) وملف `.github/workflows/flutter_ci.yml`.

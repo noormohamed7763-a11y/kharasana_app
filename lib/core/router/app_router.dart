@@ -19,7 +19,7 @@ import '../../features/orders/presentation/screens/create_order_screen.dart';
 import '../../features/orders/presentation/screens/order_details_screen.dart';
 import '../../features/orders/presentation/screens/orders_list_screen.dart';
 import '../../features/orders/presentation/screens/add_payment_screen.dart';
-import '../../screens/order_tracking_screen.dart';
+import '../../features/orders/presentation/screens/order_tracking_screen.dart';
 
 /// قرار التوجيه بحسب الجلسة والدور.
 @visibleForTesting
