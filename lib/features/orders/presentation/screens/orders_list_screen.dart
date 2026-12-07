@@ -30,6 +30,7 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
   final List<String> _filters = [
     'الكل',
     'جديد',
+    'عروض أسعار',
     'قيد المراجعة',
     'مجدول',
     'في الطريق',
@@ -211,9 +212,19 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
                       if (_selectedFilter == 'جديد') {
                         return order.status == OrderStatus.newOrder;
                       }
+                      if (_selectedFilter == 'عروض أسعار') {
+                        return order.status ==
+                                OrderStatus.awaitingFactoryQuote ||
+                            order.status ==
+                                OrderStatus.awaitingClientApproval ||
+                            order.status == OrderStatus.clientRejectedQuote ||
+                            order.status == OrderStatus.quoteExpired;
+                      }
                       if (_selectedFilter == 'قيد المراجعة') {
                         return order.status == OrderStatus.pending ||
-                            order.status == OrderStatus.approved;
+                            order.status == OrderStatus.approved ||
+                            order.status == OrderStatus.awaitingFactoryQuote ||
+                            order.status == OrderStatus.awaitingClientApproval;
                       }
                       if (_selectedFilter == 'مجدول') {
                         return order.status == OrderStatus.scheduled;
