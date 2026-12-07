@@ -13,6 +13,14 @@ void main() {
       expect(OrderStatus.fromApiValue('Delivered'), OrderStatus.delivered);
       expect(OrderStatus.fromApiValue('Closed'), OrderStatus.closed);
       expect(OrderStatus.fromApiValue('Scheduled'), OrderStatus.scheduled);
+      expect(OrderStatus.fromApiValue('AwaitingFactoryQuote'),
+          OrderStatus.awaitingFactoryQuote);
+      expect(OrderStatus.fromApiValue('AwaitingClientApproval'),
+          OrderStatus.awaitingClientApproval);
+      expect(OrderStatus.fromApiValue('ClientRejectedQuote'),
+          OrderStatus.clientRejectedQuote);
+      expect(
+          OrderStatus.fromApiValue('QuoteExpired'), OrderStatus.quoteExpired);
     });
 
     test('نص غير معروف يرمي ArgumentError وليس قيمة افتراضية', () {

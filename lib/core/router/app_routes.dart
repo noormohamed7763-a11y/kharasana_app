@@ -19,6 +19,7 @@ class AppRoutes {
   static const clientFactoryDetails = '/client/factories/:id';
   static const clientOrders = '/client/orders';
   static const clientOrderCreate = '/client/orders/create';
+  static const clientOrderSuccess = '/client/orders/success';
   static const clientOrderDetails = '/client/orders/:id';
   static const clientOrderTracking = '/client/orders/:id/tracking';
   static const clientOrderAddPayment = '/client/orders/:id/payments/add';

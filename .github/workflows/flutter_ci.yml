@@ -122,6 +122,7 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           flutter build appbundle --release \
+            --dart-define=APP_ENV=prod \
             --dart-define=API_BASE_URL="${{ secrets.API_BASE_URL || 'https://kharasana-api.runasp.net/api/v1' }}"
 
       - name: Archive Production Artifacts

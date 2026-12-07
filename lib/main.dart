@@ -23,15 +23,19 @@ void main() async {
   await Hive.openBox('drafts');
 
   // 2. تهيئة Firebase (فقط إذا لم نكن في بيئة الويب)
+  // ملاحظة (AUD-04): مزامنة رمز FCM مع الخادم وإرسال الإشعارات الفورية مؤجلان
+  // لإصدار لاحق؛ تُبقى التهيئة هنا آمنة ومعزولة دون تعارض عند غياب google-services.json.
   if (!kIsWeb) {
     try {
       FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
       await Firebase.initializeApp();
       await NotificationService().initialize();
     } catch (e) {
-      debugPrint('🔥 Firebase initialization failed: $e');
+      if (kDebugMode) {
+        debugPrint('🔥 Firebase initialization failed: $e');
+      }
     }
-  } else {
+  } else if (kDebugMode) {
     debugPrint('🌐 Running on Web, skipping Firebase initialization.');
   }
 
