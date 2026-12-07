@@ -5,6 +5,9 @@
 ## [Unreleased]
 
 ### أُضيف (Added)
+- دعم كامل لإنشاء طلبات **نوع الخرسانة المخصص**، ومراجعة عروض أسعار المصنع (إشعار القراءة `markQuoteViewed`، الموافقة الصريحة المحمية بـ `Idempotency-Key` و`QuoteVersion`، والرفض مع إعادة الفتح)، وتبويب تصفية **«عروض أسعار»** في شاشة «طلباتي».
+- هوية بصرية رسمية لأندرويد: أيقونة تقليدية وتكيفية (`mipmap-anydpi-v26`) وشاشة بداية أصلية (`launch_background.xml` + `splash_screen.jpg`).
+- تسجيل `OrderSuccessScreen` في `GoRouter` وحماية `debugPrint` بـ `kDebugMode` وتوحيد `--dart-define=APP_ENV=prod` في CI.
 - وثائق معمارية وتطويرية (`docs/ARCHITECTURE.md`، `docs/ADR.md`، `docs/DEVELOPER_GUIDE.md`) وملف `.gitattributes` وقالب بلاغ الأخطاء.
 - سحب للتحديث (`RefreshIndicator`) وزر إعادة محاولة في شاشات كشف حساب العميل وتفاصيل الطلب للسائق والعميل.
 

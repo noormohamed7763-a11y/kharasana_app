@@ -129,6 +129,7 @@ flutter build apk --release --split-per-abi --dart-define=APP_ENV=prod --dart-de
 ## 8. الحدود المعروفة
 
 - `SyncService` لا يزامن تسجيل الدفعات (`add_payment`) في الطابور الخلفي دون إنترنت (يعتمد `AddPaymentController` على إعادة المحاولة الفورية مع الاحتفاظ بـ `Idempotency-Key` ورابط الإيصال المرفوع).
+- إشعارات الدفع الفورية (`FCM`) مؤجلة للإصدار القادم؛ التهيئة في `lib/main.dart` آمنة ومعزولة دون ربط `onTokenSync` أو `onOrderTapped` حالياً.
 - التتبع في الخلفية (`BackgroundTrackingService`) مدعوم على Android وiOS فقط.
 - التطبيق يستهدف Android/iOS فقط؛ مجلدات سطح المكتب والويب مستثناة في `.gitignore`.
 
