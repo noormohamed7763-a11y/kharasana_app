@@ -4,7 +4,6 @@ class ApiEndpoints {
   // ---- Auth ----
   static const String register = '/Auth/register';
   static const String login = '/Auth/login';
-  static const String activate = '/Auth/activate';
   static const String refreshToken = '/Auth/refresh-token';
   static const String revokeToken = '/Auth/revoke-token';
 
@@ -38,7 +37,6 @@ class ApiEndpoints {
   static String driverStatus(int id) => '/Users/$id/driver-status';
 
   // ---- Trips ----
-  static const String trips = '/Trips';
   static String tripsByOrder(int orderId) => '/Trips/orders/$orderId';
   static String createTrip(int orderId) => '/Trips/orders/$orderId/trips';
   static String createTripsBatch(int orderId) =>

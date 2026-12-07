@@ -16,6 +16,7 @@ import '../../features/factories/presentation/screens/factories_list_screen.dart
 import '../../features/factories/presentation/screens/factory_details_screen.dart';
 import '../../features/factories/data/models/factory_dto.dart';
 import '../../features/orders/presentation/screens/create_order_screen.dart';
+import '../../features/orders/presentation/screens/order_success_screen.dart';
 import '../../features/orders/presentation/screens/order_details_screen.dart';
 import '../../features/orders/presentation/screens/orders_list_screen.dart';
 import '../../features/orders/presentation/screens/add_payment_screen.dart';
@@ -129,6 +130,19 @@ GoRouter buildRouter(SecureStorageService secureStorage) {
           return CreateOrderScreen(
             initialFactoryId:
                 factoryIdParam != null ? int.tryParse(factoryIdParam) : null,
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.clientOrderSuccess,
+        builder: (context, state) {
+          final args = state.extra as Map<String, dynamic>?;
+          return OrderSuccessScreen(
+            orderId: args?['orderId'] as int? ?? 0,
+            factoryName: args?['factoryName'] as String? ?? 'المصنع',
+            concreteTypeName:
+                args?['concreteTypeName'] as String? ?? 'خرسانة جاهزة',
+            pouringDate: args?['pouringDate'] as DateTime?,
           );
         },
       ),

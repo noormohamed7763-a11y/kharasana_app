@@ -11,8 +11,8 @@ import '../../../../core/utils/api_enums.dart';
 import '../../../../core/utils/sanaa_concrete_guide.dart';
 import '../providers/order_creation_controller.dart';
 import '../providers/order_draft.dart';
+import '../../../../core/router/app_routes.dart';
 import '../../../factories/presentation/providers/favorite_factories_provider.dart';
-import 'order_success_screen.dart';
 
 class CreateOrderScreen extends ConsumerStatefulWidget {
   const CreateOrderScreen({super.key, this.initialFactoryId});
@@ -222,19 +222,18 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
 
     switch (result) {
       case SubmissionSuccess(orderId: final orderId):
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => OrderSuccessScreen(
-              orderId: orderId,
-              factoryName: draft.factoryName ?? 'المصنع',
-              concreteTypeName: draft.isCustomConcreteType
-                  ? (draft.customConcreteName?.trim().isNotEmpty == true
-                      ? draft.customConcreteName!
-                      : 'نوع خرسانة مخصص (بانتظار التسعير)')
-                  : (draft.concreteTypeName ?? 'خرسانة جاهزة'),
-              pouringDate: draft.pouringDate,
-            ),
-          ),
+        context.pushReplacement(
+          AppRoutes.clientOrderSuccess,
+          extra: {
+            'orderId': orderId,
+            'factoryName': draft.factoryName ?? 'المصنع',
+            'concreteTypeName': draft.isCustomConcreteType
+                ? (draft.customConcreteName?.trim().isNotEmpty == true
+                    ? draft.customConcreteName!
+                    : 'نوع خرسانة مخصص (بانتظار التسعير)')
+                : (draft.concreteTypeName ?? 'خرسانة جاهزة'),
+            'pouringDate': draft.pouringDate,
+          },
         );
       case SubmissionFailed(message: final message):
         _showActionableError(message);
