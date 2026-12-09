@@ -15,6 +15,8 @@ import '../../../../core/utils/map_links.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../orders/presentation/providers/order_details_provider.dart';
 import '../../../orders/data/models/order_details_dto.dart';
+import '../../../orders/data/models/pending_action_dto.dart';
+import '../../../orders/presentation/providers/order_creation_controller.dart';
 import '../../../orders/presentation/widgets/official_bond_dialog.dart';
 import '../../../trips/data/models/update_trip_status_dto.dart';
 import '../providers/driver_providers.dart';
@@ -41,6 +43,8 @@ class _DriverOrderDetailsScreenState
     Future<Result<void>> Function() action,
     String successMessage, {
     Future<void> Function()? onSuccess,
+    Future<bool> Function(Failure failure)? onRetryableFailure,
+    String? queuedMessage,
   }) async {
     if (_isActionInProgress) return;
     setState(() => _isActionInProgress = true);
@@ -77,6 +81,23 @@ class _DriverOrderDetailsScreenState
         ref.invalidate(driverOrdersProvider);
         messenger.showSnackBar(SnackBar(content: Text(successMessage)));
       case Error(failure: final failure):
+        if (failure.isRetryable && onRetryableFailure != null) {
+          final queued = await onRetryableFailure(failure);
+          if (!mounted) return;
+          if (queued) {
+            messenger.showSnackBar(
+              SnackBar(
+                content: Text(
+                  queuedMessage ??
+                      'لا يوجد اتصال حالياً — تم حفظ العملية للمزامنة التلقائية عند عودة الشبكة.',
+                ),
+              ),
+            );
+            return;
+          }
+        }
+        ref.invalidate(orderDetailsProvider(widget.orderId));
+        ref.invalidate(tripsByOrderProvider(widget.orderId));
         messenger.showSnackBar(SnackBar(content: Text(failure.messageAr)));
     }
   }
@@ -301,6 +322,26 @@ class _DriverOrderDetailsScreenState
             .read(tripsRepositoryProvider)
             .updateStatus(tripId, UpdateTripStatusDto(status: nextStatus)),
         'تم تحديث حالة الرحلة إلى: ${nextStatus.arabicLabel}',
+        onRetryableFailure: (_) async {
+          final currentUserId =
+              await ref.read(secureStorageProvider).readUserId();
+          if (currentUserId == null) return false;
+          await ref.read(pendingActionsDataSourceProvider).addPendingAction(
+                PendingActionDto(
+                  id: 'trip_${tripId}_${nextStatus.toApiValue()}',
+                  actionType: 'update_trip_status',
+                  userId: currentUserId,
+                  payload: {
+                    'tripId': tripId,
+                    'status': nextStatus.toApiValue(),
+                  },
+                  createdAt: DateTime.now(),
+                ),
+              );
+          return true;
+        },
+        queuedMessage:
+            'تعذّر الاتصال حالياً — تم حفظ تحديث الرحلة (${nextStatus.arabicLabel}) وسيُزامَن تلقائياً عند عودة الشبكة.',
       );
 
   Future<void> _callClient(String phone) async {
